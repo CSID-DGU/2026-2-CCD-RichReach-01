@@ -83,6 +83,19 @@ const _productImages = [
     AppAssets.cardBcIbkPoint38,
     AppAssets.cardBcIbkPoint38Large,
   ),
+  // NH 지역 카드. 카드 혜택 DB에 없어 이미지 주소가 없다. 전남청년 카드는 세로 카드를 가로로 눕힌 그림이다.
+  (
+    CardCompany.nh,
+    '전남청년문화복지',
+    AppAssets.cardNhJeonnamYouthCulture,
+    AppAssets.cardNhJeonnamYouthCultureLarge,
+  ),
+  (
+    CardCompany.nh,
+    '화순사랑',
+    AppAssets.cardNhHwasunLove,
+    AppAssets.cardNhHwasunLoveLarge,
+  ),
 ];
 
 /// 흰 바탕 로고에 두르는 브랜드 색 테두리. 바탕이 진한 로고는 null.
