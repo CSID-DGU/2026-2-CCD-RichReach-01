@@ -29,8 +29,10 @@ import com.richreach.user.repository.UserRepository;
 import jakarta.persistence.EntityManagerFactory;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -45,7 +47,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -68,6 +73,20 @@ class RecommendationQueryCountTest {
         registry.add("app.encryption.key", () -> Base64.getEncoder().encodeToString(key));
     }
 
+    /** 거래를 저장하는 달과 추천이 읽는 달이 월 경계에서 갈리지 않도록 서비스와 테스트가 같이 쓰는 고정 시계. */
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-24T03:00:00Z"), ZoneId.of("Asia/Seoul"));
+
+    @TestConfiguration
+    static class FixedClockConfig {
+
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return CLOCK;
+        }
+
+    }
+
     private static final String PRODUCT_PREFIX = "RQC-";
     private static final String[] CARD_NAMES = {"측정에이카드", "측정비카드", "측정씨카드", "측정디카드", "측정이카드"};
 
@@ -88,8 +107,6 @@ class RecommendationQueryCountTest {
     @Autowired
     private TransactionStoreService transactionStore;
     @Autowired
-    private Clock clock;
-    @Autowired
     private EntityManagerFactory entityManagerFactory;
     @Autowired
     private JdbcTemplate jdbc;
@@ -101,7 +118,7 @@ class RecommendationQueryCountTest {
     void setUp() {
         user = users.save(new User("querycount@example.com", "hash", "김측정", "01098880000", "REAL",
             LocalDateTime.now()));
-        LocalDateTime now = LocalDateTime.now().withNano(0);
+        LocalDateTime now = LocalDateTime.now(CLOCK).withNano(0);
         CodefConnection connection = connections.save(
             new CodefConnection(user, "test-connected-id-" + user.getId(), "DEMO", now, now, now, now));
         account = orgAccounts.save(CodefOrgAccount.connected(connection, "0301", now));
@@ -190,7 +207,7 @@ class RecommendationQueryCountTest {
         long usedUp = cards.get(0).cardId();
         long unused = cards.get(1).cardId();
         transactionStore.saveCollected(user.getId(), usedUp, List.of(new CollectedTransaction("AP-RQC-1",
-            YearMonth.now(clock).atDay(1).atStartOfDay(), "카페", 60_000, 0, 0, false, SpendingCategory.CAFE.name())));
+            YearMonth.now(CLOCK).atDay(1).atStartOfDay(), "카페", 60_000, 0, 0, false, SpendingCategory.CAFE.name())));
         clearInvocations(ruleQuery);
 
         ManualRecommendationResponse response = recommend(10_000L);
