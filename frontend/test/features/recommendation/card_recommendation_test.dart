@@ -69,8 +69,9 @@ void main() {
         '스타벅스',
         '투썸플레이스',
         '메가커피',
-        '컴포즈커피',
       ]);
+      // 컴포즈커피는 버튼에서 뺐지만 가맹점으로는 알아본다 (#345).
+      expect(labels('컴포즈 갈 건데', SpendingCategory.cafe), isNull);
       expect(labels('편의점 갈 건데', SpendingCategory.convenienceStore), [
         'GS25',
         'CU',

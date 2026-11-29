@@ -13,7 +13,7 @@ abstract final class RecommendationQuestion {
     SpendingCategory.cafe: [
       '카페', '커피', '빵집', '베이커리', '제과점', '제과', //
       // 버튼에는 없지만 알아보는 카페 브랜드
-      '이디야', '빽다방', '할리스', '폴바셋', '커피빈', '파스쿠찌',
+      '컴포즈', '이디야', '빽다방', '할리스', '폴바셋', '커피빈', '파스쿠찌',
     ],
     SpendingCategory.convenienceStore: ['편의점', '마트'],
     SpendingCategory.dining: ['외식', '식당', '아웃백', '맛집', '레스토랑', '배달', '치킨'],
@@ -65,7 +65,6 @@ abstract final class RecommendationQuestion {
         (name: '스타벅스', words: ['스타벅스', '스벅']),
         (name: '투썸플레이스', words: ['투썸']),
         (name: '메가커피', words: ['메가커피', '메가 커피', '메가MGC']),
-        (name: '컴포즈커피', words: ['컴포즈']),
       ],
     ),
     (

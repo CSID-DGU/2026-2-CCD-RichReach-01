@@ -84,6 +84,14 @@ void main() {
       ),
       AppAssets.cardBcIbkPoint38,
     );
+    expect(
+      cardImageAsset(card(CardCompany.nh, '전남청년 문화복지카드(체크)')),
+      AppAssets.cardNhJeonnamYouthCulture,
+    );
+    expect(
+      largeCardImageAsset(card(CardCompany.nh, '화순사랑 체크카드')),
+      AppAssets.cardNhHwasunLoveLarge,
+    );
     // 카드사가 다르면 이름이 같아도 쓰지 않는다.
     expect(cardImageAsset(card(CardCompany.kb, 'Hey Young')), isNull);
   });
