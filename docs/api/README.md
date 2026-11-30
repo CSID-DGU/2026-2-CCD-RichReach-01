@@ -27,13 +27,13 @@
 | 영역 | 화면 | API | 앱 연동 | 실제 서버 확인 |
 |---|---|---|---|---|
 | 인증 | 회원가입 · 로그인 · 토큰 재발급 | `POST /api/auth/signup`, `/check-id`, `/login`, `/reissue` | ✅ | ✅ |
-| 인증 | 계정 찾기 · 비밀번호 재설정 | `POST /api/auth/find-email`, `/password/code`, `/password/verify`, `PATCH /api/auth/password` | ✅ | - |
-| 온보딩 | ONB-02 CODEF 동의 · 02A 카드사 선택 | `POST /api/connections/agreements`, `GET /api/card-companies` | ✅ | - |
+| 인증 | 계정 찾기 · 비밀번호 재설정 | `POST /api/auth/find-email`, `/password/code`, `/password/verify`, `PATCH /api/auth/password` | ✅ | 🟡 이메일 찾기 (11-30). 비밀번호 재설정은 서버에 인증번호 발송 기능이 없어 끝까지 확인 못 함 |
+| 온보딩 | ONB-02 CODEF 동의 · 02A 카드사 선택 | `POST /api/connections/agreements`, `GET /api/card-companies` | ✅ | ✅ (11-30, 카드사 연결 추가) |
 | 온보딩 | ONB-02B 카드사 인증 · 03 연결 진행 | `POST /api/connections`, `POST /api/connections/sync`, `GET /api/connections/sync/{jobId}` | ✅ | ✅ 신한·NH·BC |
 | 온보딩 | ONB-04 분석할 카드 선택 | `GET /api/cards`, `PUT /api/cards/selection` | ✅ | ✅ |
 | 온보딩 | ONB-05 거래내역 · 06 소비패턴·예산 | `GET /api/transactions/summary`, `GET /api/transactions`, `GET /api/plans/analysis` | ✅ | ✅ |
 | 온보딩 | ONB-07A·07B 첫 플랜 만들기 | `POST /api/plans`, `GET /api/plans/jobs/{jobId}`, `GET /api/plans?month=` | ✅ | ✅ |
-| 공통 | 로그인 뒤 시작 화면 (Q8) | `GET /api/connections`, `GET /api/plans?month=`, `GET /api/plans/month-draft` | ✅ | - |
+| 공통 | 로그인 뒤 시작 화면 (Q8) | `GET /api/connections`, `GET /api/plans?month=`, `GET /api/plans/month-draft` | ✅ | ✅ 로그인·앱 다시 켜기 (11-30). 새 달 초안은 아래 행 |
 | 플랜 | PLAN-01 월간 플랜 · 변경 안내 · 예산 수정 | `GET /api/plans?month=`, `/categories`, `/changes`, `PUT /api/plans/budget` | ✅ | ✅ |
 | 플랜 | PLAN-02·03 카드별 · 업종별 상세 | `GET /api/plans/{planId}/card-targets`, `/categories/{category}`, `GET /api/cards/{카드상품ID}/benefits` | ✅ | ✅ |
 | 플랜 | 새 달 예산 초안 | `GET /api/plans/month-draft` | ✅ | - |
