@@ -7,6 +7,7 @@ import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
 import 'package:frontend/features/plan/domain/monthly_plan.dart';
 import 'package:frontend/features/plan/domain/plan_details.dart';
 import 'package:frontend/features/plan/presentation/monthly_plan_screen.dart';
+import 'package:frontend/features/settings/presentation/settings_screen.dart';
 
 import '../../helpers/finders.dart';
 import '../../helpers/pump_app.dart';
@@ -292,7 +293,7 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('설정'));
       await tester.pumpAndSettle();
-      expect(findText('설정 화면은 준비 중이에요.'), findsOneWidget);
+      expect(find.byType(SettingsScreen), findsOneWidget);
       // 리포트 탭은 제외했다 (#340).
       expect(find.bySemanticsLabel('리포트'), findsNothing);
 

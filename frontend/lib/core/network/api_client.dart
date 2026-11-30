@@ -78,9 +78,10 @@ class ApiClient {
 
   Future<T> delete<T>(
     String path, {
+    Object? body,
     required JsonParser<T> parse,
     bool authenticated = true,
-  }) => _send('DELETE', path, parse: parse, auth: authenticated);
+  }) => _send('DELETE', path, body: body, parse: parse, auth: authenticated);
 
   Future<T> _send<T>(
     String method,

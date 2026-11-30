@@ -20,6 +20,8 @@ import 'package:frontend/features/onboarding/application/onboarding_data_provide
 import 'package:frontend/features/onboarding/data/card_repository.dart';
 import 'package:frontend/features/onboarding/data/budget_repository.dart';
 import 'package:frontend/features/onboarding/data/month_draft_repository.dart';
+import 'package:frontend/features/settings/application/settings_providers.dart';
+import 'package:frontend/features/settings/data/account_repository.dart';
 import 'package:frontend/features/onboarding/data/card_connection_repository.dart';
 import 'package:frontend/features/onboarding/data/connection_setup_repository.dart';
 import 'package:frontend/features/onboarding/data/plan_repository.dart';
@@ -60,6 +62,7 @@ Future<void> pumpAppAt(
   RecommendationRepository? recommendation,
   StartRouteResolver startRoute = const FakeStartRouteResolver(),
   CardSettingsRepository? cardSettings,
+  AccountRepository? account,
 }) async {
   tester.view.physicalSize = const Size(414, 896);
   tester.view.devicePixelRatio = 1;
@@ -71,6 +74,10 @@ Future<void> pumpAppAt(
       overrides: [
         authRepositoryProvider.overrideWithValue(auth),
         startRouteResolverProvider.overrideWithValue(startRoute),
+        accountRepositoryProvider.overrideWithValue(
+          account ??
+              FakeAccountRepository(delay: Duration.zero, now: () => testNow),
+        ),
         cardSettingsRepositoryProvider.overrideWithValue(
           cardSettings ?? FakeCardSettingsRepository(delay: Duration.zero),
         ),
@@ -94,6 +101,7 @@ Future<void> pumpAppAt(
           (ref) => FakePlannedExpenseRepository(delay: Duration.zero),
         ),
         recommendationClockProvider.overrideWithValue(() => testNow),
+        settingsClockProvider.overrideWithValue(() => testNow),
         recommendationRepositoryProvider.overrideWithValue(
           recommendation ??
               FakeRecommendationRepository(
