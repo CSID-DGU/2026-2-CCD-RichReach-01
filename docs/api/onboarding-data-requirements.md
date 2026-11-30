@@ -32,7 +32,8 @@
 | 홈 | **HOME-01 홈** | PLAN-01과 같은 플랜·월 요약 + `GET /api/transactions` (최근 사용 내역) | ✅ (#270) | ✅ 예상 혜택까지 연동 (#252, #289), 빠른 실행 "예정지출 관리" → HOME-07 (#258) | - |
 | 홈 | **HOME-03~05 거래내역** (전체·카드별·카테고리) | `GET /api/transactions/summary?month=`, `GET /api/transactions?month=` | ✅ (#269, #270) | ✅ 월 조회·예상 혜택 연동 (#252, #289) | - |
 | 홈 | **HOME-06~10 예정지출** (추가·관리·수정·삭제) | `GET·POST /api/planned-expenses`, `PUT·DELETE /api/planned-expenses/{expenseId}` (Q21) | ✅ (#274) | ✅ 서버 API 연동 (#258·#262·#291) | - |
-| 설정 | **SETTINGS-01 설정 홈 · SETTINGS-07 로그아웃** | `GET /api/connections`(카드사·카드 수, 마지막 동기화), `POST /api/auth/logout` | ✅ | ✅ 연동 (#354). 이름 조회 API가 없어 프로필은 로그인할 때 입력한 이메일만 기기에 저장해 표시. 로그아웃하면 토큰·이메일을 지우고 앱을 처음부터 다시 시작. 내 정보(04)·알림 설정(06)은 서버 API가 없어 준비 중, 카드 연결 관리(02)·비밀번호 변경(05)은 후속 | - |
+| 설정 | **SETTINGS-01 설정 홈 · SETTINGS-07 로그아웃** | `GET /api/connections`(카드사·카드 수, 마지막 동기화), `POST /api/auth/logout` | ✅ | ✅ 연동 (#354). 이름 조회 API가 없어 프로필은 로그인할 때 입력한 이메일만 기기에 저장해 표시. 로그아웃하면 토큰·이메일을 지우고 앱을 처음부터 다시 시작. 내 정보(04)·알림 설정(06)은 서버 API가 없어 준비 중 | - |
+| 설정 | **SETTINGS-02 카드 연결 관리 · SETTINGS-05 비밀번호 변경** | `GET /api/connections` + `GET /api/cards`, `DELETE /api/connections/{connectionId}` / 비밀번호 재설정 API(`/password/code`, `/password/verify`, `PATCH /api/auth/password`) | ✅ | ✅ 연동 (#357). 02: 카드사별 연결 상태·보유카드(펼치기), 연결 해제, 분석 대상 카드는 카드 정보(SETTINGS-03)로 이동, "+ 카드사 연결 추가"는 연결 단계(ONB-02A → 02B → 연결 중 → 완료)만 다시 쓰고 카드 연결 관리로 돌아옴(이미 연결한 카드사는 고를 수 없음, 연결 동의는 처음 한 번 받은 것을 씀). 이번 달 플랜은 새 거래를 받은 서버가 다시 계산함. 05: 비밀번호 찾기 흐름(AUTH-03 → 03A → 03B)을 제목 "비밀번호 변경"·로그인 이메일을 채워 이어 쓰고, 바꾸면 서버가 모든 로그인을 끊으므로 안내 뒤 로그아웃 | - |
 | 설정 | **SETTINGS-03 카드 정보** (PLAN-02의 카드 설정 버튼) | `GET /api/cards/{cardId}/settings`, `PUT /api/connections/{connectionId}/auto-sync`, `DELETE /api/connections/{connectionId}`, `PUT /api/cards/selection` (Q22) | ✅ (#275) | ✅ 연동 (#318, 결제일은 서버가 주지 않아 "-") | - |
 
 - ✅ 완료, 🟡 일부 가능, ⬜ 할 일, ⚠️ 확인 필요

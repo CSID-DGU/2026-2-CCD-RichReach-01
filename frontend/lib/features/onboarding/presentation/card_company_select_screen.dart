@@ -34,13 +34,21 @@ class _CardCompanySelectScreenState
 
   /// 연결할 수 있는 카드사. 목록을 받기 전이나 받지 못했으면 모두 연결할 수 있다고 본다.
   /// (지원 여부는 연결 요청 때 서버가 다시 확인한다)
+  /// 설정에서 카드사를 추가할 때는 이미 연결한 카드사를 고를 수 없다.
   Set<CardCompany> get _supported {
     final statuses = ref.watch(cardCompanyStatusesProvider).value;
     if (statuses == null) return CardCompany.values.toSet();
+    final adding = ref.watch(addingCompanyProvider);
     return {
       for (final s in statuses)
-        if (s.supported) s.company,
+        if (s.supported && !(adding && s.connected)) s.company,
     };
+  }
+
+  /// 설정에서 카드사 추가를 그만두고 카드 연결 관리로 돌아간다.
+  void _cancelAdding() {
+    ref.read(addingCompanyProvider.notifier).finish();
+    context.pop();
   }
 
   bool get _allSelected =>
@@ -81,8 +89,11 @@ class _CardCompanySelectScreenState
     _selected.retainAll(supported);
     final count = _selected.length;
 
+    final adding = ref.watch(addingCompanyProvider);
     return OnboardingScaffold(
-      header: const StepHeader(step: 2),
+      header: adding
+          ? StepHeader(title: '카드사 연결 추가', onBack: _cancelAdding)
+          : const StepHeader(step: 2),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

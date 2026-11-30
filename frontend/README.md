@@ -85,6 +85,8 @@ flutter run --dart-define=INITIAL_ROUTE=/onboarding/codef-consent
 | SETTINGS-03 | 카드 정보 및 연결 관리 (카드 추천에서 연 PLAN-02의 카드 설정 버튼) | `/recommendation/cards/:cardId/settings` | `recommendationCardSettings` |
 | SETTINGS-01 | 설정 홈 (하단 탭) | `/settings` | `settings` |
 | SETTINGS-08 | 회원 탈퇴 (설정 홈에서) | `/settings/withdraw` | `withdraw` |
+| SETTINGS-02 | 카드 연결 관리 (설정 홈에서) | `/settings/connections` | `connectionManagement` |
+| SETTINGS-03 | 카드 정보 (카드 연결 관리에서 분석 대상 카드) | `/settings/cards/:cardId` | `settingsCardSettings` |
 
 - 하단 탭 화면(홈·월간 플랜·카드 추천·설정)은 하단 네비게이션과 함께 열립니다. 리포트는 일정상 제외했습니다(#340).
 - ONB-02B 카드사 계정 인증은 화면이 아니라 ONB-02A에서 띄우는 팝업이라 경로가 없습니다. 카드사를 선택하고 연결하기를 누르면 나타납니다.

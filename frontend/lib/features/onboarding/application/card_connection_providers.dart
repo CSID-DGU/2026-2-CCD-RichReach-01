@@ -93,4 +93,23 @@ class CardConnectionResults extends Notifier<List<CardConnectionResult>> {
   /// 실패한 결과를 지운다. (전체 실패 후 카드사를 다시 고르는 경우)
   void removeFailures() =>
       state = List.unmodifiable(state.where((r) => r.isSuccess));
+
+  /// 결과를 모두 지운다. (설정에서 카드사를 새로 추가하기 시작할 때)
+  void clear() => state = const [];
+}
+
+/// 설정의 카드 연결 관리(SETTINGS-02)에서 카드사를 추가하는 중인지.
+/// 이때는 연결(ONB-02A → 02B → 연결 중 → 완료)만 하고, 온보딩의 카드 확인·예산·플랜 생성으로 넘어가지 않고
+/// 카드 연결 관리로 돌아간다. 이번 달 플랜은 새 거래를 받은 서버가 다시 계산한다.
+final addingCompanyProvider = NotifierProvider<AddingCompany, bool>(
+  AddingCompany.new,
+);
+
+class AddingCompany extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void start() => state = true;
+
+  void finish() => state = false;
 }

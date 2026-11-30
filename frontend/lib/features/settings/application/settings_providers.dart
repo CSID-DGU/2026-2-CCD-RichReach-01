@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_config.dart';
 import '../../../core/network/api_providers.dart';
+import '../../onboarding/application/onboarding_data_providers.dart';
 import '../data/account_repository.dart';
+import '../data/connection_management_repository.dart';
 
 /// 계정 저장소 (설정). `USE_FAKE_API=false`면 백엔드 API를 쓴다.
 final accountRepositoryProvider = Provider<AccountRepository>(
@@ -23,3 +25,21 @@ final settingsClockProvider = Provider<DateTime Function()>(
 final accountSummaryProvider = FutureProvider.autoDispose<AccountSummary>(
   (ref) => ref.watch(accountRepositoryProvider).fetchSummary(),
 );
+
+/// 카드 연결 관리 저장소 (SETTINGS-02). `USE_FAKE_API=false`면 백엔드 API를 쓴다.
+final connectionManagementRepositoryProvider =
+    Provider<ConnectionManagementRepository>(
+      (ref) => ApiConfig.useFakeApi
+          ? FakeConnectionManagementRepository()
+          : ApiConnectionManagementRepository(
+              ref.watch(apiClientProvider),
+              ref.watch(cardRepositoryProvider),
+            ),
+    );
+
+/// 연결한 카드사와 카드사별 보유카드. 화면을 열 때마다 새로 불러온다.
+final connectionListProvider =
+    FutureProvider.autoDispose<List<ConnectedCompany>>(
+      (ref) =>
+          ref.watch(connectionManagementRepositoryProvider).fetchConnections(),
+    );

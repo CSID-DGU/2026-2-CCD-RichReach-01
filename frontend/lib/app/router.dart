@@ -28,6 +28,7 @@ import '../features/onboarding/presentation/transactions_screen.dart';
 import '../features/onboarding/domain/transaction.dart';
 import '../features/plan/presentation/card_plan_detail_screen.dart';
 import '../features/plan/presentation/card_settings_screen.dart';
+import '../features/settings/presentation/connection_management_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/withdraw_screen.dart';
 import '../features/plan/presentation/category_plan_detail_screen.dart';
@@ -129,9 +130,13 @@ Widget _screenFor(AppRoute route, GoRouterState state) {
     AppRoute.plannedExpenseEdit => PlannedExpenseFormScreen(
       expenseId: state.pathParameters['expenseId'],
     ),
-    AppRoute.cardSettings || AppRoute.recommendationCardSettings =>
-      CardSettingsScreen(cardId: state.pathParameters['cardId'] ?? ''),
+    AppRoute.cardSettings ||
+    AppRoute.recommendationCardSettings ||
+    AppRoute.settingsCardSettings => CardSettingsScreen(
+      cardId: state.pathParameters['cardId'] ?? '',
+    ),
     AppRoute.settings => const SettingsScreen(),
     AppRoute.withdraw => const WithdrawScreen(),
+    AppRoute.connectionManagement => const ConnectionManagementScreen(),
   };
 }

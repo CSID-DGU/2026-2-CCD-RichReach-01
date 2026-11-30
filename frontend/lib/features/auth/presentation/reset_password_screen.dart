@@ -33,6 +33,15 @@ class ResetPasswordScreen extends ConsumerStatefulWidget {
 class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
   final _email = TextEditingController();
 
+  /// 설정에서 비밀번호를 바꾸는 중 (SETTINGS-05). 제목을 바꾸고 로그인한 이메일을 미리 채운다.
+  late final bool _changing = ref.read(passwordResetProvider).changing;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_changing) _email.text = ref.read(passwordResetProvider).email ?? '';
+  }
+
   bool _checking = false;
 
   /// 확인 결과. 아직 확인하지 않았으면 null.
@@ -122,7 +131,10 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     }
 
     return OnboardingScaffold(
-      header: StepHeader(title: '비밀번호 찾기', onBack: _back),
+      header: StepHeader(
+        title: _changing ? '비밀번호 변경' : '비밀번호 찾기',
+        onBack: _back,
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

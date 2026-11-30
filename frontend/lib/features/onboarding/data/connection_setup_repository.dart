@@ -66,15 +66,18 @@ class ApiConnectionSetupRepository implements ConnectionSetupRepository {
   );
 }
 
-/// API를 쓰지 않을 때(`USE_FAKE_API=true`)의 가짜 구현. [unsupported]는 지원하지 않는 카드사.
+/// API를 쓰지 않을 때(`USE_FAKE_API=true`)의 가짜 구현. [unsupported]는 지원하지 않는 카드사,
+/// [connected]는 이미 연결한 카드사.
 class FakeConnectionSetupRepository implements ConnectionSetupRepository {
   const FakeConnectionSetupRepository({
     this.delay = const Duration(milliseconds: 300),
     this.unsupported = const {},
+    this.connected = const {},
   });
 
   final Duration delay;
   final Set<CardCompany> unsupported;
+  final Set<CardCompany> connected;
 
   @override
   Future<List<CardCompanyStatus>> fetchCardCompanies() async {
@@ -84,7 +87,7 @@ class FakeConnectionSetupRepository implements ConnectionSetupRepository {
         CardCompanyStatus(
           company: company,
           supported: !unsupported.contains(company),
-          connected: false,
+          connected: connected.contains(company),
         ),
     ];
   }
