@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:frontend/app/app_route.dart';
 import 'package:frontend/core/network/api_client.dart';
 import 'package:frontend/core/network/token_storage.dart';
@@ -12,6 +13,9 @@ import 'package:frontend/features/auth/presentation/login_screen.dart';
 import 'package:frontend/features/auth/presentation/new_password_screen.dart';
 import 'package:frontend/features/auth/presentation/reset_password_screen.dart';
 import 'package:frontend/features/onboarding/data/card_repository.dart';
+import 'package:frontend/features/onboarding/data/connection_setup_repository.dart';
+import 'package:frontend/features/onboarding/presentation/card_company_select_screen.dart';
+import 'package:frontend/features/onboarding/presentation/connect_complete_screen.dart';
 import 'package:frontend/features/onboarding/domain/card_company.dart';
 import 'package:frontend/features/onboarding/domain/owned_card.dart';
 import 'package:frontend/features/plan/data/card_settings_repository.dart';
@@ -145,6 +149,58 @@ void main() {
 
       expect(settings.disconnected, ['fake-KB']);
       expect(findText('KB국민카드 연결을 해제했어요.'), findsOneWidget);
+    });
+
+    testWidgets('카드사 연결 추가는 연결만 하고 카드 연결 관리로 돌아온다', (tester) async {
+      await pumpAppAt(
+        tester,
+        AppRoute.settings,
+        connectionSetup: const FakeConnectionSetupRepository(
+          delay: Duration.zero,
+          connected: {CardCompany.kb},
+        ),
+      );
+      await tester.tap(findText('카드 연결 관리'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(findText('+ 카드사 연결 추가'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CardCompanySelectScreen), findsOneWidget);
+      expect(findText('카드사 연결 추가'), findsOneWidget);
+
+      // 이미 연결한 카드사(KB)는 고를 수 없다.
+      await tester.tap(findText('KB국민카드'));
+      await tester.pump();
+      expect(findText('연결할 카드사를 선택해 주세요'), findsOneWidget);
+      await tester.tap(findText('우리카드'));
+      await tester.pump();
+      expect(findText('선택한 카드사 1곳 연결하기'), findsOneWidget);
+
+      // 인증 뒤 연결 진행 → 완료 화면에서 온보딩 대신 카드 연결 관리로 돌아간다.
+      GoRouter.of(tester.element(find.byType(CardCompanySelectScreen)))
+          .push(AppRoute.connecting.path);
+      await tester.pumpAndSettle();
+      expect(find.byType(ConnectCompleteScreen), findsOneWidget);
+      expect(findText('연결된 카드 확인하기'), findsNothing);
+
+      await tester.tap(findText('카드 연결 관리로 돌아가기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConnectionManagementScreen), findsOneWidget);
+    });
+
+    testWidgets('카드사 추가를 그만두고 뒤로 가면 다음 연결은 다시 온보딩 흐름이다', (tester) async {
+      await _openConnections(tester);
+      await tester.tap(findText('+ 카드사 연결 추가'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('뒤로가기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ConnectionManagementScreen), findsOneWidget);
+
+      GoRouter.of(tester.element(find.byType(ConnectionManagementScreen)))
+          .push(AppRoute.cardCompanySelect.path);
+      await tester.pumpAndSettle();
+      expect(findText('카드사 연결 추가'), findsNothing);
     });
 
     test('연결 목록과 보유카드를 카드사로 묶고, 모르는 카드사는 뺀다', () async {

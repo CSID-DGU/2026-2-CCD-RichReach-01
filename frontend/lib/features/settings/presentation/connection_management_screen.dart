@@ -9,6 +9,8 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../home/application/home_providers.dart';
+import '../../onboarding/application/card_connection_providers.dart';
+import '../../onboarding/application/onboarding_data_providers.dart';
 import '../../onboarding/domain/owned_card.dart';
 import '../../onboarding/presentation/load_failure_view.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
@@ -18,6 +20,20 @@ import '../application/settings_providers.dart';
 import '../data/connection_management_repository.dart';
 import 'settings_screen.dart';
 import 'settings_widgets.dart';
+
+/// 설정에서 카드사를 추가한 뒤(연결 완료·일부 실패 화면) 카드 연결 관리로 돌아간다.
+/// 카드·거래가 늘었으니 목록과 플랜·거래·요약을 다시 불러온다. (이번 달 플랜은 서버가 새 거래로 다시 계산한다)
+void returnToConnectionManagement(BuildContext context, WidgetRef ref) {
+  ref.read(addingCompanyProvider.notifier).finish();
+  ref
+    ..invalidate(connectionListProvider)
+    ..invalidate(accountSummaryProvider)
+    ..invalidate(ownedCardsProvider)
+    ..invalidate(monthlyPlanProvider)
+    ..invalidate(cardPlanDetailProvider)
+    ..invalidate(currentMonthSpendingProvider);
+  context.go(AppRoute.connectionManagement.path);
+}
 
 /// SETTINGS-02 카드 연결 관리. 연결한 카드사별 상태와 보유카드, 카드사 연결 해제.
 class ConnectionManagementScreen extends ConsumerStatefulWidget {
@@ -69,7 +85,7 @@ class _ConnectionManagementScreenState
       ..invalidate(cardPlanDetailProvider)
       ..invalidate(currentMonthSpendingProvider)
       ..invalidate(accountSummaryProvider);
-    final connections = await ref.refresh(connectedCompaniesProvider.future);
+    final connections = await ref.refresh(connectionListProvider.future);
     if (!mounted) return;
     setState(() => _disconnecting = null);
     _showMessage('$name 연결을 해제했어요.');
@@ -88,7 +104,7 @@ class _ConnectionManagementScreenState
 
   @override
   Widget build(BuildContext context) {
-    final connections = ref.watch(connectedCompaniesProvider);
+    final connections = ref.watch(connectionListProvider);
     final now = ref.watch(settingsClockProvider)();
     return SettingsScaffold(
       title: '카드 연결 관리',
@@ -96,7 +112,7 @@ class _ConnectionManagementScreenState
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => LoadFailureView(
           message: '연결한 카드사를 불러오지 못했어요.',
-          onRetry: () => ref.invalidate(connectedCompaniesProvider),
+          onRetry: () => ref.invalidate(connectionListProvider),
         ),
         data: (connections) => ListView(
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
@@ -117,10 +133,14 @@ class _ConnectionManagementScreenState
               ),
             ],
             const SizedBox(height: 12),
-            // 카드사를 더 연결하면 온보딩 흐름이 플랜 생성까지 이어져, 이번 달 플랜과 충돌한다 (후속).
+            // 연결 단계(ONB-02A~03B)만 다시 쓰고, 끝나면 이 화면으로 돌아온다 ([addingCompanyProvider]).
             PrimaryButton(
               label: '+ 카드사 연결 추가',
-              onPressed: () => _showMessage('카드사 연결 추가는 준비 중이에요.'),
+              onPressed: () {
+                ref.read(addingCompanyProvider.notifier).start();
+                ref.read(cardConnectionResultsProvider.notifier).clear();
+                context.push(AppRoute.cardCompanySelect.path);
+              },
             ),
           ],
         ),

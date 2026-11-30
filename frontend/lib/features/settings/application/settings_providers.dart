@@ -38,7 +38,7 @@ final connectionManagementRepositoryProvider =
     );
 
 /// 연결한 카드사와 카드사별 보유카드. 화면을 열 때마다 새로 불러온다.
-final connectedCompaniesProvider =
+final connectionListProvider =
     FutureProvider.autoDispose<List<ConnectedCompany>>(
       (ref) =>
           ref.watch(connectionManagementRepositoryProvider).fetchConnections(),
