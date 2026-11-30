@@ -56,7 +56,12 @@ class RecommendationChat extends Notifier<List<ChatMessage>> {
     } catch (_) {
       answer = const TextReply(message: '추천을 불러오지 못했어요. 잠시 후 다시 물어봐 주세요.');
     }
-    if (answer is CardRecommendation) answer = await _withPlanPick(answer);
+    // 실제 API는 서버가 플랜 중심 카드(planRecommendation)를 준다. 가짜 데이터만 앱이 고른다.
+    if (answer is CardRecommendation &&
+        ref.read(recommendationRepositoryProvider)
+            is FakeRecommendationRepository) {
+      answer = await _withPlanPick(answer);
+    }
     if (!ref.mounted) return;
     state = [
       for (final message in state)
@@ -65,7 +70,7 @@ class RecommendationChat extends Notifier<List<ChatMessage>> {
     ];
   }
 
-  /// 이번 달 월간 플랜의 그 업종 상세로 플랜 중심 카드를 붙인다. 플랜을 불러오지 못하면 그대로 둔다.
+  /// (가짜 데이터) 이번 달 월간 플랜의 그 업종 상세로 플랜 중심 카드를 붙인다. 플랜을 불러오지 못하면 그대로 둔다.
   Future<CardRecommendation> _withPlanPick(CardRecommendation answer) async {
     try {
       final plan = await ref

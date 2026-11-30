@@ -207,7 +207,7 @@ abstract final class ChatHistoryCodec {
             card: _parseCard(p['card']),
             expectedBenefit: p['expectedBenefit']! as int,
             benefitLabel: p['benefitLabel']! as String,
-            planImpact: p['planImpact']! as String,
+            planImpact: p['planImpact'] as String?,
             reasons: _strings(p['reasons']),
           ),
           _ => null,
