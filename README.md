@@ -4,38 +4,51 @@
 >
 > **Team RichReach**
 
+[프로젝트 소개](#프로젝트-소개) · [주요 기능](#주요-기능) · [화면](#화면) · [시스템 구성](#시스템-구성) · [기술 스택](#기술-스택) · [디렉터리 구조](#디렉터리-구조) · [실행 방법](#실행-방법) · [문서](#문서) · [협업 규칙](#협업-규칙) · [팀](#팀-richreach)
+
 ## 프로젝트 소개
 
-카드마다 혜택 조건과 전월 실적, 월 한도가 달라서 어떤 카드로 결제해야 유리한지 판단하기 어렵습니다.
-카드루트는 보유카드와 거래 내역을 연동해 다음을 돕습니다.
+카드마다 혜택 조건과 전월 실적, 월 한도가 달라서 어떤 카드로 결제해야 유리한지 판단하기 어렵습니다. 카드루트는 보유카드와 거래 내역을 연동해 다음을 돕습니다.
 
-- 이번 달 업종별 예산을 어떤 카드에 얼마씩 쓸지 **월간 플랜**으로 정리합니다.
-- 결제 직전에 "카페에서 3만 원"처럼 물으면 **혜택이 가장 크게 늘어나는 카드**를 알려 줍니다.
-- 카드 순위와 혜택 금액은 서버가 계산하고, AI는 질문 해석과 설명만 담당합니다.
+- **월간 플랜**: 이번 달 업종별 예산을 어떤 카드에 얼마씩 쓸지 정리합니다.
+- **결제 전 카드 추천**: "카페에서 3만 원"처럼 물으면 혜택이 가장 크게 늘어나는 카드를 알려 줍니다.
+- **계산은 서버, 설명은 AI**: 카드 순위와 혜택 금액은 서버가 계산하고, AI는 질문 해석과 설명만 맡습니다.
 
 ## 주요 기능
 
-| 구분 | 기능 | 설명 |
-|---|---|---|
-| 계정 | 회원가입·로그인 | 이메일 가입, JWT 로그인과 토큰 재발급, 이메일 찾기, 비밀번호 재설정 |
-| 카드 연동 | 카드사 연결·동기화 | CODEF를 통한 카드사 연결, 보유카드와 승인내역 수집, 분석할 카드 선택 |
-| 카드 연동 | 자동 동기화 | 자동 동기화를 켠 사용자의 거래를 매일 수집 (서버 설정 기본값은 꺼짐) |
-| 거래 | 거래내역 | 업종 자동 분류와 수정, 기간·카드·업종별 요약 |
-| 홈 | 예정지출 | 예정지출 추가·수정·삭제 |
-| 플랜 | 월간 플랜 | 업종별 예산을 카드에 배분 (OR-Tools CP-SAT), 카드별·업종별 목표, 변경 안내 |
-| 플랜 | 새 달 예산 초안 | 이번 달 플랜이 없으면 지난달 예산으로 채운 초안 제공 |
-| 플랜 | 자동 재계산 | 새 거래, 업종 수정, 예정지출, 분석할 카드 변경, 카드사 연결 해제 때 이번 달 남은 기간의 플랜을 다시 계산 |
-| 추천 | 결제 전 카드 추천 | 업종과 금액으로 카드별 추가 혜택 비교, 대안 카드, 금액 구간별 추천, 결제 후 플랜 변화 |
-| 추천 | 플랜 중심 추천 | 즉시 할인이 가장 큰 카드와, 이번 달 플랜에서 그 업종 목표가 가장 많이 남은 카드를 함께 추천 |
-| 추천 | 추천 채팅 | 자연어 질문에서 업종·금액·가맹점을 해석해 같은 계산 서비스 호출, 브랜드가 필요한 업종은 브랜드를 되물음 |
-| 추천 | 대화 기록 | 지난 추천 대화 다시 보기, 밀어서 삭제·전체 삭제 (기기에 저장) |
-| 추천 | 혜택 근거 | 계산에 영향을 준 규칙의 카드사 상품 페이지 원문 발췌 제공 |
-| 추천 | 시연용 결제 | 추천 카드로 결제한 거래를 거래내역에 추가해 플랜 변화를 확인 (서버 설정으로 켬) |
-| 설정 | 카드 연결 관리 | 카드사 연결 추가·해제, 카드별 정보, 자동 동기화, 플랜 분석 포함 여부 |
-| 설정 | 계정·알림 | 내 정보와 이름 수정, 비밀번호 변경, 알림 설정, 로그아웃, 회원 탈퇴 |
-| 설정 | 혜택 계산 기준 | 혜택 계산에 쓴 카드사 공개 자료의 기준월 표시 |
+### 카드 연동 · 계정
+
+- **카드사 연결·동기화**: CODEF로 카드사를 연결해 보유카드와 승인내역을 가져오고, 분석할 카드를 고릅니다.
+- **자동 동기화**: 자동 동기화를 켠 사용자의 거래를 매일 수집합니다. (서버 설정 기본값은 꺼짐)
+- **회원가입·로그인**: 이메일 가입, JWT 로그인과 토큰 재발급, 이메일 찾기, 비밀번호 재설정
+
+### 월간 플랜
+
+- **월간 플랜**: 업종별 예산을 카드에 배분합니다(OR-Tools CP-SAT). 카드별·업종별 목표와 변경 안내를 보여 줍니다.
+- **자동 재계산**: 새 거래, 업종 수정, 예정지출, 분석할 카드 변경, 카드사 연결 해제가 있으면 이번 달 남은 기간의 플랜을 다시 계산합니다.
+- **새 달 예산 초안**: 이번 달 플랜이 없으면 지난달 예산으로 채운 초안을 줍니다.
+
+### 홈 · 거래
+
+- **거래내역**: 업종 자동 분류와 수정, 기간·카드·업종별 요약과 거래별 예상 혜택
+- **예정지출**: 예정된 지출을 추가·수정·삭제하면 플랜에 반영합니다.
+
+### 결제 전 카드 추천
+
+- **카드 추천**: 업종과 금액으로 카드별 추가 혜택을 비교하고, 대안 카드, 금액 구간별 추천, 결제 후 플랜 변화를 보여 줍니다.
+- **플랜 중심 추천**: 즉시 할인이 가장 큰 카드와, 이번 달 플랜에서 그 업종 목표가 가장 많이 남은 카드를 함께 추천합니다.
+- **추천 채팅**: 자연어 질문에서 업종·금액·가맹점을 읽어 같은 계산을 부르고, 브랜드가 필요한 업종은 브랜드를 되묻습니다.
+- **혜택 근거**: 계산에 영향을 준 규칙의 카드사 상품 페이지 원문을 발췌해 줍니다.
+- **대화 기록**: 지난 추천 대화를 다시 보고, 밀어서 삭제·전체 삭제합니다. (기기에 저장)
+- **시연용 결제**: 추천 카드로 결제한 거래를 거래내역에 더해 플랜 변화를 확인합니다. (서버 설정으로 켬)
 
 > 혜택 계산은 현재 **업종과 월간 사용액으로 계산할 수 있는 비율 혜택**만 다룹니다. 가맹점 지정, 정액, 마일리지, 횟수·일 한도 혜택은 계산에서 제외하며, 계산할 수 있는 혜택이 없으면 안내 문구를 보여 줍니다.
+
+### 설정
+
+- **카드 연결 관리**: 카드사 연결 추가·해제, 카드별 정보, 자동 동기화, 플랜 분석 포함 여부
+- **계정·알림**: 내 정보와 이름 수정, 비밀번호 변경, 알림 설정, 로그아웃, 회원 탈퇴
+- **혜택 계산 기준**: 혜택 계산에 쓴 카드사 공개 자료의 기준월 표시
 
 ## 화면
 
@@ -50,12 +63,13 @@
 > 📷 **[이미지 자리] 아키텍처 다이어그램**
 
 ```
-Flutter 앱 ──REST/JWT──▶ Spring Boot API ──▶ MySQL
-                              ├──▶ CODEF      (카드사 연동)
-                              └──▶ OpenAI API (질문 해석·설명)
+Flutter 앱 ──HTTPS·JWT──▶ Nginx ──▶ Spring Boot API ──▶ MySQL
+                                        ├──▶ CODEF      (카드사 연결, 보유카드·승인내역 수집)
+                                        └──▶ OpenAI API (질문 해석, 결과 설명, 원문 검색)
 ```
 
-개발 서버는 AWS EC2(Docker)와 RDS(MySQL 8.4)로 구성합니다.
+- 개발 서버는 AWS EC2(Docker)와 RDS(MySQL 8.4)로 구성하고, EC2의 Nginx가 HTTPS를 받아 API 서버로 넘깁니다.
+- AI 호출 코드는 별도 서버가 아니라 Spring 백엔드 안에 있습니다. 기본 모델은 `gpt-5-nano`이고 `OPENAI_MODEL`로 바꿉니다. 자세한 내용은 [ai/README.md](ai/README.md)를 참고하세요.
 
 ## 기술 스택
 
@@ -69,8 +83,6 @@ Flutter 앱 ──REST/JWT──▶ Spring Boot API ──▶ MySQL
 | 테스트 | <img src="https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white"> <img src="https://img.shields.io/badge/Testcontainers-291A3F?style=flat-square"> <img src="https://img.shields.io/badge/flutter_test-02569B?style=flat-square&logo=flutter&logoColor=white"> |
 | 디자인 | <img src="https://img.shields.io/badge/Figma-F24E1E?style=flat-square&logo=figma&logoColor=white"> |
 | 협업 도구 | <img src="https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github&logoColor=white"> <img src="https://img.shields.io/badge/Notion-000000?style=flat-square&logo=notion&logoColor=white"> <img src="https://img.shields.io/badge/Discord-5865F2?style=flat-square&logo=discord&logoColor=white"> <img src="https://img.shields.io/badge/Google_Drive-4285F4?style=flat-square&logo=googledrive&logoColor=white"> |
-
-CODEF는 카드사 연결과 보유카드·승인내역 수집에, OpenAI는 질문 해석(구조화 출력), 결과 설명, 카드사 원문 검색에만 씁니다(기본 모델 `gpt-5-nano`, `OPENAI_MODEL`로 변경). AI 호출 코드는 별도 서버가 아니라 Spring 백엔드 안에 있습니다. 자세한 내용은 [ai/README.md](ai/README.md)를 참고하세요.
 
 ## 디렉터리 구조
 
@@ -150,11 +162,7 @@ cd frontend && flutter analyze && flutter test
 
 ## 협업 규칙
 
-- [브랜치 규칙](docs/convention/branch.md)
-- [커밋 메시지 규칙](docs/convention/commit.md)
-- [이슈·PR 등록 규칙](docs/convention/issue-pr.md)
-
-## 브랜치 전략
+- [브랜치 규칙](docs/convention/branch.md) · [커밋 메시지 규칙](docs/convention/commit.md) · [이슈·PR 등록 규칙](docs/convention/issue-pr.md)
 
 ```
 main      운영/배포 기준 브랜치 (develop에서 PR로만 반영)
@@ -167,4 +175,4 @@ main      운영/배포 기준 브랜치 (develop에서 PR로만 반영)
 | [어수빈](https://github.com/EoSubeen) | [강서현](https://github.com/seohyunk09) | [박지현](https://github.com/jihyeonpark5) | [이영민](https://github.com/0min22) |
 |:---:|:---:|:---:|:---:|
 | [<img src="https://avatars.githubusercontent.com/u/165251165?v=4" width="150"><br/>](https://github.com/EoSubeen) | [<img src="https://avatars.githubusercontent.com/u/180945392?v=4" width="150"><br/>](https://github.com/seohyunk09) | [<img src="https://avatars.githubusercontent.com/u/144185782?v=4" width="150"><br/>](https://github.com/jihyeonpark5) | [<img src="https://avatars.githubusercontent.com/u/190470391?v=4" width="150"><br/>](https://github.com/0min22) |
-| 팀장 | 팀원 | 팀원  | 팀원  |
+| 팀장 | 팀원 | 팀원 | 팀원 |
