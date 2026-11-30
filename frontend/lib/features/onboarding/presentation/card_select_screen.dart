@@ -25,7 +25,7 @@ import 'onboarding_images.dart';
 ///
 /// 처음 선택 상태는 서버가 정한 값(분석할 수 있는 카드)을 따른다. 분석할 수 없는 카드는 고를 수 없다.
 /// "분석하기"를 누르면 선택을 저장한 뒤 거래내역 화면으로 이동한다.
-/// 설정에서 카드사를 추가했으면([addingCompanyProvider]) 선택을 저장하고 플랜을 다시 계산한 뒤 카드 연결 관리로 돌아간다.
+/// 설정에서 카드사를 추가했으면([addingCompanyProvider]) 선택을 저장하고 카드 연결 관리로 돌아간다 (플랜은 서버가 다시 계산한다).
 class CardSelectScreen extends ConsumerStatefulWidget {
   const CardSelectScreen({super.key});
 
@@ -70,11 +70,11 @@ class _CardSelectScreenState extends ConsumerState<CardSelectScreen> {
           if (card.selected) card,
       ]);
       if (ref.read(addingCompanyProvider)) {
-        // 설정에서 카드사를 추가했으면 거래내역·예산 대신, 바뀐 선택으로 플랜을 다시 계산하고 돌아간다.
-        await recalculatePlanAfterSelection(
+        // 설정에서 카드사를 추가했으면 거래내역·예산 대신 돌아간다. 바뀐 선택으로는 서버가 플랜을 다시 계산한다.
+        refreshPlanAfterSelection(
           ProviderScope.containerOf(context, listen: false),
         );
-        if (mounted) returnToConnectionManagement(context, ref);
+        returnToConnectionManagement(context, ref);
         return;
       }
       context.push(AppRoute.transactions.path);

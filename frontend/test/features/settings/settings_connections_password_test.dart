@@ -206,7 +206,7 @@ void main() {
       expect(find.byType(ConnectCompleteScreen), findsOneWidget);
       expect(findText('연결된 카드 확인하기'), findsNothing);
 
-      // 완료 뒤 분석할 카드 확인(ONB-04, 설정 모드) → 저장하면 플랜을 같은 예산으로 다시 계산하고 돌아간다.
+      // 완료 뒤 분석할 카드 확인(ONB-04, 설정 모드) → 저장하면 카드 연결 관리로 돌아간다.
       await tester.tap(findText('분석할 카드 확인하기'));
       await tester.pumpAndSettle();
       expect(find.byType(CardSelectScreen), findsOneWidget);
@@ -215,7 +215,8 @@ void main() {
 
       await tester.tap(find.textContaining('장으로 저장하기'));
       await tester.pumpAndSettle();
-      expect(plans.recalculated, 1);
+      // 선택이 바뀌면 서버가 플랜을 다시 계산하므로, 앱은 예산 재계산(PUT /api/plans/budget)을 부르지 않는다.
+      expect(plans.recalculated, 0);
       expect(find.byType(ConnectionManagementScreen), findsOneWidget);
     });
 
