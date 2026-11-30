@@ -57,6 +57,8 @@ services:
       # 혜택 계산기. 확인 전 규칙까지 써서 시연하려면 .env에서 BENEFIT_RULE_SELECTION=ALL로 바꾼다.
       BENEFIT_ENGINE: ${BENEFIT_ENGINE:-simple}
       BENEFIT_RULE_SELECTION: ${BENEFIT_RULE_SELECTION:-READY_ONLY}
+      # 시연용 결제 API. 시연할 때만 .env에서 true로 바꾼다.
+      DEMO_PAYMENT_ENABLED: ${DEMO_PAYMENT_ENABLED:-false}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     healthcheck:

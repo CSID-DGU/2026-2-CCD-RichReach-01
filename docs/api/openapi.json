@@ -1015,6 +1015,48 @@
         }
       }
     },
+    "/api/transactions/demo": {
+      "post": {
+        "tags": [
+          "demo-payment-controller"
+        ],
+        "summary": "시연용 결제 한 건을 거래로 저장 (DEMO_PAYMENT_ENABLED=true인 서버에만 있음)",
+        "operationId": "payDemo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["cardId", "merchantName", "amount"],
+                "properties": {
+                  "cardId": { "type": "integer", "format": "int64" },
+                  "merchantName": { "type": "string", "maxLength": 200 },
+                  "amount": { "type": "integer", "format": "int64", "minimum": 1, "maximum": 100000000 },
+                  "category": { "type": "string", "description": "없으면 가맹점명으로 분류" },
+                  "approvedAt": { "type": "string", "format": "date-time", "description": "없으면 지금" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "만든 거래",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTransactionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "COMMON-400: 내 보유카드가 아니거나 금액·업종·가맹점명이 올바르지 않음"
+          }
+        }
+      }
+    },
     "/api/transactions/{transactionId}": {
       "get": {
         "tags": [
