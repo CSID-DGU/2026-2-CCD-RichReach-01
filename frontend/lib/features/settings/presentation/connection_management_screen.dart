@@ -322,7 +322,7 @@ class _CompanyCardState extends State<_CompanyCard> {
   }
 }
 
-/// 펼친 카드 한 줄: 작은 카드 그림과 이름. 분석 대상 카드만 카드 정보(SETTINGS-03)를 열 수 있다.
+/// 펼친 카드 한 줄: 작은 카드 그림과 이름. 분석할 수 있는 카드는 카드 정보(SETTINGS-03)를 연다.
 class _CardRow extends StatelessWidget {
   const _CardRow({required this.card, required this.onTap});
 
@@ -331,9 +331,9 @@ class _CardRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 카드 정보는 월간 플랜의 카드 데이터로 만들어, 분석 대상이 아닌 카드는 열 수 없다.
-    final openable =
-        card.selected && card.analysisStatus != AnalysisStatus.unavailable;
+    // 카드 상품에 매칭되지 않아 분석할 수 없는 카드만 카드 정보를 열 수 없다.
+    // (플랜 목표가 없거나 분석에서 뺀 카드도 카드 정보에서 "플랜 분석에 포함"을 켤 수 있다)
+    final openable = card.analysisStatus != AnalysisStatus.unavailable;
     return InkWell(
       onTap: openable ? () => onTap(card) : null,
       child: Padding(
@@ -361,7 +361,7 @@ class _CardRow extends StatelessWidget {
               )
             else
               Text(
-                '분석 제외',
+                '분석 불가',
                 style: AppTextStyles.caption.copyWith(
                   fontSize: 10,
                   color: AppColors.textTertiary,

@@ -1,14 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:frontend/app/app_route.dart';
 import 'package:frontend/core/network/api_exception.dart';
 import 'package:frontend/features/onboarding/presentation/service_intro_screen.dart';
+import 'package:frontend/features/onboarding/data/card_repository.dart';
+import 'package:frontend/features/onboarding/domain/card_company.dart';
+import 'package:frontend/features/onboarding/domain/owned_card.dart';
 import 'package:frontend/features/plan/data/card_settings_repository.dart';
+import 'package:frontend/features/plan/presentation/monthly_plan_screen.dart';
 import 'package:frontend/features/plan/presentation/card_plan_detail_screen.dart';
 import 'package:frontend/features/plan/presentation/card_settings_screen.dart';
 
 import '../../helpers/finders.dart';
 import '../../helpers/pump_app.dart';
+
+/// 가짜 보유카드에 [extra] 카드를 더한 저장소.
+class _CardsWith extends FakeCardRepository {
+  const _CardsWith(this.extra) : super(delay: Duration.zero);
+
+  final OwnedCard extra;
+
+  @override
+  Future<List<OwnedCard>> fetchCards(List<CardCompany> companies) async => [
+    ...await super.fetchCards(companies),
+    extra,
+  ];
+}
 
 /// 요청을 기록하는 카드 설정 저장소.
 class _RecordingSettings extends FakeCardSettingsRepository {
@@ -139,6 +157,34 @@ void main() {
 
     expect(findText('카드사 연동 서버에 연결할 수 없습니다.'), findsOneWidget);
     expect(find.byType(CardSettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('플랜에 목표가 없는 보유카드도 카드 정보를 열고, 플랜 값 대신 안내를 보여준다', (tester) async {
+    const bcCard = OwnedCard(
+      id: 'BC-3183',
+      name: 'BC 바로 모두의카드',
+      company: CardCompany.bc,
+      maskedNumber: '3183',
+      type: CardType.credit,
+      analysisStatus: AnalysisStatus.available,
+    );
+    await pumpAppAt(
+      tester,
+      AppRoute.monthlyPlan,
+      cards: const _CardsWith(bcCard),
+    );
+    GoRouter.of(tester.element(find.byType(MonthlyPlanScreen)))
+        .push('/plan/cards/BC-3183/settings');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CardSettingsScreen), findsOneWidget);
+    expect(findText('카드를 찾지 못했어요.'), findsNothing);
+    expect(
+      findText('이번 달 플랜에서 목표가 배분되지 않은 카드예요. 혜택이 더 큰 카드에 먼저 배분돼요.'),
+      findsOneWidget,
+    );
+    expect(findText('플랜 분석에 포함'), findsOneWidget);
+    expect(findText('카드사 연결 해제'), findsOneWidget);
   });
 
   test('실적 이용기간 문구', () {
