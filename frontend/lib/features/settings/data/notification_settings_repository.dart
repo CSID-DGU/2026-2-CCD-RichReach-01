@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
-import '../../../core/network/token_storage.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_config.dart';
 
 /// 알림 종류 (SETTINGS-06).
 enum NotificationKind {
@@ -13,12 +14,9 @@ enum NotificationKind {
 
   final String title;
   final String description;
-
-  String get storageKey => 'notify.$name';
 }
 
-/// 알림 설정 저장. 서버에 알림 설정 API가 없고 푸시 발송도 없어, 지금은 기기에 값만 둔다
-/// ([LocalNotificationSettingsRepository]). API가 생기면 서버 구현으로 바꾼다.
+/// 알림 설정 저장. 설정만 저장하고, 푸시 발송은 아직 없다.
 abstract interface class NotificationSettingsRepository {
   /// 알림 종류별 켜짐. 저장한 적 없으면 모두 켜짐.
   Future<Map<NotificationKind, bool>> fetch();
@@ -26,23 +24,35 @@ abstract interface class NotificationSettingsRepository {
   Future<void> save(Map<NotificationKind, bool> settings);
 }
 
-class LocalNotificationSettingsRepository
+/// 백엔드 #390: `GET`·`PUT /api/users/me/notification-settings`.
+/// 항목 이름은 [NotificationKind]의 이름과 같다 (`planChange`, `benefitAchieved`, `limitNearing`, `syncFailed`).
+class ApiNotificationSettingsRepository
     implements NotificationSettingsRepository {
-  const LocalNotificationSettingsRepository(this._storage);
+  const ApiNotificationSettingsRepository(this._api);
 
-  final TokenStorage _storage;
-
-  @override
-  Future<Map<NotificationKind, bool>> fetch() async => {
-    for (final kind in NotificationKind.values)
-      kind: await _storage.readValue(kind.storageKey) != 'false',
-  };
+  final ApiClient _api;
 
   @override
-  Future<void> save(Map<NotificationKind, bool> settings) async {
-    for (final MapEntry(key: kind, value: on) in settings.entries) {
-      await _storage.writeValue(kind.storageKey, '$on');
-    }
+  Future<Map<NotificationKind, bool>> fetch() =>
+      _api.get(ApiPaths.notificationSettings, parse: _settingsOf);
+
+  @override
+  Future<void> save(Map<NotificationKind, bool> settings) => _api.put(
+    ApiPaths.notificationSettings,
+    // 서버는 네 항목을 모두 받아야 한다. 빠진 항목은 켜짐으로 보낸다.
+    body: {
+      for (final kind in NotificationKind.values)
+        kind.name: settings[kind] ?? true,
+    },
+    parse: (_) {},
+  );
+
+  static Map<NotificationKind, bool> _settingsOf(Object? data) {
+    final json = data as Map;
+    return {
+      for (final kind in NotificationKind.values)
+        kind: json[kind.name] != false,
+    };
   }
 }
 

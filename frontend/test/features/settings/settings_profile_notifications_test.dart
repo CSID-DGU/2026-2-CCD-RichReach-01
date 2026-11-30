@@ -1,5 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/core/network/api_client.dart';
+import 'package:frontend/core/network/api_config.dart';
 import 'package:frontend/app/app_route.dart';
 import 'package:frontend/core/network/token_storage.dart';
 import 'package:frontend/features/auth/presentation/reset_password_screen.dart';
@@ -63,22 +69,35 @@ void main() {
       expect(Profile.maskPhone(null), isNull);
     });
 
-    test('기기에 둔 이름·이메일·번호를 읽고, 로그아웃하면 지워진다', () async {
-      final storage = MemoryTokenStorage(null, 'me@example.com');
-      await storage.writeValue(ProfileKeys.name, '김리치');
-      await storage.writeValue(ProfileKeys.phoneNumber, '01012345678');
-      final repo = LocalProfileRepository(storage);
+    test('GET /api/users/me로 불러오고, 이름은 PATCH로 바꾼다', () async {
+      final server = _FakeServer(
+        (_) => _ok({
+          'name': '김리치',
+          'email': 'me@example.com',
+          'phoneNumber': '010-1234-5678',
+        }),
+      );
+      final repo = ApiProfileRepository(_api(server));
 
-      await repo.saveName(' 박리치 ');
       final profile = await repo.fetch();
       expect(
         (profile.name, profile.email, profile.phoneNumber),
-        ('박리치', 'me@example.com', '01012345678'),
+        ('김리치', 'me@example.com', '01012345678'),
       );
+      expect(server.requests.single.method, 'GET');
+      expect(server.requests.single.uri.path, ApiPaths.userMe);
 
-      await storage.clear();
-      final cleared = await repo.fetch();
-      expect((cleared.name, cleared.email), (null, null));
+      await repo.saveName(' 박리치 ');
+      expect(server.requests.last.method, 'PATCH');
+      expect(server.requests.last.data, {'name': '박리치'});
+    });
+
+    test('서버에 없는 값은 null', () async {
+      final repo = ApiProfileRepository(
+        _api(_FakeServer((_) => _ok({'name': ' ', 'email': 'me@example.com'}))),
+      );
+      final profile = await repo.fetch();
+      expect((profile.name, profile.phoneNumber), (null, null));
     });
   });
 
@@ -111,19 +130,74 @@ void main() {
       expect(device.opened, 1);
     });
 
-    test('기기에 저장한 값을 읽고, 저장한 적 없으면 모두 켜짐', () async {
-      final storage = MemoryTokenStorage();
-      final repo = LocalNotificationSettingsRepository(storage);
+    test('GET으로 불러오고 PUT으로 네 항목을 모두 저장한다', () async {
+      final server = _FakeServer(
+        (o) => _ok(
+          o.method == 'GET'
+              ? {
+                  'planChange': true,
+                  'benefitAchieved': false,
+                  'limitNearing': true,
+                  'syncFailed': true,
+                }
+              : o.data,
+        ),
+      );
+      final repo = ApiNotificationSettingsRepository(_api(server));
 
-      expect((await repo.fetch()).values, everyElement(isTrue));
+      final settings = await repo.fetch();
+      expect(settings[NotificationKind.benefitAchieved], isFalse);
+      expect(settings[NotificationKind.planChange], isTrue);
+      expect(server.requests.single.uri.path, ApiPaths.notificationSettings);
 
-      await repo.save({
-        for (final kind in NotificationKind.values)
-          kind: kind != NotificationKind.limitNearing,
+      await repo.save({NotificationKind.limitNearing: false});
+      expect(server.requests.last.method, 'PUT');
+      expect(server.requests.last.data, {
+        'planChange': true,
+        'benefitAchieved': true,
+        'limitNearing': false,
+        'syncFailed': true,
       });
-      final saved = await repo.fetch();
-      expect(saved[NotificationKind.limitNearing], isFalse);
-      expect(saved[NotificationKind.planChange], isTrue);
     });
   });
 }
+
+/// 요청을 기록하고 응답하는 가짜 서버.
+class _FakeServer implements HttpClientAdapter {
+  _FakeServer(this.respond);
+
+  final (int, Map<String, Object?>) Function(RequestOptions options) respond;
+  final requests = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final (status, body) = respond(options);
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+(int, Map<String, Object?>) _ok(Object? data) =>
+    (200, {'success': true, 'code': 'SUCCESS', 'message': '', 'data': data});
+
+ApiClient _api(_FakeServer server) => ApiClient.create(
+  baseUrl: 'http://test',
+  tokens: MemoryTokenStorage(
+    const AuthTokens(accessToken: 'access', refreshToken: 'refresh'),
+  ),
+  onSessionExpired: () {},
+  adapter: server,
+);

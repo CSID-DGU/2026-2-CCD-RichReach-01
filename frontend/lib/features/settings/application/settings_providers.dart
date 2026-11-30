@@ -50,7 +50,7 @@ final connectionListProvider =
 final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => ApiConfig.useFakeApi
       ? FakeProfileRepository()
-      : LocalProfileRepository(ref.watch(tokenStorageProvider)),
+      : ApiProfileRepository(ref.watch(apiClientProvider)),
 );
 
 /// 내 정보. 화면을 열 때마다 새로 불러온다.
@@ -58,14 +58,12 @@ final profileProvider = FutureProvider.autoDispose<Profile>(
   (ref) => ref.watch(profileRepositoryProvider).fetch(),
 );
 
-/// 알림 설정 저장소 (SETTINGS-06). 서버 API가 없어 실제 모드에서는 기기에 둔다.
+/// 알림 설정 저장소 (SETTINGS-06).
 final notificationSettingsRepositoryProvider =
     Provider<NotificationSettingsRepository>(
       (ref) => ApiConfig.useFakeApi
           ? FakeNotificationSettingsRepository()
-          : LocalNotificationSettingsRepository(
-              ref.watch(tokenStorageProvider),
-            ),
+          : ApiNotificationSettingsRepository(ref.watch(apiClientProvider)),
     );
 
 /// 기기의 앱 알림 권한 (Android 플랫폼 채널)

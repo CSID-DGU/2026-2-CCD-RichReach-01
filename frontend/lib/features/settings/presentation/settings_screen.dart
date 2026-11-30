@@ -56,7 +56,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         children: [
           SettingsProfileCard(
             name: ref.watch(profileProvider).value?.name,
-            email: summary?.email,
+            email: ref.watch(profileProvider).value?.email ?? summary?.email,
           ),
           const SizedBox(height: 12),
           const SettingsSectionTitle('카드와 데이터'),

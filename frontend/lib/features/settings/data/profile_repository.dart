@@ -1,12 +1,5 @@
-import '../../../core/network/token_storage.dart';
-
-/// 기기에 둔 회원 정보 키 ([TokenStorage.readValue]).
-abstract final class ProfileKeys {
-  static const name = 'profile.name';
-
-  /// 숫자만 (예: 01012345678)
-  static const phoneNumber = 'profile.phoneNumber';
-}
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_config.dart';
 
 /// 내 정보 (SETTINGS-04).
 class Profile {
@@ -35,8 +28,7 @@ class Profile {
   }
 }
 
-/// 회원 정보 조회·수정. 서버에 회원 정보 API가 없어 지금은 기기에 둔 값을 쓴다 ([LocalProfileRepository]).
-/// API가 생기면 이 인터페이스의 서버 구현으로 바꾼다.
+/// 회원 정보 조회·수정.
 abstract interface class ProfileRepository {
   Future<Profile> fetch();
 
@@ -44,22 +36,34 @@ abstract interface class ProfileRepository {
   Future<void> saveName(String name);
 }
 
-/// 기기에 저장한 값 (회원가입·로그인할 때 저장). 로그아웃·탈퇴하면 지워진다.
-class LocalProfileRepository implements ProfileRepository {
-  const LocalProfileRepository(this._storage);
+/// 백엔드 #386: `GET /api/users/me`(이름·이메일·휴대폰 번호), `PATCH /api/users/me`(이름).
+class ApiProfileRepository implements ProfileRepository {
+  const ApiProfileRepository(this._api);
 
-  final TokenStorage _storage;
+  final ApiClient _api;
 
   @override
-  Future<Profile> fetch() async => Profile(
-    name: await _storage.readValue(ProfileKeys.name),
-    email: await _storage.readEmail(),
-    phoneNumber: await _storage.readValue(ProfileKeys.phoneNumber),
-  );
+  Future<Profile> fetch() => _api.get(ApiPaths.userMe, parse: _profileOf);
 
   @override
   Future<void> saveName(String name) =>
-      _storage.writeValue(ProfileKeys.name, name.trim());
+      _api.patch(ApiPaths.userMe, body: {'name': name.trim()}, parse: (_) {});
+
+  static Profile _profileOf(Object? data) {
+    final json = data as Map;
+    String? text(String key) => switch (json[key]) {
+      final String v when v.trim().isNotEmpty => v.trim(),
+      _ => null,
+    };
+    return Profile(
+      name: text('name'),
+      email: text('email'),
+      phoneNumber: switch (text('phoneNumber')) {
+        final phone? => phone.replaceAll(RegExp(r'[^0-9]'), ''),
+        null => null,
+      },
+    );
+  }
 }
 
 /// 가짜 데이터 (Figma SETTINGS-04 예시 값). 바꾼 이름은 이 객체 안에서만 유지된다.

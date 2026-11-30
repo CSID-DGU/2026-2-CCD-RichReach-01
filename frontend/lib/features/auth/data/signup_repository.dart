@@ -3,7 +3,6 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_config.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/network/token_storage.dart';
-import '../../settings/data/profile_repository.dart' show ProfileKeys;
 
 /// 회원가입 입력값. 비밀번호 확인 값은 화면에서만 비교하고 보내지 않는다.
 class SignupForm {
@@ -79,13 +78,8 @@ class ApiSignupRepository implements SignupRepository {
       };
     }
     await _tokens.write(tokens);
-    // 회원 정보 조회 API가 없어, 내 정보(SETTINGS-04)에 보여줄 값을 기기에 둔다.
+    // 설정 홈 프로필·비밀번호 변경에 쓰는 이메일 (내 정보는 `GET /api/users/me`로 불러온다).
     await _tokens.writeEmail(form.email.trim());
-    await _tokens.writeValue(ProfileKeys.name, form.name.trim());
-    await _tokens.writeValue(
-      ProfileKeys.phoneNumber,
-      PhoneNumberFormatter.digitsOnly(form.phoneNumber),
-    );
   }
 }
 
