@@ -21,6 +21,12 @@ class AuthTokens {
 abstract interface class TokenStorage {
   Future<AuthTokens?> read();
   Future<void> write(AuthTokens tokens);
+
+  /// 로그인할 때 입력한 이메일 (설정 홈 프로필). 서버에 회원 정보 조회 API가 없어 기기에 둔다.
+  Future<String?> readEmail();
+  Future<void> writeEmail(String email);
+
+  /// 토큰과 이메일을 모두 지운다 (로그아웃·탈퇴).
   Future<void> clear();
 }
 
@@ -33,6 +39,7 @@ class SecureTokenStorage implements TokenStorage {
 
   static const _accessKey = 'auth.accessToken';
   static const _refreshKey = 'auth.refreshToken';
+  static const _emailKey = 'auth.email';
 
   @override
   Future<AuthTokens?> read() async {
@@ -49,17 +56,26 @@ class SecureTokenStorage implements TokenStorage {
   }
 
   @override
+  Future<String?> readEmail() => _storage.read(key: _emailKey);
+
+  @override
+  Future<void> writeEmail(String email) =>
+      _storage.write(key: _emailKey, value: email);
+
+  @override
   Future<void> clear() async {
     await _storage.delete(key: _accessKey);
     await _storage.delete(key: _refreshKey);
+    await _storage.delete(key: _emailKey);
   }
 }
 
 /// 메모리에만 두는 저장소 (테스트용).
 class MemoryTokenStorage implements TokenStorage {
-  MemoryTokenStorage([this._tokens]);
+  MemoryTokenStorage([this._tokens, this._email]);
 
   AuthTokens? _tokens;
+  String? _email;
 
   @override
   Future<AuthTokens?> read() async => _tokens;
@@ -68,5 +84,14 @@ class MemoryTokenStorage implements TokenStorage {
   Future<void> write(AuthTokens tokens) async => _tokens = tokens;
 
   @override
-  Future<void> clear() async => _tokens = null;
+  Future<String?> readEmail() async => _email;
+
+  @override
+  Future<void> writeEmail(String email) async => _email = email;
+
+  @override
+  Future<void> clear() async {
+    _tokens = null;
+    _email = null;
+  }
 }

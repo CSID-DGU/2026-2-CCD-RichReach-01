@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/widgets/coming_soon_screen.dart';
 import '../features/auth/presentation/find_email_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/new_password_screen.dart';
@@ -29,6 +28,8 @@ import '../features/onboarding/presentation/transactions_screen.dart';
 import '../features/onboarding/domain/transaction.dart';
 import '../features/plan/presentation/card_plan_detail_screen.dart';
 import '../features/plan/presentation/card_settings_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
+import '../features/settings/presentation/withdraw_screen.dart';
 import '../features/plan/presentation/category_plan_detail_screen.dart';
 import '../features/plan/presentation/monthly_plan_screen.dart';
 import '../features/recommendation/presentation/card_recommendation_screen.dart';
@@ -130,6 +131,7 @@ Widget _screenFor(AppRoute route, GoRouterState state) {
     ),
     AppRoute.cardSettings || AppRoute.recommendationCardSettings =>
       CardSettingsScreen(cardId: state.pathParameters['cardId'] ?? ''),
-    AppRoute.settings => ComingSoonScreen(title: route.title),
+    AppRoute.settings => const SettingsScreen(),
+    AppRoute.withdraw => const WithdrawScreen(),
   };
 }

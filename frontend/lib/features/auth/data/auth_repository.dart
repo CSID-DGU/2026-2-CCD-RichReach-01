@@ -106,6 +106,7 @@ class ApiAuthRepository implements AuthRepository {
       };
     }
     await _tokens.write(tokens);
+    await _tokens.writeEmail(email.trim());
   }
 
   // TODO: SMS 인증 방식이 정해지면 연동한다 (온보딩 문서 Q1).

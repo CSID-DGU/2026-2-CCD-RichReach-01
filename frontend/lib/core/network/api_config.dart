@@ -36,6 +36,8 @@ abstract final class ApiPaths {
   static const login = '/api/auth/login';
   static const reissue = '/api/auth/reissue';
   static const logout = '/api/auth/logout';
+  // 회원 탈퇴 (#304)
+  static const userMe = '/api/users/me';
 
   // 계정 찾기 (#122)
   static const findEmail = '/api/auth/find-email';
