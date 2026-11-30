@@ -33,10 +33,10 @@
 | 온보딩 | ONB-04 분석할 카드 선택 | `GET /api/cards`, `PUT /api/cards/selection` | ✅ | ✅ |
 | 온보딩 | ONB-05 거래내역 · 06 소비패턴·예산 | `GET /api/transactions/summary`, `GET /api/transactions`, `GET /api/plans/analysis` | ✅ | ✅ |
 | 온보딩 | ONB-07A·07B 첫 플랜 만들기 | `POST /api/plans`, `GET /api/plans/jobs/{jobId}`, `GET /api/plans?month=` | ✅ | ✅ |
-| 공통 | 로그인 뒤 시작 화면 (Q8) | `GET /api/connections`, `GET /api/plans?month=`, `GET /api/plans/month-draft` | ✅ | ✅ 로그인·앱 다시 켜기 (11-30). 새 달 초안은 아래 행 |
+| 공통 | 로그인 뒤 시작 화면 (Q8) | `GET /api/connections`, `GET /api/plans?month=`, `GET /api/plans/month-draft` | ✅ | ✅ 로그인·앱 다시 켜기 (11-30), 새 달 초안 (12-01) |
 | 플랜 | PLAN-01 월간 플랜 · 변경 안내 · 예산 수정 | `GET /api/plans?month=`, `/categories`, `/changes`, `PUT /api/plans/budget` | ✅ | ✅ |
 | 플랜 | PLAN-02·03 카드별 · 업종별 상세 | `GET /api/plans/{planId}/card-targets`, `/categories/{category}`, `GET /api/cards/{카드상품ID}/benefits` | ✅ | ✅ |
-| 플랜 | 새 달 예산 초안 | `GET /api/plans/month-draft` | ✅ | - |
+| 플랜 | 새 달 예산 초안 | `GET /api/plans/month-draft` | ✅ | ✅ (12-01, 지난달 예산으로 채운 "12월 소비계획" 화면) |
 | 홈 | HOME-01 홈 · 03~05 거래내역 | `GET /api/transactions/summary?month=`, `GET /api/transactions?month=` | ✅ | ✅ |
 | 홈 | HOME-06~10 예정지출 | `GET`·`POST /api/planned-expenses`, `PUT`·`DELETE /api/planned-expenses/{expenseId}` | ✅ | ✅ |
 | 추천 | RECOMMEND-01~03 카드 추천 | `POST /api/recommendations/manual`, `/chat` | ✅ | ✅ |
