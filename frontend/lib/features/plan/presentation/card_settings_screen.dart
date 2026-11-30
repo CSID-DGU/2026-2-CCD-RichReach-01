@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -245,6 +247,14 @@ class _CardSettingsContentState extends ConsumerState<_CardSettingsContent> {
       setState(
         () => _selected = saved.any((c) => c.id == cardId && c.selected),
       );
+      // 서버는 선택 변경만으로 플랜을 다시 계산하지 않아, 같은 예산으로 다시 계산한다 (화면을 닫아도 계속).
+      ref.invalidate(ownedCardsProvider);
+      unawaited(
+        recalculatePlanAfterSelection(
+          ProviderScope.containerOf(context, listen: false),
+        ),
+      );
+      _showMessage('이번 달 플랜을 다시 계산하고 있어요.');
     } catch (error) {
       if (!mounted) return;
       setState(() => _selected = !value);

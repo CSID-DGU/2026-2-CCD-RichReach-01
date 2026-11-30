@@ -13,6 +13,9 @@ import '../../../core/widgets/page_title.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/step_header.dart';
 import '../../../core/widgets/word_wrap_text.dart';
+import '../../plan/application/monthly_plan_providers.dart';
+import '../../settings/presentation/connection_management_screen.dart';
+import '../application/card_connection_providers.dart';
 import '../application/onboarding_data_providers.dart';
 import '../domain/owned_card.dart';
 import 'load_failure_view.dart';
@@ -22,6 +25,7 @@ import 'onboarding_images.dart';
 ///
 /// 처음 선택 상태는 서버가 정한 값(분석할 수 있는 카드)을 따른다. 분석할 수 없는 카드는 고를 수 없다.
 /// "분석하기"를 누르면 선택을 저장한 뒤 거래내역 화면으로 이동한다.
+/// 설정에서 카드사를 추가했으면([addingCompanyProvider]) 선택을 저장하고 플랜을 다시 계산한 뒤 카드 연결 관리로 돌아간다.
 class CardSelectScreen extends ConsumerStatefulWidget {
   const CardSelectScreen({super.key});
 
@@ -65,6 +69,14 @@ class _CardSelectScreenState extends ConsumerState<CardSelectScreen> {
         for (final card in saved)
           if (card.selected) card,
       ]);
+      if (ref.read(addingCompanyProvider)) {
+        // 설정에서 카드사를 추가했으면 거래내역·예산 대신, 바뀐 선택으로 플랜을 다시 계산하고 돌아간다.
+        await recalculatePlanAfterSelection(
+          ProviderScope.containerOf(context, listen: false),
+        );
+        if (mounted) returnToConnectionManagement(context, ref);
+        return;
+      }
       context.push(AppRoute.transactions.path);
     } on ApiException catch (e) {
       // 로그인이 만료됐으면 앱이 세션 만료 화면으로 보낸다.
@@ -94,9 +106,12 @@ class _CardSelectScreenState extends ConsumerState<CardSelectScreen> {
       };
     }
     final count = _selectedIds?.length ?? 0;
+    final adding = ref.watch(addingCompanyProvider);
 
     return OnboardingScaffold(
-      header: const StepHeader(step: 3),
+      header: adding
+          ? const StepHeader(title: '분석할 카드 확인')
+          : const StepHeader(step: 3),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -123,10 +138,12 @@ class _CardSelectScreenState extends ConsumerState<CardSelectScreen> {
             ),
           },
           const SizedBox(height: 24),
-          _AddCompanyButton(
-            onTap: () => context.push(AppRoute.cardCompanySelect.path),
-          ),
-          const SizedBox(height: 14),
+          if (!adding) ...[
+            _AddCompanyButton(
+              onTap: () => context.push(AppRoute.cardCompanySelect.path),
+            ),
+            const SizedBox(height: 14),
+          ],
           SizedBox(
             width: double.infinity,
             child: WordWrapText(
@@ -138,7 +155,11 @@ class _CardSelectScreenState extends ConsumerState<CardSelectScreen> {
         ],
       ),
       bottom: PrimaryButton(
-        label: count == 0 ? '분석할 카드를 선택해 주세요' : '선택한 카드 $count장으로 분석하기',
+        label: switch ((count, adding)) {
+          (0, _) => '분석할 카드를 선택해 주세요',
+          (_, true) => '선택한 카드 $count장으로 저장하기',
+          _ => '선택한 카드 $count장으로 분석하기',
+        },
         loading: _saving,
         onPressed: cards == null || count == 0 || _saving
             ? null

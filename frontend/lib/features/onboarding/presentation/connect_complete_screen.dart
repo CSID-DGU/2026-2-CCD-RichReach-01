@@ -48,11 +48,11 @@ class ConnectCompleteScreen extends ConsumerWidget {
           ],
         ],
       ),
-      // 설정에서 추가했으면 카드 확인·플랜 생성으로 가지 않고 카드 연결 관리로 돌아간다.
+      // 설정에서 추가했으면 분석할 카드만 확인하고(예산·플랜 생성 없이) 카드 연결 관리로 돌아간다.
       bottom: ref.watch(addingCompanyProvider)
           ? PrimaryButton(
-              label: '카드 연결 관리로 돌아가기',
-              onPressed: () => returnToConnectionManagement(context, ref),
+              label: '분석할 카드 확인하기',
+              onPressed: () => openCardSelectAfterAdding(context, ref),
             )
           : PrimaryButton(
               label: '연결된 카드 확인하기',

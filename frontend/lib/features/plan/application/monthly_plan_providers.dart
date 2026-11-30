@@ -120,3 +120,23 @@ final categoryPlanDetailProvider = FutureProvider.autoDispose
           .watch(monthlyPlanRepositoryProvider)
           .fetchCategoryPlan(month, category);
     });
+
+/// 분석 대상 카드 선택을 바꾼 뒤 이번 달 플랜을 같은 예산으로 다시 계산한다.
+/// 서버는 선택 변경(`PUT /api/cards/selection`)만으로는 플랜을 다시 계산하지 않아서다.
+/// 이번 달 플랜이 없거나 다시 계산하지 못하면(예: 분석 대상 카드가 하나도 없음) 조용히 넘어간다.
+/// 화면이 닫혀도 끝까지 하도록 [ProviderContainer]로 부른다.
+Future<void> recalculatePlanAfterSelection(ProviderContainer container) async {
+  try {
+    final month = container.read(currentMonthProvider);
+    final plan = await container.read(monthlyPlanProvider(month).future);
+    if (plan == null) return;
+    await container
+        .read(monthlyPlanProvider(month).notifier)
+        .recalculate(plan.budget);
+    container
+      ..invalidate(cardPlanDetailProvider)
+      ..invalidate(categoryPlanDetailProvider);
+  } catch (_) {
+    // 다음 거래 반영 재계산 때 반영된다.
+  }
+}

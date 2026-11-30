@@ -15,6 +15,9 @@ import 'package:frontend/features/auth/presentation/reset_password_screen.dart';
 import 'package:frontend/features/onboarding/data/card_repository.dart';
 import 'package:frontend/features/onboarding/data/connection_setup_repository.dart';
 import 'package:frontend/features/onboarding/presentation/card_company_select_screen.dart';
+import 'package:frontend/features/onboarding/presentation/card_select_screen.dart';
+import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
+import 'package:frontend/features/plan/domain/monthly_plan.dart';
 import 'package:frontend/features/onboarding/presentation/connect_complete_screen.dart';
 import 'package:frontend/features/onboarding/domain/card_company.dart';
 import 'package:frontend/features/onboarding/domain/owned_card.dart';
@@ -26,6 +29,24 @@ import 'package:frontend/features/settings/presentation/connection_management_sc
 
 import '../../helpers/finders.dart';
 import '../../helpers/pump_app.dart';
+
+/// 플랜 재계산 요청 수를 세는 월간 플랜 저장소.
+class _RecordingPlans extends FakeMonthlyPlanRepository {
+  _RecordingPlans()
+    : super(
+        currentMonth: testCurrentMonth,
+        delay: Duration.zero,
+        recalculateDelay: Duration.zero,
+      );
+
+  var recalculated = 0;
+
+  @override
+  Future<MonthlyPlan> recalculate(DateTime month, {required int budget}) {
+    recalculated++;
+    return super.recalculate(month, budget: budget);
+  }
+}
 
 /// 연결 해제 요청을 기록하는 카드 설정 저장소.
 class _RecordingSettings extends FakeCardSettingsRepository {
@@ -151,10 +172,12 @@ void main() {
       expect(findText('KB국민카드 연결을 해제했어요.'), findsOneWidget);
     });
 
-    testWidgets('카드사 연결 추가는 연결만 하고 카드 연결 관리로 돌아온다', (tester) async {
+    testWidgets('카드사 연결 추가는 연결과 분석할 카드 확인만 하고 카드 연결 관리로 돌아온다', (tester) async {
+      final plans = _RecordingPlans();
       await pumpAppAt(
         tester,
         AppRoute.settings,
+        monthlyPlan: plans,
         connectionSetup: const FakeConnectionSetupRepository(
           delay: Duration.zero,
           connected: {CardCompany.kb},
@@ -183,8 +206,16 @@ void main() {
       expect(find.byType(ConnectCompleteScreen), findsOneWidget);
       expect(findText('연결된 카드 확인하기'), findsNothing);
 
-      await tester.tap(findText('카드 연결 관리로 돌아가기'));
+      // 완료 뒤 분석할 카드 확인(ONB-04, 설정 모드) → 저장하면 플랜을 같은 예산으로 다시 계산하고 돌아간다.
+      await tester.tap(findText('분석할 카드 확인하기'));
       await tester.pumpAndSettle();
+      expect(find.byType(CardSelectScreen), findsOneWidget);
+      expect(findText('분석할 카드 확인'), findsOneWidget);
+      expect(find.textContaining('다른 카드사 연결하기'), findsNothing);
+
+      await tester.tap(find.textContaining('장으로 저장하기'));
+      await tester.pumpAndSettle();
+      expect(plans.recalculated, 1);
       expect(find.byType(ConnectionManagementScreen), findsOneWidget);
     });
 

@@ -35,6 +35,13 @@ void returnToConnectionManagement(BuildContext context, WidgetRef ref) {
   context.go(AppRoute.connectionManagement.path);
 }
 
+/// 설정에서 카드사를 추가해 연결이 끝나면, 새 카드까지 다시 불러와 분석할 카드 확인(ONB-04)을 연다.
+/// 새 카드는 서버가 분석 대상으로 선택한 채 저장하므로, 여기서 넣을지 고른다.
+void openCardSelectAfterAdding(BuildContext context, WidgetRef ref) {
+  ref.invalidate(ownedCardsProvider);
+  context.push(AppRoute.cardSelect.path);
+}
+
 /// SETTINGS-02 카드 연결 관리. 연결한 카드사별 상태와 보유카드, 카드사 연결 해제.
 class ConnectionManagementScreen extends ConsumerStatefulWidget {
   const ConnectionManagementScreen({super.key});
