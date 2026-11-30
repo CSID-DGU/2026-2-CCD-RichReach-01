@@ -32,6 +32,7 @@ import 'package:frontend/features/onboarding/data/transaction_repository.dart';
 import 'package:frontend/features/plan/application/monthly_plan_providers.dart';
 import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
 import 'package:frontend/features/recommendation/application/recommendation_providers.dart';
+import 'package:frontend/features/recommendation/data/chat_history_store.dart';
 import 'package:frontend/features/recommendation/data/recommendation_repository.dart';
 
 /// 테스트에서는 카드 연결을 기다리지 않고 바로 끝내는 가짜 저장소를 쓴다.
@@ -63,6 +64,7 @@ Future<void> pumpAppAt(
   PlanRepository plan = const FakePlanRepository(stepDelay: Duration.zero),
   MonthlyPlanRepository? monthlyPlan,
   RecommendationRepository? recommendation,
+  ChatHistoryStore? chatHistory,
   StartRouteResolver startRoute = const FakeStartRouteResolver(),
   CardSettingsRepository? cardSettings,
   AccountRepository? account,
@@ -121,6 +123,9 @@ Future<void> pumpAppAt(
         ),
         recommendationClockProvider.overrideWithValue(() => testNow),
         settingsClockProvider.overrideWithValue(() => testNow),
+        chatHistoryStoreProvider.overrideWith(
+          (ref) => chatHistory ?? MemoryChatHistoryStore(),
+        ),
         recommendationRepositoryProvider.overrideWithValue(
           recommendation ??
               FakeRecommendationRepository(
