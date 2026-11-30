@@ -670,6 +670,61 @@
       }
     },
     "/api/users/me": {
+      "get": {
+        "tags": [
+          "user-controller"
+        ],
+        "summary": "내 이름, 이메일, 휴대폰 번호(숫자만)",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "OK. data: { name, email, phoneNumber }",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "name": { "type": "string" },
+                        "email": { "type": "string" },
+                        "phoneNumber": { "type": "string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "AUTH-001" }
+        }
+      },
+      "patch": {
+        "tags": [
+          "user-controller"
+        ],
+        "summary": "이름 수정",
+        "operationId": "rename",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name"],
+                "properties": { "name": { "type": "string", "maxLength": 100 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "OK. 고친 뒤의 내 정보(GET과 같은 형식)" },
+          "400": { "description": "COMMON-400: 이름이 비었거나 100자 초과" },
+          "401": { "description": "AUTH-001" }
+        }
+      },
       "delete": {
         "tags": [
           "user-controller"
