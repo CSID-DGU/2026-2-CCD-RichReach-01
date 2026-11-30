@@ -126,7 +126,7 @@
 - 업종을 읽음 → 브랜드마다 혜택이 다른 업종(편의점·카페)은 앱이 브랜드를 되묻고 → `/manual`에 `category`, 읽은 `amount`, 가맹점 이름 `merchantName`(서버는 아직 계산에 쓰지 않음)을 보냅니다. 금액을 못 읽으면 `amount` 없이 보내 구간별 추천을 받습니다. 구간별 추천 뒤 금액만 답하면(예: "2만 원") 앞 답변의 업종으로 다시 `/manual`을 부릅니다.
 - 업종을 못 읽음 → `/chat`에 질문과 지금 대화의 이전 말(최근 10개, 500자까지)을 `history`로 보냅니다. 추천이 오면 `reply`를 말풍선 문구로, `recommendation`을 카드 UI로 보여 주고, 되물으면 `reply`만 보여 줍니다.
 - 화면 문구: 혜택 "{업종} {benefitRatePercent}% 혜택"(정수면 "10%", 아니면 소수 둘째 자리까지), 실적 "실적까지 {remainingKrw} 남음"(모두 채웠으면 "실적 기준 달성", `performance`가 null이면 숨김), 플랜 변화 "{업종} 남은 목표 {remainingBeforeKrw} → {remainingAfterKrw}"(넘기면 "→ {overTargetKrw} 초과", 플랜에 배분이 없으면 "목표 없음 · {overTargetKrw} 초과", `planImpact`가 null이면 숨김), 구간 "{amount} 결제 시 약 {expectedBenefit} 혜택".
-- **플랜 중심 추천 (프론트 #363)**: 지금 앱은 이번 달 월간 플랜의 업종 상세(PLAN-03)에서 플랜 중심 카드를 직접 고릅니다. 서버가 `planRecommendation`을 주므로 **앱은 이 값으로 교체해야 합니다.** `planRecommendation`을 "플랜 중심 추천", `card`를 "즉시 할인 중심"으로 보여 줍니다. 앱의 현재 방식과 달리 서버는 분석 대상에서 제외한 카드를 고르지 않습니다.
+- **플랜 중심 추천 (프론트 #363, 백엔드 #379)**: 앱은 `planRecommendation`을 "플랜 중심 추천", `card`를 "즉시 할인 중심"으로 보여 줍니다. `planRecommendation`이 있으면 말풍선은 그 `message`를 씁니다. 가짜 데이터 모드만 앱이 월간 플랜의 업종 상세(PLAN-03)에서 같은 기준(분석 대상 카드 중 남은 목표가 가장 큰 카드)으로 고릅니다.
 - `TEXT`는 일반 답변으로, `RECOMMEND-001`은 서버 문구를 그대로 보여 줍니다. 대화 기록은 서버가 저장하지 않아 앱이 기기에 저장합니다 (최근 30개, 로그아웃·탈퇴 시 삭제).
 
 **프론트 연결 방법**: 빌드 설정 `USE_FAKE_API=false`로 실제 구현을 선택합니다. 입력 방식에 따라 두 API를 씁니다. `ruleEvidence`를 화면에 표시하려면 프론트 응답 모델과 렌더링 코드를 추가해야 합니다.

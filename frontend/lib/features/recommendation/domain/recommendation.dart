@@ -96,8 +96,8 @@ class PlanPick {
   /// 예: "카페 10% 혜택"
   final String benefitLabel;
 
-  /// 예: "카페 남은 목표 100,000원 → 90,000원"
-  final String planImpact;
+  /// 예: "카페 남은 목표 100,000원 → 90,000원". 서버가 주지 않으면 null (칸을 숨긴다).
+  final String? planImpact;
   final List<String> reasons;
 }
 

@@ -192,6 +192,75 @@ void main() {
       expect(card.alternatives.single.expectedBenefit, 5000);
     });
 
+    test('planRecommendation이 오면 플랜 중심 카드와 서버 문구를 쓴다', () async {
+      final server = _FakeServer(
+        (_) => _ok({
+          ..._cardResponse,
+          'planRecommendation': {
+            ..._comparison(5, '신한카드 Deep Dream', 5000),
+            'benefitRatePercent': 5.0,
+            'confirmedOnly': true,
+            'planImpact': {
+              'category': 'DINING',
+              'targetKrw': 300000,
+              'remainingBeforeKrw': 250000,
+              'remainingAfterKrw': 150000,
+              'overTargetKrw': 0,
+            },
+            'message': '현재 플랜을 기준으로는 신한카드 Deep Dream 카드를 추천해요.',
+            'reasons': ['이번 달 플랜에서 이 업종 목표가 250,000원 남은 카드예요.'],
+          },
+        }),
+      );
+
+      final answer = await _repository(
+        server,
+      ).recommend('아웃백에서 10만 원 결제할 거야') as CardRecommendation;
+
+      expect(answer.message, '현재 플랜을 기준으로는 신한카드 Deep Dream 카드를 추천해요.');
+      expect(answer.card.name, '노리 체크');
+      final pick = answer.planPick!;
+      expect(pick.card.name, '신한카드 Deep Dream');
+      expect(pick.expectedBenefit, 5000);
+      expect(pick.benefitLabel, '${SpendingCategory.dining.label} 5% 혜택');
+      expect(
+        pick.planImpact,
+        '${SpendingCategory.dining.label} 남은 목표 250,000원 → 150,000원',
+      );
+      expect(pick.reasons, ['이번 달 플랜에서 이 업종 목표가 250,000원 남은 카드예요.']);
+      expect(answer.summary, '신한카드 Deep Dream을 추천했어요');
+    });
+
+    test('planRecommendation이 없거나 혜택이 0원이면 그에 맞게 보여준다', () async {
+      final none = await _repository(
+        _FakeServer((_) => _ok({..._cardResponse, 'planRecommendation': null})),
+      ).recommend('아웃백에서 10만 원 결제할 거야') as CardRecommendation;
+      expect(none.planPick, isNull);
+      expect(none.message, _cardResponse['message']);
+
+      final zero = await _repository(
+        _FakeServer(
+          (_) => _ok({
+            ..._cardResponse,
+            'planRecommendation': {
+              ..._comparison(5, '신한카드 Deep Dream', 0),
+              'benefitRatePercent': 0.0,
+              'planImpact': null,
+              'message': '',
+              'reasons': <String>[],
+            },
+          }),
+        ),
+      ).recommend('아웃백에서 10만 원 결제할 거야') as CardRecommendation;
+      expect(
+        zero.planPick!.benefitLabel,
+        '${SpendingCategory.dining.label} 추가 혜택 없음',
+      );
+      expect(zero.planPick!.planImpact, isNull);
+      // 서버 문구가 비어 있으면 기본 문구를 쓴다.
+      expect(zero.message, _cardResponse['message']);
+    });
+
     test('금액을 못 읽으면 amount 없이 보내고 구간별 추천으로 바꾼다', () async {
       final server = _FakeServer((_) => _ok(_rangeResponse));
 

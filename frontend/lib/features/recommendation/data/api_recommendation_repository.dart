@@ -196,8 +196,17 @@ class ApiRecommendationRepository implements RecommendationRepository {
         final card = json['card'] as Map;
         final benefit = card['expectedBenefit'] as int? ?? 0;
         final rate = (card['benefitRatePercent'] as num?)?.toDouble();
+        final pick = switch (json['planRecommendation']) {
+          final Map pick => _planPickOf(pick, category, cardOf),
+          _ => null,
+        };
         return CardRecommendation(
-          message: text,
+          // 플랜 중심 카드가 있으면 두 카드를 함께 설명하는 서버 문구를 쓴다.
+          message: switch (json['planRecommendation']) {
+            {'message': final String m} when pick != null && m.isNotEmpty => m,
+            _ => text,
+          },
+          planPick: pick,
           category: category,
           amount: (json['parsed'] as Map?)?['amount'] as int?,
           card: cardOf(card),
@@ -246,6 +255,28 @@ class ApiRecommendationRepository implements RecommendationRepository {
         // TEXT: 현재 확인된 혜택 규칙으로 계산할 수 있는 혜택이 없다 (오류가 아니다).
         return TextReply(message: text);
     }
+  }
+
+  /// `planRecommendation`(백엔드 #379): 이번 달 플랜을 따를 때 쓸 카드.
+  /// 그 업종의 남은 목표가 가장 큰 카드이고, 분석에서 뺀 카드는 고르지 않는다.
+  static PlanPick _planPickOf(
+    Map json,
+    SpendingCategory category,
+    OwnedCard Function(Map card) cardOf,
+  ) {
+    final benefit = json['expectedBenefit'] as int? ?? 0;
+    final rate = (json['benefitRatePercent'] as num?)?.toDouble();
+    return PlanPick(
+      card: cardOf(json),
+      expectedBenefit: benefit,
+      benefitLabel: benefit > 0 && rate != null
+          ? '${category.label} ${percentLabel(rate)} 혜택'
+          : '${category.label} 추가 혜택 없음',
+      planImpact: planImpactOf(json['planImpact'] as Map?, category),
+      reasons: [
+        for (final reason in json['reasons'] as List? ?? const []) '$reason',
+      ],
+    );
   }
 
   /// 혜택 비율 (정수면 "10%", 아니면 소수 둘째 자리까지 "0.37%")
