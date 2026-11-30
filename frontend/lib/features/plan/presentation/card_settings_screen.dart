@@ -13,6 +13,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/word_wrap_text.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../onboarding/application/onboarding_data_providers.dart';
 import '../../onboarding/domain/owned_card.dart';
@@ -307,12 +308,21 @@ class _CardSettingsContentState extends ConsumerState<_CardSettingsContent> {
           ),
         ),
         if (!widget.inPlan) ...[
-          const SizedBox(height: 10),
-          Text(
-            _selected
-                ? '이번 달 플랜에서 목표가 배분되지 않은 카드예요. 혜택이 더 큰 카드에 먼저 배분돼요.'
-                : '플랜 분석에서 뺀 카드예요. "플랜 분석에 포함"을 켜면 다시 계산에 써요.',
-            style: AppTextStyles.caption.copyWith(height: 1.45),
+          const SizedBox(height: 13),
+          // 회색 안내 상자 (ONB-05 "거래내역 없이 계속하면…"과 같은 모양)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: WordWrapText(
+              _selected
+                  ? '이번 달 플랜에서 목표가 배분되지 않은 카드예요. 혜택이 더 큰 카드에 먼저 배분돼요.'
+                  : '플랜 분석에서 뺀 카드예요. "플랜 분석에 포함"을 켜면 다시 계산에 써요.',
+              style: AppTextStyles.caption.copyWith(fontSize: 13),
+            ),
           ),
         ],
         const SizedBox(height: 13),
