@@ -38,4 +38,10 @@ public interface BenefitCalculator {
         throw new UnsupportedOperationException("거래별 혜택 계산을 지원하지 않는 계산기입니다.");
     }
 
+    /** Reuse the card rules already read for this recommendation request. */
+    default Map<Long, BenefitResult> calculatePurchases(long cardProductId, List<BenefitPurchase> purchases,
+                                                        long previousMonthSpend, List<CalculationRule> rules) {
+        return calculatePurchases(cardProductId, purchases, previousMonthSpend);
+    }
+
 }

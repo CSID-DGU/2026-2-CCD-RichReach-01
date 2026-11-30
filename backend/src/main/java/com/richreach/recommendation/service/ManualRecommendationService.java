@@ -36,6 +36,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -109,7 +111,11 @@ public class ManualRecommendationService {
      * @param previousMonth  지난달 카드별 순사용액(전월 실적)
      */
     private record Spending(Map<Long, Map<SpendingCategory, Long>> thisMonth, Map<Long, Long> thisMonthTotal,
-                            Map<Long, Long> previousMonth) {
+                            Map<Long, Long> previousMonth, Map<Long, List<CalculationRule>> cardRules) {
+
+        List<CalculationRule> rulesOf(long cardProductId) {
+            return cardRules.get(cardProductId);
+        }
 
         Map<SpendingCategory, Long> of(long cardId) {
             return thisMonth.getOrDefault(cardId, Map.of());
@@ -145,8 +151,11 @@ public class ManualRecommendationService {
         }
 
         YearMonth month = YearMonth.now(clock);
+        Map<Long, List<CalculationRule>> cardRules = candidates.stream()
+            .map(OwnedCardResponse::cardProductId).distinct()
+            .collect(Collectors.toMap(Function.identity(), rules::findForCalculation));
         Spending spending = new Spending(transactions.cardCategorySpend(userId, month),
-            transactions.cardSpend(userId, month), transactions.cardSpend(userId, month.minusMonths(1)));
+            transactions.cardSpend(userId, month), transactions.cardSpend(userId, month.minusMonths(1)), cardRules);
 
         long loadedAt = System.nanoTime();
         ManualRecommendationResponse response = amount == null
@@ -207,7 +216,8 @@ public class ManualRecommendationService {
                               SpendingCategory category, long amount, Spending spending) {
         List<Scored> scored = new ArrayList<>();
         for (OwnedCardResponse card : candidates) {
-            scored.add(score(userId, month, card, category, amount, spending.previousOf(card.cardId())));
+            scored.add(score(userId, month, card, category, amount, spending.previousOf(card.cardId()),
+                spending.rulesOf(card.cardProductId())));
         }
         scored.sort(Comparator.comparingLong(Scored::gain).reversed()
             .thenComparingLong(entry -> entry.card().cardId()));
@@ -216,9 +226,9 @@ public class ManualRecommendationService {
 
     /** Quote this purchase only. Previous approvals are replayed to determine the remaining wallets. */
     private Scored score(long userId, YearMonth month, OwnedCardResponse card, SpendingCategory category,
-                         long amount, long previousMonthSpend) {
+                         long amount, long previousMonthSpend, List<CalculationRule> cardRules) {
         Preview preview = purchaseBenefits.preview(userId, card.cardId(), card.cardProductId(), month,
-            category, amount, LocalDateTime.now(clock), previousMonthSpend);
+            category, amount, LocalDateTime.now(clock), previousMonthSpend, cardRules);
         return new Scored(card, preview.purchase().totalBenefit(), preview.beforeByRule(),
             preview.purchase(), preview.monthBenefitAfter());
     }
@@ -227,7 +237,7 @@ public class ManualRecommendationService {
     private Card detail(Scored best, long userId, YearMonth month, SpendingCategory category, long amount,
                         Spending spending) {
         OwnedCardResponse card = best.card();
-        List<CalculationRule> cardRules = rules.findForCalculation(card.cardProductId());
+        List<CalculationRule> cardRules = spending.rulesOf(card.cardProductId());
         // 실적은 카드별 순사용액으로 센다. 업종별 합계는 순사용액이 0 이하인 업종을 버려서, 환불이 있으면 실제보다 커진다.
         long monthSpendAfter = Math.addExact(spending.totalOf(card.cardId()), amount);
 

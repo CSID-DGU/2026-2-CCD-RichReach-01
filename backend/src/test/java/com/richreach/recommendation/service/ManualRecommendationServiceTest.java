@@ -108,7 +108,7 @@ class ManualRecommendationServiceTest {
         evidence = mock(AppliedRuleEvidenceService.class);
         calculator = new FakeCalculator();
         purchaseBenefits = mock(TransactionBenefitService.class);
-        when(purchaseBenefits.preview(anyLong(), anyLong(), anyLong(), any(), any(), anyLong(), any(), anyLong()))
+        when(purchaseBenefits.preview(anyLong(), anyLong(), anyLong(), any(), any(), anyLong(), any(), anyLong(), any()))
             .thenAnswer(invocation -> {
                 long cardId = invocation.getArgument(1);
                 long productId = invocation.getArgument(2);

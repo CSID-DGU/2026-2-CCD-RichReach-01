@@ -3,6 +3,7 @@ package com.richreach.transaction.service;
 import com.richreach.benefit.dto.BenefitPurchase;
 import com.richreach.benefit.dto.BenefitResult;
 import com.richreach.benefit.service.BenefitCalculator;
+import com.richreach.card.dto.CalculationRule;
 import com.richreach.card.dto.OwnedCardResponse;
 import com.richreach.card.service.OwnedCardQueryService;
 import com.richreach.global.category.SpendingCategory;
@@ -96,10 +97,19 @@ public class TransactionBenefitService {
     @Transactional(readOnly = true)
     public Preview preview(long userId, long cardId, long productId, YearMonth month,
                            SpendingCategory category, long amount, LocalDateTime at, long previousMonthSpend) {
+        return preview(userId, cardId, productId, month, category, amount, at, previousMonthSpend, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Preview preview(long userId, long cardId, long productId, YearMonth month,
+                           SpendingCategory category, long amount, LocalDateTime at, long previousMonthSpend,
+                           List<CalculationRule> rules) {
         List<BenefitPurchase> purchases = new ArrayList<>(purchases(userId, new Key(cardId, month)));
         long candidateId = -1L;
         purchases.add(new BenefitPurchase(candidateId, at, category, amount, true));
-        Map<Long, BenefitResult> calculated = calculator.calculatePurchases(productId, purchases, previousMonthSpend);
+        Map<Long, BenefitResult> calculated = rules == null
+            ? calculator.calculatePurchases(productId, purchases, previousMonthSpend)
+            : calculator.calculatePurchases(productId, purchases, previousMonthSpend, rules);
         BenefitResult candidate = calculated.get(candidateId);
         Map<String, Long> before = new HashMap<>();
         long monthTotal = 0;

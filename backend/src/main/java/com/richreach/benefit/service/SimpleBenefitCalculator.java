@@ -35,8 +35,15 @@ public class SimpleBenefitCalculator implements BenefitCalculator {
     @Override
     public Map<Long, BenefitResult> calculatePurchases(long cardProductId, List<BenefitPurchase> purchases,
                                                        long previousMonthSpend) {
+        return calculatePurchases(cardProductId, purchases, previousMonthSpend,
+            ruleQuery.findForCalculation(cardProductId));
+    }
+
+    @Override
+    public Map<Long, BenefitResult> calculatePurchases(long cardProductId, List<BenefitPurchase> purchases,
+                                                       long previousMonthSpend, List<CalculationRule> rules) {
         boolean readyOnly = properties.ruleSelection() == RuleSelection.READY_ONLY;
-        List<CalculationRule> candidates = ruleQuery.findForCalculation(cardProductId).stream()
+        List<CalculationRule> candidates = rules.stream()
             .filter(rule -> !readyOnly || rule.ruleEngineReady()).toList();
         return PurchaseBenefitMath.calculate(candidates, purchases, previousMonthSpend, readyOnly);
     }
