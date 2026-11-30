@@ -15,7 +15,7 @@
 | 인증 | AUTH-01 회원가입 | `POST /api/auth/signup`, `POST /api/auth/check-id` | ✅ #103 | ✅ | ✅ |
 | 인증 | AUTH-02 로그인·토큰 재발급 | `POST /api/auth/login`, `POST /api/auth/reissue` | ✅ #104 | ✅ | ✅ |
 | 인증 | 계정 찾기·비밀번호 재설정 | `POST /api/auth/find-email`, `/password/code`, `/password/verify`, `PATCH /api/auth/password` | ✅ #122 | ✅ | - |
-| 인증 | 로그아웃 | `POST /api/auth/logout` | ✅ #104 | ⬜ 버튼 위치 미정 | - |
+| 인증 | 로그아웃 | `POST /api/auth/logout` | ✅ #104 | ✅ 연동 (#354, 설정 홈 → SETTINGS-07 팝업) | - |
 | 인증 | 회원 탈퇴 | `DELETE /api/users/me` | ✅ (#304) | ✅ 연동 (#354, SETTINGS-08: 안내 확인 스위치를 켜야 탈퇴, 성공하면 토큰·이메일을 지우고 앱을 처음부터 다시 시작) | - |
 | 카드 연결 | ONB-02 CODEF 동의 | `POST /api/connections/agreements` | ✅ | ✅ | - |
 | 카드 연결 | ONB-02A 카드사 선택 | `GET /api/card-companies` | ✅ | ✅ | - |
