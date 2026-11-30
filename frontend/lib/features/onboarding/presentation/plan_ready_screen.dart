@@ -21,6 +21,7 @@ import '../data/plan_repository.dart';
 import '../domain/card_company.dart';
 import '../domain/owned_card.dart';
 import '../domain/plan.dart';
+import '../../plan/application/benefit_meta_providers.dart';
 import 'connection_widgets.dart';
 import 'onboarding_images.dart';
 
@@ -109,9 +110,15 @@ class _PlanContent extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 15),
-        const NoticeBox(
-          title: '혜택 계산 기준',
-          description: '금액 환산이 어려운 마일리지는 별도로 안내해요.',
+        Consumer(
+          builder: (context, ref, _) => NoticeBox(
+            title: '혜택 계산 기준',
+            description: switch (ref.watch(benefitBasisLabelProvider).value) {
+              final basis? =>
+                '카드사 공개 혜택 자료 $basis이에요. 금액 환산이 어려운 마일리지는 별도로 안내해요.',
+              null => '금액 환산이 어려운 마일리지는 별도로 안내해요.',
+            },
+          ),
         ),
       ],
     );

@@ -6,6 +6,7 @@ import '../../../app/app_restart.dart';
 import '../../../app/app_route.dart';
 import '../application/settings_providers.dart';
 import '../data/account_repository.dart';
+import '../../plan/application/benefit_meta_providers.dart';
 import 'profile_screen.dart';
 import 'settings_widgets.dart';
 
@@ -77,9 +78,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   description: SettingsScreen.syncDescription(summary, now),
                 ),
                 const SettingsDivider(),
-                const SettingsMenuRow(
+                SettingsMenuRow(
                   title: '혜택 계산 기준',
-                  description: '카드사 공개 혜택 자료 기준',
+                  description: switch (ref
+                      .watch(benefitBasisLabelProvider)
+                      .value) {
+                    final basis? => '카드사 공개 혜택 자료 · $basis',
+                    null => '카드사 공개 혜택 자료 기준',
+                  },
                 ),
               ],
             ),
