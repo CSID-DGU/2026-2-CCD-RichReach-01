@@ -16,7 +16,7 @@
 | 인증 | AUTH-02 로그인·토큰 재발급 | `POST /api/auth/login`, `POST /api/auth/reissue` | ✅ #104 | ✅ | ✅ |
 | 인증 | 계정 찾기·비밀번호 재설정 | `POST /api/auth/find-email`, `/password/code`, `/password/verify`, `PATCH /api/auth/password` | ✅ #122 | ✅ | - |
 | 인증 | 로그아웃 | `POST /api/auth/logout` | ✅ #104 | ⬜ 버튼 위치 미정 | - |
-| 인증 | 회원 탈퇴 | `DELETE /api/users/me` | 🟡 API 있음 (#304), 연동 전 | ⬜ | - |
+| 인증 | 회원 탈퇴 | `DELETE /api/users/me` | ✅ (#304) | ✅ 연동 (#354, SETTINGS-08: 안내 확인 스위치를 켜야 탈퇴, 성공하면 토큰·이메일을 지우고 앱을 처음부터 다시 시작) | - |
 | 카드 연결 | ONB-02 CODEF 동의 | `POST /api/connections/agreements` | ✅ | ✅ | - |
 | 카드 연결 | ONB-02A 카드사 선택 | `GET /api/card-companies` | ✅ | ✅ | - |
 | 카드 연결 | ONB-02B 카드사 인증 | `POST /api/connections` | ✅ | ✅ | ✅ (실제 계정: 신한·NH·BC) |
@@ -32,6 +32,7 @@
 | 홈 | **HOME-01 홈** | PLAN-01과 같은 플랜·월 요약 + `GET /api/transactions` (최근 사용 내역) | ✅ (#270) | ✅ 예상 혜택까지 연동 (#252, #289), 빠른 실행 "예정지출 관리" → HOME-07 (#258) | - |
 | 홈 | **HOME-03~05 거래내역** (전체·카드별·카테고리) | `GET /api/transactions/summary?month=`, `GET /api/transactions?month=` | ✅ (#269, #270) | ✅ 월 조회·예상 혜택 연동 (#252, #289) | - |
 | 홈 | **HOME-06~10 예정지출** (추가·관리·수정·삭제) | `GET·POST /api/planned-expenses`, `PUT·DELETE /api/planned-expenses/{expenseId}` (Q21) | ✅ (#274) | ✅ 서버 API 연동 (#258·#262·#291) | - |
+| 설정 | **SETTINGS-01 설정 홈 · SETTINGS-07 로그아웃** | `GET /api/connections`(카드사·카드 수, 마지막 동기화), `POST /api/auth/logout` | ✅ | ✅ 연동 (#354). 이름 조회 API가 없어 프로필은 로그인할 때 입력한 이메일만 기기에 저장해 표시. 로그아웃하면 토큰·이메일을 지우고 앱을 처음부터 다시 시작. 내 정보(04)·알림 설정(06)은 서버 API가 없어 준비 중, 카드 연결 관리(02)·비밀번호 변경(05)은 후속 | - |
 | 설정 | **SETTINGS-03 카드 정보** (PLAN-02의 카드 설정 버튼) | `GET /api/cards/{cardId}/settings`, `PUT /api/connections/{connectionId}/auto-sync`, `DELETE /api/connections/{connectionId}`, `PUT /api/cards/selection` (Q22) | ✅ (#275) | ✅ 연동 (#318, 결제일은 서버가 주지 않아 "-") | - |
 
 - ✅ 완료, 🟡 일부 가능, ⬜ 할 일, ⚠️ 확인 필요

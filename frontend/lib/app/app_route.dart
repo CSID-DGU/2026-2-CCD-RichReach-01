@@ -90,7 +90,10 @@ enum AppRoute {
     'SETTINGS-03',
     '카드 정보 (카드 추천에서)',
   ),
-  settings('/settings', 'SETTINGS', '설정', showBack: false);
+  settings('/settings', 'SETTINGS-01', '설정', showBack: false),
+
+  // 설정 탭 안의 화면
+  withdraw('/settings/withdraw', 'SETTINGS-08', '회원 탈퇴');
 
   /// 하단 네비게이션 탭 순서.
   /// 리포트는 일정상 제외했다 (#340).
@@ -105,6 +108,7 @@ enum AppRoute {
       recommendationCardDetail,
       recommendationCardSettings,
     ],
+    settings: [withdraw],
   };
 
   const AppRoute(
