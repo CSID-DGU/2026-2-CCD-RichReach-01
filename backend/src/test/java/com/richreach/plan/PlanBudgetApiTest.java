@@ -57,6 +57,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -417,6 +419,92 @@ class PlanBudgetApiTest {
         jdbc.update("delete from monthly_plans");
 
         putBudget(accessToken, NEW_BUDGET).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PLAN-001"));
+    }
+
+    // ---- 분석 대상 카드 선택 변경 ----
+
+    private ResultActions select(Long... cardIds) throws Exception {
+        String ids = java.util.Arrays.stream(cardIds).map(String::valueOf)
+            .collect(java.util.stream.Collectors.joining(","));
+        return mockMvc.perform(put("/api/cards/selection").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"cardIds\": [" + ids + "]}").header("Authorization", "Bearer " + accessToken));
+    }
+
+    /** 선택 변경이 시작한 재계산 작업이 만들어질 때까지 최대 10초 기다린다. */
+    private PlanJob awaitSelectionJob() throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 10_000;
+        while (System.currentTimeMillis() < deadline) {
+            Optional<PlanJob> job = jobs.findAll().stream().findFirst();
+            if (job.isPresent()) {
+                return job.get();
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("재계산 작업이 만들어지지 않았습니다.");
+    }
+
+    @Test
+    @DisplayName("분석 대상 카드를 바꾸면 지금 예산 그대로 재계산하고 CARD_SELECTION_CHANGED 변경 기록을 남긴다")
+    void recalculatesWhenTheSelectionChanges() throws Exception {
+        when(replanner.replan(any())).thenReturn(success(
+            new RemainingAllocation(cardA, SpendingCategory.DINING, 300_000),
+            new RemainingAllocation(cardA, SpendingCategory.CAFE, 100_000)));
+
+        select(cardA).andExpect(status().isOk());
+
+        PlanJob job = awaitSelectionJob();
+        assertThat(job.getRecalcReason()).isEqualTo("CARD_SELECTION_CHANGED");
+        assertThat(awaitFinished(job.getJobId())).isEqualTo("COMPLETED");
+        ArgumentCaptor<RollingPlanInput> input = ArgumentCaptor.forClass(RollingPlanInput.class);
+        verify(replanner, atLeastOnce()).replan(input.capture());
+        assertThat(input.getValue().confirmedBudgetByCategory()).containsEntry(SpendingCategory.DINING, 300_000L)
+            .containsEntry(SpendingCategory.CAFE, 100_000L);
+        api("/api/plans/" + latestPlan().getId() + "/changes")
+            .andExpect(jsonPath("$.data.changes[0].reasonCode").value("CARD_SELECTION_CHANGED"))
+            .andExpect(jsonPath("$.data.changes[0].reasonText")
+                .value(PlanChangeReason.CARD_SELECTION_CHANGED.text()));
+    }
+
+    @Test
+    @DisplayName("같은 선택을 다시 보내거나 플랜이 없으면 재계산 작업을 만들지 않는다")
+    void noRecalculationWithoutAChangeOrAPlan() throws Exception {
+        select(cardA, cardB).andExpect(status().isOk());
+        Thread.sleep(500);
+        assertThat(jobs.count()).isZero();
+
+        jdbc.update("delete from plan_card_allocations");
+        jdbc.update("delete from monthly_plans");
+        select(cardA).andExpect(status().isOk());
+        Thread.sleep(500);
+        assertThat(jobs.count()).isZero();
+    }
+
+    @Test
+    @DisplayName("선택 변경 재계산이 진행 중일 때 같은 예산을 보내면 그 작업을 돌려주고, 다른 예산은 409 PLAN-005다")
+    void sameBudgetJoinsTheRunningSelectionJob() throws Exception {
+        CountDownLatch release = new CountDownLatch(1);
+        when(replanner.replan(any())).thenAnswer(invocation -> {
+            release.await(10, TimeUnit.SECONDS);
+            return success(new RemainingAllocation(cardA, SpendingCategory.DINING, 300_000),
+                new RemainingAllocation(cardA, SpendingCategory.CAFE, 100_000));
+        });
+        select(cardA).andExpect(status().isOk());
+        PlanJob job = awaitSelectionJob();
+        String sameBudget = """
+            {"month": "%s", "budget": {"total": 400000, "byCategory": [
+              {"category": "DINING", "amount": 300000}, {"category": "CAFE", "amount": 100000}]}}
+            """.formatted(MONTH);
+
+        try {
+            putBudget(accessToken, sameBudget).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.jobId").value(job.getJobId()));
+            putBudget(accessToken, NEW_BUDGET).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PLAN-005"));
+            assertThat(jobs.count()).isEqualTo(1);
+        } finally {
+            release.countDown();
+        }
+        assertThat(awaitFinished(job.getJobId())).isEqualTo("COMPLETED");
     }
 
     @Test
