@@ -19,6 +19,7 @@
 | 인증 | 회원 탈퇴 | `DELETE /api/users/me` | ✅ (#304) | ✅ 연동 (#354, SETTINGS-08: 안내 확인 스위치를 켜야 탈퇴, 성공하면 토큰·이메일을 지우고 앱을 처음부터 다시 시작) | - |
 | 설정 | 내 정보 조회·이름 수정 | `GET`·`PATCH /api/users/me` | ✅ (#386) | ✅ 연동 (#397, SETTINGS-04) | - |
 | 설정 | 알림 설정 조회·저장 | `GET`·`PUT /api/users/me/notification-settings` | ✅ (#390) | ✅ 연동 (#397, SETTINGS-06. 설정만 저장, 푸시 발송 없음) | - |
+| 설정 | 혜택 자료 기준일 | `GET /api/benefits/meta` | ✅ (#388) | ✅ 연동 (#400, 설정 홈 "혜택 계산 기준"·플랜 완성 안내에 "yyyy.MM. 기준") | - |
 | 카드 연결 | ONB-02 CODEF 동의 | `POST /api/connections/agreements` | ✅ | ✅ | - |
 | 카드 연결 | ONB-02A 카드사 선택 | `GET /api/card-companies` | ✅ | ✅ | - |
 | 카드 연결 | ONB-02B 카드사 인증 | `POST /api/connections` | ✅ | ✅ | ✅ (실제 계정: 신한·NH·BC) |
