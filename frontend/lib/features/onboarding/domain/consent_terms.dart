@@ -10,7 +10,7 @@ class TermsSection {
 
 /// 약관 상세 시트 내용 (ONB-02C1~C3, 회원가입 약관). 첫 칸은 강조해서 보여준다.
 ///
-/// 약관 본문은 앱에 두고, 서버에는 동의한 약관 버전만 기록한다 (온보딩 문서 Q3).
+/// 약관 본문은 앱에 두고, 서버에는 동의한 약관 버전만 기록한다 (API 질문 Q3).
 class ConsentTerms {
   const ConsentTerms({
     required this.title,

@@ -30,7 +30,7 @@ abstract final class ApiConfig {
 
   static const connectTimeout = Duration(seconds: 10);
 
-  /// 응답을 기다리는 시간. 카드 연결·플랜 생성처럼 오래 걸리는 일은 상태 조회로 나눈다 (온보딩 문서 Q2).
+  /// 응답을 기다리는 시간. 카드 연결·플랜 생성처럼 오래 걸리는 일은 상태 조회로 나눈다 (API 질문 Q2).
   static const receiveTimeout = Duration(seconds: 20);
 }
 
