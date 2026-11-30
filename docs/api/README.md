@@ -27,7 +27,7 @@
 | 영역 | 화면 | API | 앱 연동 | 실제 서버 확인 |
 |---|---|---|---|---|
 | 인증 | 회원가입 · 로그인 · 토큰 재발급 | `POST /api/auth/signup`, `/check-id`, `/login`, `/reissue` | ✅ | ✅ |
-| 인증 | 계정 찾기 · 비밀번호 재설정 | `POST /api/auth/find-email`, `/password/code`, `/password/verify`, `PATCH /api/auth/password` | ✅ | 🟡 이메일 찾기 (11-30). 비밀번호 재설정은 서버에 인증번호 발송 기능이 없어 끝까지 확인 못 함 |
+| 인증 | 계정 찾기 · 비밀번호 재설정 | `POST /api/auth/find-email`, `/password/code`, `/password/verify`, `PATCH /api/auth/password` | ✅ | 🟡 이메일 찾기, 비밀번호 재설정은 인증번호 입력 화면까지 (11-30). 서버에 인증번호 발송 기능이 없어 그 뒤는 확인 못 함 |
 | 온보딩 | ONB-02 CODEF 동의 · 02A 카드사 선택 | `POST /api/connections/agreements`, `GET /api/card-companies` | ✅ | ✅ (11-30, 카드사 연결 추가) |
 | 온보딩 | ONB-02B 카드사 인증 · 03 연결 진행 | `POST /api/connections`, `POST /api/connections/sync`, `GET /api/connections/sync/{jobId}` | ✅ | ✅ 신한·NH·BC |
 | 온보딩 | ONB-04 분석할 카드 선택 | `GET /api/cards`, `PUT /api/cards/selection` | ✅ | ✅ |
