@@ -22,6 +22,12 @@ abstract final class ApiConfig {
     defaultValue: true,
   );
 
+  /// 카드 추천 결과에 시연용 "이 카드로 결제하기" 버튼을 보여줄지. 끄려면 `DEMO_PAYMENT=false`.
+  static const demoPaymentEnabled = bool.fromEnvironment(
+    'DEMO_PAYMENT',
+    defaultValue: true,
+  );
+
   static const connectTimeout = Duration(seconds: 10);
 
   /// 응답을 기다리는 시간. 카드 연결·플랜 생성처럼 오래 걸리는 일은 상태 조회로 나눈다 (온보딩 문서 Q2).
@@ -56,6 +62,8 @@ abstract final class ApiPaths {
   // 거래 (#167, #168)
   static const transactions = '/api/transactions';
   static const transactionSummary = '/api/transactions/summary';
+  // 시연용 결제 (백엔드 요청 중)
+  static const demoPayment = '/api/transactions/demo';
   // 소비 분석·예산 추천 (#192)
   static const planAnalysis = '/api/plans/analysis';
   // 플랜 생성 (#204)

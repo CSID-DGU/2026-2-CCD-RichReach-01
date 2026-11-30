@@ -13,6 +13,7 @@ import 'package:frontend/features/auth/data/start_route_resolver.dart';
 import 'package:frontend/features/home/application/planned_expense_providers.dart';
 import 'package:frontend/features/plan/data/card_settings_repository.dart';
 import 'package:frontend/features/home/data/planned_expense_repository.dart';
+import 'package:frontend/features/home/data/demo_payment_repository.dart';
 import 'package:frontend/features/home/data/spending_repository.dart';
 import 'package:frontend/features/onboarding/application/budget_plan_providers.dart';
 import 'package:frontend/features/onboarding/application/card_connection_providers.dart';
@@ -51,9 +52,8 @@ Future<void> pumpAppAt(
   WidgetTester tester,
   AppRoute initial, {
   AuthRepository auth = const FakeAuthRepository(delay: Duration.zero),
-  SpendingRepository spending = const FakeSpendingRepository(
-    delay: Duration.zero,
-  ),
+  SpendingRepository? spending,
+  FakeDemoPayments? demoPayments,
   CardConnectionRepository connection = instantCardConnection,
   ConnectionSetupRepository connectionSetup =
       const FakeConnectionSetupRepository(delay: Duration.zero),
@@ -74,6 +74,7 @@ Future<void> pumpAppAt(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
+  final payments = demoPayments ?? FakeDemoPayments();
   await tester.pumpWidget(
     ProviderScope(
       retry: noProviderRetry,
@@ -117,7 +118,13 @@ Future<void> pumpAppAt(
         monthDraftRepositoryProvider.overrideWithValue(monthDraft),
         planRepositoryProvider.overrideWithValue(plan),
         currentMonthProvider.overrideWithValue(testCurrentMonth),
-        spendingRepositoryProvider.overrideWithValue(spending),
+        spendingRepositoryProvider.overrideWithValue(
+          spending ??
+              FakeSpendingRepository(delay: Duration.zero, payments: payments),
+        ),
+        demoPaymentRepositoryProvider.overrideWithValue(
+          FakeDemoPaymentRepository(payments, delay: Duration.zero),
+        ),
         plannedExpenseRepositoryProvider.overrideWith(
           (ref) => FakePlannedExpenseRepository(delay: Duration.zero),
         ),

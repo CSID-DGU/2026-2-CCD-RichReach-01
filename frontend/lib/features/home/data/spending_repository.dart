@@ -4,6 +4,7 @@ import '../../onboarding/data/card_repository.dart';
 import '../../onboarding/domain/card_company.dart';
 import '../../onboarding/domain/transaction.dart';
 import '../domain/spending_transaction.dart';
+import 'demo_payment_repository.dart';
 
 /// 카드 사용 내역 조회.
 abstract interface class SpendingRepository {
@@ -12,12 +13,15 @@ abstract interface class SpendingRepository {
 }
 
 /// API가 나오기 전까지 쓰는 가짜 구현. Figma HOME-03의 요약과 거래를 [month]의 24일·23일로 돌려준다.
+/// 시연 결제([payments])가 있으면 맨 앞에 더하고 요약에도 반영한다.
 class FakeSpendingRepository implements SpendingRepository {
   const FakeSpendingRepository({
     this.delay = const Duration(milliseconds: 400),
+    this.payments,
   });
 
   final Duration delay;
+  final FakeDemoPayments? payments;
 
   @override
   Future<SpendingHistory> fetchHistory(DateTime month) async {
@@ -75,13 +79,14 @@ class FakeSpendingRepository implements SpendingRepository {
         approvedAt: at(23, 17, 12),
       ),
     ];
+    final paid = payments?.inMonth(month) ?? const [];
     return SpendingHistory(
       month: DateTime(month.year, month.month),
-      totalAmount: 486000,
-      count: 34,
-      totalBenefit: 18600,
+      totalAmount: 486000 + paid.fold(0, (sum, p) => sum + p.amount),
+      count: 34 + paid.length,
+      totalBenefit: 18600 + paid.fold(0, (sum, p) => sum + p.benefit),
       synced: true,
-      transactions: transactions,
+      transactions: [...paid, ...transactions],
       cards: cards.values.toList(),
     );
   }
