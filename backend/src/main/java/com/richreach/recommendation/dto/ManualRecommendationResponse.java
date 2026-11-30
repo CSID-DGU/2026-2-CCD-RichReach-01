@@ -19,6 +19,8 @@ import java.util.List;
  * @param ranges           {@code RANGE}일 때 금액 구간별로 가장 유리한 카드. 유리한 카드가 없는 구간은 빠진다.
  * @param followUp         {@code RANGE}일 때 구간 아래에 이어서 보여줄 안내
  * @param calculationScope 계산에 포함한 혜택의 범위 안내. 화면의 안내 문구로 쓴다.
+ * @param planRecommendation 이번 달 플랜을 따를 때 쓸 카드. {@code CARD}이고 가장 유리한 카드와 다를 때만 있다. 그 밖에는
+ *                         {@code null}이다.
  */
 public record ManualRecommendationResponse(
     Type type,
@@ -28,7 +30,15 @@ public record ManualRecommendationResponse(
     List<Comparison> alternatives,
     List<RangeOption> ranges,
     String followUp,
-    String calculationScope) {
+    String calculationScope,
+    PlanRecommendation planRecommendation) {
+
+    /** 플랜 중심 카드가 없는 응답. */
+    public ManualRecommendationResponse(Type type, String message, Parsed parsed, Card card,
+                                        List<Comparison> alternatives, List<RangeOption> ranges, String followUp,
+                                        String calculationScope) {
+        this(type, message, parsed, card, alternatives, ranges, followUp, calculationScope, null);
+    }
 
     public enum Type {
         CARD, RANGE, TEXT
@@ -98,6 +108,32 @@ public record ManualRecommendationResponse(
         long remainingBeforeKrw,
         long remainingAfterKrw,
         long overTargetKrw) {
+
+    }
+
+    /**
+     * 플랜 중심 카드. 추천 후보 중 이번 달 플랜에서 이 업종의 남은 목표(목표 - 이번 달 이미 쓴 금액)가 가장 큰 카드다. 남은 목표가
+     * 같으면 목표가 큰 카드, 그다음은 보유카드 ID가 작은 카드다.
+     *
+     * @param expectedBenefit    이번 결제 1건으로 늘어나는 예상 혜택(원). 계산되는 혜택이 없으면 0이다.
+     * @param benefitRatePercent 이번 결제 금액 대비 예상 혜택의 비율(%, 소수 둘째 자리까지)
+     * @param confirmedOnly      사람이 원문과 대조해 확인한 규칙만 썼는지
+     * @param planImpact         이 카드로 결제했을 때 남은 목표의 변화
+     * @param message            화면에 보여줄 안내 문구
+     * @param reasons            추천 이유. 서버가 정한 고정 문구이고, 숫자는 서버가 계산한 값이다.
+     */
+    public record PlanRecommendation(
+        long cardId,
+        long cardProductId,
+        CardCompany cardCompany,
+        String cardName,
+        String imageUrl,
+        long expectedBenefit,
+        double benefitRatePercent,
+        boolean confirmedOnly,
+        PlanImpact planImpact,
+        String message,
+        List<String> reasons) {
 
     }
 

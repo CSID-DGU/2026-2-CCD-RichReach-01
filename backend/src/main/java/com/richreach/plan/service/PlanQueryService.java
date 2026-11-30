@@ -111,6 +111,27 @@ public class PlanQueryService {
     }
 
     /**
+     * 그 달에 보여줄 플랜에서 한 업종에 배분한 카드별 목표 금액(원). {@link #findCardCategoryTarget}과 같은 플랜을 본다. 플랜이
+     * 없거나 그 업종의 배분이 없으면 비어 있다. 플랜 중심 카드 추천이 쓴다.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Long> findCategoryTargets(long userId, YearMonth month, SpendingCategory category) {
+        Map<PlanStrategy, MonthlyPlan> latest = latestByStrategy(plans.findByUserIdAndPlanMonth(userId,
+            month.toString()));
+        Optional<PlanStrategy> primary = PlanPrimarySelector.select(latest.keySet());
+        if (primary.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, Long> targets = new LinkedHashMap<>();
+        for (PlanCardAllocation allocation : allocations.findByPlanId(latest.get(primary.get()).getId())) {
+            if (allocation.getCategory() == category) {
+                targets.merge(allocation.getUserCardId(), allocation.getTargetAmount(), Long::sum);
+            }
+        }
+        return targets;
+    }
+
+    /**
      * 그 달에 사용자가 확정한 예산(예정지출을 얹기 전). 그 달의 플랜이 없으면 비어 있다. 월 전환에서 이번 달 초안의 출발점(지난달 확정 예산)으로
      * 쓴다. 보여줄 플랜({@link PlanPrimarySelector})의 소비 프로필을 읽으므로 {@link #getMonthlyPlan}의 {@code confirmedBudget}과
      * 같은 값이다.
