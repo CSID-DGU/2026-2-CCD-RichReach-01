@@ -141,12 +141,12 @@ cd frontend && flutter analyze && flutter test
 
 | 문서 | 내용 |
 |---|---|
-| [API 문서](docs/api/README.md) | 화면 흐름별 API 문서 목록과 연동 현황 |
+| [API 문서](docs/api/README.md) | 화면 흐름별 API 문서 목록과 연동 현황 (공통 약속, 인증, 온보딩, 월간 플랜, 홈, 카드 추천, 설정, 추천 AI, 월 예산 챗봇) |
 | [API 명세 (OpenAPI)](docs/api/openapi.json) | 전체 REST API |
-| [결제 전 카드 추천](docs/api/recommendation.md) | 추천 요청·응답, 대화 기록, 시연용 결제 |
-| [추천 AI](docs/api/recommendation-chat.md) | 추천 채팅, 원문 근거 |
-| [월 예산 챗봇](docs/api/plan-chat.md) | 예산 대화 미리보기·확정 |
-| [카드 배분 알고리즘](docs/algorithm/card-allocation.md) | 월간 플랜 최적화 |
+| [카드 배분 알고리즘](docs/algorithm/card-allocation.md) | 월간 플랜 최적화(CP-SAT)와 결제 한 건 추천 계산 |
+| [백엔드 안내](backend/README.md) | 패키지 구조, 로컬 실행, 개발 서버(AWS) 배포, 테스트 |
+| [프론트엔드 안내](frontend/README.md) | 앱 실행 방법, 백엔드 접속 주소, 특정 화면부터 실행·시연 모드(개발용) |
+| [AI 연결](ai/README.md) | 백엔드 안의 AI 호출 코드와 범위 |
 
 ## 협업 규칙
 
