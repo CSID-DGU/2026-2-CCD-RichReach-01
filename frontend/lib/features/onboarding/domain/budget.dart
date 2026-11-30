@@ -26,7 +26,7 @@ class CategoryRatio {
   final int rank;
 }
 
-/// 최근 소비내역 분석 결과 (데이터 규약 문서의 ONB-06 응답 형식).
+/// 최근 소비내역 분석 결과 (API 문서(docs/api)의 ONB-06 응답 형식).
 class SpendingAnalysis {
   const SpendingAnalysis({
     required this.analyzedMonths,

@@ -25,7 +25,7 @@ abstract interface class ConnectionSetupRepository {
   /// 카드사 목록. 화면 순서(격자 순서)로 돌려준다.
   Future<List<CardCompanyStatus>> fetchCardCompanies();
 
-  /// 필수 동의를 저장한다. 약관 버전은 서버가 기록한다 (온보딩 문서 Q3).
+  /// 필수 동의를 저장한다. 약관 버전은 서버가 기록한다 (API 질문 Q3).
   Future<void> saveAgreements(Set<CodefConsent> consents);
 }
 

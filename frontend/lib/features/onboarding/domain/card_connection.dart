@@ -4,7 +4,7 @@ import 'card_company.dart';
 enum ConnectionStatus { success, failed }
 
 /// 카드사 하나의 연결 결과.
-/// 필드는 데이터 규약 문서의 ONB-03 결과 데이터(cardCompany, status, cardCount, failureReason)를 따른다.
+/// 필드는 API 문서(docs/api)의 ONB-03 결과 데이터(cardCompany, status, cardCount, failureReason)를 따른다.
 class CardConnectionResult {
   const CardConnectionResult({
     required this.company,

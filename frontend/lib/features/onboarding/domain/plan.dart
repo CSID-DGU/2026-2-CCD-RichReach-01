@@ -13,12 +13,12 @@ class CardTarget {
   /// 원 단위 목표 사용금액
   final int targetAmount;
 
-  /// 막대에 표시할 비율 (0~1). 무엇의 비율인지는 데이터 규약 문서 Q7 답변 후 확정하며,
+  /// 막대에 표시할 비율 (0~1). 무엇의 비율인지는 API 문서(docs/api) Q7 답변 후 확정하며,
   /// 그 전까지는 서버가 내려준 값을 그대로 쓴다고 가정한다.
   final double progressRatio;
 }
 
-/// 월간 카드 사용계획 (데이터 규약 문서의 ONB-07B 응답 형식).
+/// 월간 카드 사용계획 (API 문서(docs/api)의 ONB-07B 응답 형식).
 class Plan {
   const Plan({
     required this.month,

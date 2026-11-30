@@ -43,7 +43,7 @@ abstract interface class AuthRepository {
   /// 연속 실패로 잠겼으면 [AccountLockedException].
   Future<void> login({required String email, required String password});
 
-  /// 휴대폰 번호 인증. SMS 인증 방식이 정해지기 전까지는 번호 확인만 한다 (온보딩 문서 Q1).
+  /// 휴대폰 번호 인증. SMS 인증 방식이 정해지기 전까지는 번호 확인만 한다 (API 질문 Q1).
   Future<void> verifyPhone(String phoneNumber);
 
   /// 이름·휴대폰 번호로 가입한 이메일을 찾는다. 일부를 가린 이메일(예: ri***@example.com), 없으면 null.
@@ -109,7 +109,7 @@ class ApiAuthRepository implements AuthRepository {
     await _tokens.writeEmail(email.trim());
   }
 
-  // TODO: SMS 인증 방식이 정해지면 연동한다 (온보딩 문서 Q1).
+  // TODO: SMS 인증 방식이 정해지면 연동한다 (API 질문 Q1).
   @override
   Future<void> verifyPhone(String phoneNumber) =>
       _fallback.verifyPhone(phoneNumber);

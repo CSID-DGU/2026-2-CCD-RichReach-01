@@ -131,11 +131,11 @@ cd frontend && flutter analyze && flutter test
 
 | 문서 | 내용 |
 |---|---|
+| [API 문서](docs/api/README.md) | 화면 흐름별 API 문서 목록과 연동 현황 |
 | [API 명세 (OpenAPI)](docs/api/openapi.json) | 전체 REST API |
-| [결제 전 추천 API](docs/api/recommendation-api.md) | 추천 요청·응답 |
-| [추천 AI API](docs/api/recommendation-chat-ai.md) | 추천 채팅, 원문 근거 |
-| [월 예산 대화](docs/api/plan-chat-openai.md) | 예산 대화 미리보기 |
-| [온보딩 데이터](docs/api/onboarding-data-requirements.md) | 온보딩 화면에 필요한 데이터 |
+| [결제 전 카드 추천](docs/api/recommendation.md) | 추천 요청·응답, 대화 기록, 시연용 결제 |
+| [추천 AI](docs/api/recommendation-chat.md) | 추천 채팅, 원문 근거 |
+| [월 예산 챗봇](docs/api/plan-chat.md) | 예산 대화 미리보기·확정 |
 | [카드 배분 알고리즘](docs/algorithm/card-allocation.md) | 월간 플랜 최적화 |
 
 ## 협업 규칙
