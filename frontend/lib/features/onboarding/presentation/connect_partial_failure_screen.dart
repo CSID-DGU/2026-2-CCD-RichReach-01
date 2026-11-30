@@ -86,8 +86,10 @@ class ConnectPartialFailureScreen extends ConsumerWidget {
           const SizedBox(height: 4),
           if (ref.watch(addingCompanyProvider))
             AppButton(
-              label: '카드 연결 관리로 돌아가기',
-              onPressed: () => returnToConnectionManagement(context, ref),
+              label: '연결된 카드만 확인하기',
+              onPressed: succeeded.isEmpty
+                  ? () => returnToConnectionManagement(context, ref)
+                  : () => openCardSelectAfterAdding(context, ref),
             )
           else
             AppButton(
