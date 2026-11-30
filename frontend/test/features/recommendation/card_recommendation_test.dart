@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/app/app_route.dart';
 import 'package:frontend/features/onboarding/domain/transaction.dart';
 import 'package:frontend/features/plan/presentation/card_plan_detail_screen.dart';
+import 'package:frontend/features/recommendation/data/chat_history_store.dart';
 import 'package:frontend/features/recommendation/data/recommendation_question.dart';
 import 'package:frontend/features/recommendation/data/recommendation_repository.dart';
 import 'package:frontend/features/recommendation/domain/recommendation.dart';
@@ -283,6 +284,70 @@ void main() {
       expect(find.byType(CardRecommendationScreen), findsOneWidget);
       expect(findText('온라인 쇼핑 5만 원이면?'), findsOneWidget);
       expect(findText('추천 이유'), findsOneWidget);
+    });
+
+    testWidgets('대화 기록을 왼쪽으로 밀면 지우고 기기에 저장한다', (tester) async {
+      final store = MemoryChatHistoryStore();
+      await pumpAppAt(tester, AppRoute.cardRecommendation, chatHistory: store);
+      await tester.tap(findText('대화 기록'));
+      await tester.pumpAndSettle();
+      expect(findText('대화 3개 · 왼쪽으로 밀어서 삭제'), findsOneWidget);
+
+      await tester.drag(findText('온라인 쇼핑 5만 원이면?'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(findText('온라인 쇼핑 5만 원이면?'), findsNothing);
+      expect(findText('대화 2개 · 왼쪽으로 밀어서 삭제'), findsOneWidget);
+      final saved = await store.load();
+      expect(saved, hasLength(2));
+      expect(saved!.map((e) => e.question), isNot(contains('온라인 쇼핑 5만 원이면?')));
+    });
+
+    testWidgets('전체 삭제를 확인하면 대화 기록을 모두 지운다', (tester) async {
+      final store = MemoryChatHistoryStore();
+      await pumpAppAt(tester, AppRoute.cardRecommendation, chatHistory: store);
+      await tester.tap(findText('대화 기록'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(findText('전체 삭제'));
+      await tester.pumpAndSettle();
+      expect(findText('대화 기록을 모두 지울까요?'), findsOneWidget);
+      await tester.tap(findText('취소'));
+      await tester.pumpAndSettle();
+      expect(findText('온라인 쇼핑 5만 원이면?'), findsOneWidget);
+
+      await tester.tap(findText('전체 삭제'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, '전체 삭제').last);
+      await tester.pumpAndSettle();
+
+      expect(findText('아직 대화 기록이 없어요.'), findsOneWidget);
+      expect(await store.load(), isEmpty);
+    });
+
+    testWidgets('기기에 저장된 대화 기록을 불러온다', (tester) async {
+      final store = MemoryChatHistoryStore([
+        ChatHistoryEntry(
+          question: '저장해 둔 질문',
+          summary: '추천할 카드를 찾지 못했어요',
+          date: testNow,
+          messages: const [
+            UserMessage('저장해 둔 질문'),
+            AssistantMessage(TextReply(message: '저장해 둔 답변')),
+          ],
+        ),
+      ]);
+      await pumpAppAt(tester, AppRoute.cardRecommendation, chatHistory: store);
+      await tester.tap(findText('대화 기록'));
+      await tester.pumpAndSettle();
+
+      expect(findText('저장해 둔 질문'), findsOneWidget);
+      expect(findText('온라인 쇼핑 5만 원이면?'), findsNothing);
+
+      await tester.tap(findText('저장해 둔 질문'));
+      await tester.pumpAndSettle();
+      expect(findText('저장해 둔 답변'), findsOneWidget);
+      expect(await store.load(), isEmpty);
     });
 
     testWidgets('편의점을 물으면 브랜드를 되묻고, 브랜드를 고르면 구간별로 추천한다', (tester) async {
