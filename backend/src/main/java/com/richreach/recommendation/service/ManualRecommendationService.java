@@ -18,6 +18,7 @@ import com.richreach.recommendation.dto.ManualRecommendationResponse.Comparison;
 import com.richreach.recommendation.dto.ManualRecommendationResponse.Parsed;
 import com.richreach.recommendation.dto.ManualRecommendationResponse.Performance;
 import com.richreach.recommendation.dto.ManualRecommendationResponse.PlanImpact;
+import com.richreach.recommendation.dto.ManualRecommendationResponse.PlanRecommendation;
 import com.richreach.recommendation.dto.ManualRecommendationResponse.RangeOption;
 import com.richreach.recommendation.dto.ManualRecommendationResponse.Type;
 import com.richreach.transaction.dto.CardScope;
@@ -37,6 +38,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
 import java.util.function.Function;
+import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -94,6 +96,7 @@ public class ManualRecommendationService {
     static final String REASON_LIMIT_LEFT = "월 혜택 한도가 남아 있어요.";
     static final String REASON_PERFORMANCE_DONE = "실적 구간을 모두 채웠어요.";
     static final String REASON_UNCONFIRMED = "원문 확인 전 규칙이 포함돼 있어 참고용이에요.";
+    static final String REASON_PLAN_WITHIN = "이 카드로 결제해도 플랜 목표 안에서 쓸 수 있어요.";
 
     private final OwnedCardQueryService ownedCards;
     private final TransactionSummaryService transactions;
@@ -186,7 +189,50 @@ public class ManualRecommendationService {
             .map(ManualRecommendationService::comparison).toList();
         String scope = best.result().confirmedOnly() ? SCOPE : SCOPE + UNCONFIRMED_SCOPE_SUFFIX;
         return new ManualRecommendationResponse(Type.CARD, message(best), parsed, detail(best, userId, month, category, amount, spending),
-            alternatives, List.of(), null, scope);
+            alternatives, List.of(), null, scope,
+            planRecommendation(userId, month, category, amount, spending, ranked));
+    }
+
+    /**
+     * 이번 달 플랜을 따를 때 쓸 카드. 후보 중 이 업종의 남은 목표가 가장 큰 카드를 고른다. 남은 목표가 있는 후보가 없거나, 그 카드가
+     * 가장 유리한 카드({@code ranked}의 첫 번째)와 같으면 null이다. 이번 결제의 혜택이 없는 카드도 고를 수 있다.
+     */
+    private PlanRecommendation planRecommendation(long userId, YearMonth month, SpendingCategory category, long amount,
+                                                  Spending spending, List<Scored> ranked) {
+        Map<Long, Long> targets = plans.findCategoryTargets(userId, month, category);
+        ToLongFunction<Scored> target = entry -> targets.getOrDefault(entry.card().cardId(), 0L);
+        ToLongFunction<Scored> remaining = entry -> target.applyAsLong(entry)
+            - spending.of(entry.card().cardId()).getOrDefault(category, 0L);
+        Scored pick = ranked.stream()
+            .filter(entry -> targets.containsKey(entry.card().cardId()) && remaining.applyAsLong(entry) > 0)
+            .min(Comparator.comparingLong(remaining).reversed()
+                .thenComparing(Comparator.comparingLong(target).reversed())
+                .thenComparingLong(entry -> entry.card().cardId()))
+            .orElse(null);
+        Scored best = ranked.get(0);
+        if (pick == null || pick.card().cardId() == best.card().cardId()) {
+            return null;
+        }
+        OwnedCardResponse card = pick.card();
+        long benefit = Math.max(0, pick.gain());
+        long before = remaining.applyAsLong(pick);
+        PlanImpact impact = new PlanImpact(category, target.applyAsLong(pick), before, Math.max(0, before - amount),
+            Math.max(0, amount - before));
+
+        String message = "현재 플랜을 기준으로는 '%s' 카드를 추천해요.".formatted(card.cardName());
+        if (best.gain() > benefit) {
+            message += " 이번 할인만 보면 '%s' 카드의 혜택이 더 커요.".formatted(best.card().cardName());
+        }
+        List<String> reasons = new ArrayList<>();
+        reasons.add("이번 달 플랜에서 이 업종 목표가 %s원 남은 카드예요.".formatted(won(before)));
+        reasons.add(impact.overTargetKrw() == 0 ? REASON_PLAN_WITHIN
+            : "이 결제로 업종 목표를 %s원 넘겨요.".formatted(won(impact.overTargetKrw())));
+        if (!pick.result().confirmedOnly()) {
+            reasons.add(REASON_UNCONFIRMED);
+        }
+        return new PlanRecommendation(card.cardId(), card.cardProductId(), card.cardCompany(), card.cardName(),
+            card.imageUrl(), benefit, ratePercent(benefit, amount), pick.result().confirmedOnly(), impact, message,
+            reasons);
     }
 
     /** 금액을 모를 때: 대표 금액으로 구간마다 가장 유리한 카드를 구한다. 유리한 카드가 없는 구간은 뺀다. */

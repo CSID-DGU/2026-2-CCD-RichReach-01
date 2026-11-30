@@ -572,6 +572,79 @@ class ManualRecommendationServiceTest {
         assertThat(ranges.card()).isNull();
     }
 
+    // ---- 플랜 중심 카드 ----
+
+    @Test
+    @DisplayName("이 업종의 남은 목표가 가장 큰 카드를 플랜 중심 카드로 준다 (목표가 아니라 남은 금액 기준)")
+    void recommendsTheCardWithTheLargestRemainingTarget() {
+        cards(card(1, 100L, "할인 카드", true), card(2, 200L, "목표 큰 카드", true), card(3, 300L, "남은 카드", true));
+        calculator.rule(100L, 5, 100_000, 0);
+        calculator.rule(200L, 3, 100_000, 0);
+        calculator.rule(300L, 1, 100_000, 0);
+        when(plans.findCategoryTargets(USER, MONTH, SpendingCategory.CAFE))
+            .thenReturn(Map.of(2L, 100_000L, 3L, 80_000L));
+        when(transactions.cardCategorySpend(USER, MONTH))
+            .thenReturn(Map.of(2L, Map.of(SpendingCategory.CAFE, 70_000L)));
+
+        ManualRecommendationResponse response = service().recommend(USER, request("CAFE", 10_000L));
+
+        assertThat(response.card().cardId()).isEqualTo(1);
+        assertThat(response.planRecommendation().cardId()).isEqualTo(3);
+        assertThat(response.planRecommendation().expectedBenefit()).isEqualTo(100);
+        assertThat(response.planRecommendation().benefitRatePercent()).isEqualTo(1.0);
+        assertThat(response.planRecommendation().planImpact().remainingBeforeKrw()).isEqualTo(80_000);
+        assertThat(response.planRecommendation().planImpact().remainingAfterKrw()).isEqualTo(70_000);
+        assertThat(response.planRecommendation().message()).contains("남은 카드").contains("할인 카드");
+    }
+
+    @Test
+    @DisplayName("혜택이 없는 카드도 플랜 중심 카드가 될 수 있고, 목표를 넘기면 넘긴 금액을 준다")
+    void aPlanCardWithoutABenefit() {
+        cards(card(1, 100L, "할인 카드", true), card(2, 200L, "혜택 없는 카드", true));
+        calculator.rule(100L, 5, 100_000, 0);
+        when(plans.findCategoryTargets(USER, MONTH, SpendingCategory.CAFE)).thenReturn(Map.of(2L, 4_000L));
+
+        ManualRecommendationResponse response = service().recommend(USER, request("CAFE", 10_000L));
+
+        assertThat(response.planRecommendation().cardId()).isEqualTo(2);
+        assertThat(response.planRecommendation().expectedBenefit()).isZero();
+        assertThat(response.planRecommendation().planImpact().remainingAfterKrw()).isZero();
+        assertThat(response.planRecommendation().planImpact().overTargetKrw()).isEqualTo(6_000);
+    }
+
+    @Test
+    @DisplayName("남은 목표가 같으면 목표가 큰 카드, 그다음은 ID가 작은 카드다")
+    void breaksPlanTiesByTargetThenCardId() {
+        cards(card(1, 100L, "할인 카드", true), card(2, 200L, "목표 작은 카드", true), card(3, 300L, "목표 큰 카드", true),
+            card(4, 400L, "같은 목표 카드", true));
+        calculator.rule(100L, 5, 100_000, 0);
+        when(plans.findCategoryTargets(USER, MONTH, SpendingCategory.CAFE))
+            .thenReturn(Map.of(2L, 50_000L, 3L, 60_000L, 4L, 60_000L));
+        when(transactions.cardCategorySpend(USER, MONTH)).thenReturn(Map.of(
+            3L, Map.of(SpendingCategory.CAFE, 10_000L), 4L, Map.of(SpendingCategory.CAFE, 10_000L)));
+
+        ManualRecommendationResponse response = service().recommend(USER, request("CAFE", 10_000L));
+
+        assertThat(response.planRecommendation().cardId()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("플랜 카드가 가장 유리한 카드와 같거나, 남은 목표가 없거나, 후보가 아니면 planRecommendation은 null이다")
+    void noPlanRecommendation() {
+        cards(card(1, 100L, "할인 카드", true), card(2, 200L, "다 쓴 카드", true), card(3, 300L, "제외 카드", false));
+        calculator.rule(100L, 5, 100_000, 0);
+        when(transactions.cardCategorySpend(USER, MONTH))
+            .thenReturn(Map.of(2L, Map.of(SpendingCategory.CAFE, 30_000L)));
+
+        when(plans.findCategoryTargets(USER, MONTH, SpendingCategory.CAFE)).thenReturn(Map.of(1L, 90_000L));
+        assertThat(service().recommend(USER, request("CAFE", 10_000L)).planRecommendation()).isNull();
+
+        when(plans.findCategoryTargets(USER, MONTH, SpendingCategory.CAFE))
+            .thenReturn(Map.of(2L, 30_000L, 3L, 90_000L));
+        assertThat(service().recommend(USER, request("CAFE", 10_000L)).planRecommendation()).isNull();
+        assertThat(service().recommend(USER, request("CAFE", null)).planRecommendation()).isNull();
+    }
+
     // ---- 금액 구간별 추천 ----
 
     @Test

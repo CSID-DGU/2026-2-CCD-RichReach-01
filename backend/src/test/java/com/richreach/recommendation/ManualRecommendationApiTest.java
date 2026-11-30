@@ -366,6 +366,30 @@ class ManualRecommendationApiTest {
     }
 
     @Test
+    @DisplayName("플랜이 그 업종을 다른 카드에 배분했으면 planRecommendation으로 그 카드를 함께 준다")
+    void recommendsThePlanCard() throws Exception {
+        long strong = insertProduct("추천에이카드");
+        long weak = insertProduct("추천비카드");
+        insertRule(strong, 10, 5_000, true);
+        insertRule(weak, 5, 5_000, true);
+        syncCards("추천에이카드", "추천비카드");
+        long strongCard = ownedCardId("추천에이카드");
+        long weakCard = ownedCardId("추천비카드");
+        savePlan(YearMonth.of(2026, 11), weakCard, SpendingCategory.CAFE, 100_000);
+        spendThisMonth(weakCard, 20_000);
+
+        recommend(token, "{\"category\":\"CAFE\",\"amount\":10000}").andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.card.cardId").value(strongCard))
+            .andExpect(jsonPath("$.data.planRecommendation.cardId").value(weakCard))
+            .andExpect(jsonPath("$.data.planRecommendation.expectedBenefit").value(500))
+            .andExpect(jsonPath("$.data.planRecommendation.planImpact.targetKrw").value(100000))
+            .andExpect(jsonPath("$.data.planRecommendation.planImpact.remainingBeforeKrw").value(80000))
+            .andExpect(jsonPath("$.data.planRecommendation.planImpact.remainingAfterKrw").value(70000))
+            .andExpect(jsonPath("$.data.planRecommendation.message").isNotEmpty())
+            .andExpect(jsonPath("$.data.planRecommendation.reasons[0]").isNotEmpty());
+    }
+
+    @Test
     @DisplayName("이번 달 플랜이 없으면(다른 달 플랜만 있어도) planImpact는 없다")
     void noPlanImpactWithoutThisMonthsPlan() throws Exception {
         long product = insertProduct("추천에이카드");
