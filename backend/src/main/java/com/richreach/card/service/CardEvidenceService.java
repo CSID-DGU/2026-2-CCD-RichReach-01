@@ -35,7 +35,8 @@ public class CardEvidenceService {
     private static final int OVERLAP = 100;
     private static final Pattern NUMBER = Pattern.compile("\\d[\\d,.]*%?");
     private static final Set<String> SEARCH_STOP_WORDS = Set.of(
-        "카드", "혜택", "알려줘", "뭐야", "어떤", "얼마", "있어", "있나요", "할인", "설명", "추천");
+        "카드", "혜택", "혜택이", "알려줘", "뭐야", "어떤", "얼마", "얼마나", "있어", "있나요",
+        "할인", "할인되나요", "되나요", "받나요", "설명", "추천");
     private static final String INSTRUCTIONS = """
         카드사 상품 페이지 수집본의 질문에 답하세요. 제공된 원문 조각만 사용하고 카드 혜택을 계산하거나
         추천 금액의 근거라고 주장하지 마세요. 답변 첫머리에 [수집일]을 넣으세요.
@@ -131,16 +132,21 @@ public class CardEvidenceService {
         List<Citation> cited = candidates.stream().filter(c -> selected.contains(c.citationId())).toList();
         String withoutDate = answer.replace("[" + card.sourceSnapshotDate() + "]", "");
         Matcher numbers = NUMBER.matcher(withoutDate);
+        Set<String> sourceNumbers = new java.util.HashSet<>();
+        for (Citation citation : cited) {
+            Matcher sourceMatcher = NUMBER.matcher(citation.excerpt());
+            while (sourceMatcher.find()) sourceNumbers.add(sourceMatcher.group().replace(",", ""));
+        }
         while (numbers.find()) {
-            String number = numbers.group();
-            if (cited.stream().noneMatch(c -> c.excerpt().contains(number))) return null;
+            if (!sourceNumbers.contains(numbers.group().replace(",", ""))) return null;
         }
         return new CardEvidenceResponse(Status.ANSWERED, answer, card.sourceSnapshotDate(), null, cited);
     }
 
     static List<Ranked> rank(List<Source> sources, String question) {
         List<String> terms = List.of(question.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+"))
-            .stream().filter(t -> t.length() >= 2 && !SEARCH_STOP_WORDS.contains(t)).distinct().toList();
+            .stream().map(t -> t.replaceFirst("(?:에서는|에서도|에서|으로는|으로|은|는|을|를)$", ""))
+            .filter(t -> t.length() >= 2 && !SEARCH_STOP_WORDS.contains(t)).distinct().toList();
         if (terms.isEmpty()) return List.of();
         List<Ranked> ranked = new ArrayList<>();
         for (Source source : sources) {
