@@ -99,7 +99,9 @@ enum AppRoute {
     '/settings/cards/:cardId',
     'SETTINGS-03',
     '카드 정보 (카드 연결 관리에서)',
-  );
+  ),
+  profile('/settings/profile', 'SETTINGS-04', '내 정보'),
+  notificationSettings('/settings/notifications', 'SETTINGS-06', '알림 설정');
 
   /// 하단 네비게이션 탭 순서.
   /// 리포트는 일정상 제외했다 (#340).
@@ -114,7 +116,13 @@ enum AppRoute {
       recommendationCardDetail,
       recommendationCardSettings,
     ],
-    settings: [withdraw, connectionManagement, settingsCardSettings],
+    settings: [
+      withdraw,
+      connectionManagement,
+      settingsCardSettings,
+      profile,
+      notificationSettings,
+    ],
   };
 
   const AppRoute(

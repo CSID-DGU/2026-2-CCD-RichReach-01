@@ -4,11 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_restart.dart';
 import '../../../app/app_route.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_text_styles.dart';
-import '../../auth/application/auth_providers.dart';
 import '../application/settings_providers.dart';
 import '../data/account_repository.dart';
+import 'profile_screen.dart';
 import 'settings_widgets.dart';
 
 /// SETTINGS-01 설정 홈 (설정 탭 첫 화면).
@@ -39,12 +37,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _loggingOut = false;
 
-  void _comingSoon(String title) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$title 화면은 준비 중이에요.')));
-  }
-
   Future<void> _logout() async {
     if (_loggingOut || await showLogoutDialog(context) != true) return;
     setState(() => _loggingOut = true);
@@ -62,7 +54,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
         children: [
-          _ProfileCard(email: summary?.email),
+          SettingsProfileCard(
+            name: ref.watch(profileProvider).value?.name,
+            email: summary?.email,
+          ),
           const SizedBox(height: 12),
           const SettingsSectionTitle('카드와 데이터'),
           const SizedBox(height: 12),
@@ -98,24 +93,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SettingsMenuRow(
                   title: '내 정보',
                   description: '이름·이메일 관리',
-                  onTap: () => _comingSoon('내 정보'),
+                  onTap: () => context.push(AppRoute.profile.path),
                 ),
                 const SettingsDivider(),
                 SettingsMenuRow(
                   title: '비밀번호 변경',
                   description: '이메일 인증 후 변경',
-                  onTap: () {
-                    ref
-                        .read(passwordResetProvider.notifier)
-                        .startChange(summary?.email);
-                    context.push(AppRoute.resetPassword.path);
-                  },
+                  onTap: () =>
+                      startPasswordChange(context, ref, summary?.email),
                 ),
                 const SettingsDivider(),
                 SettingsMenuRow(
                   title: '알림 설정',
                   description: '플랜·혜택 알림',
-                  onTap: () => _comingSoon('알림 설정'),
+                  onTap: () => context.push(AppRoute.notificationSettings.path),
                 ),
                 const SettingsDivider(),
                 SettingsMenuRow(
@@ -131,64 +122,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   showChevron: false,
                   onTap: () => context.push(AppRoute.withdraw.path),
                 ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 프로필: 사람 아이콘과 로그인한 이메일. 이름은 서버 조회 API가 없어 "카드루트 회원"으로 둔다.
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.email});
-
-  final String? email;
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsCard(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AppColors.primarySubtle,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.account_circle,
-              size: 36,
-              color: AppColors.primary,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '카드루트 회원',
-                  style: AppTextStyles.body.copyWith(
-                    fontSize: 15,
-                    height: 1.45,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                if (email case final email?)
-                  Text(
-                    email,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.caption.copyWith(
-                      fontSize: 11,
-                      height: 1.45,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
               ],
             ),
           ),

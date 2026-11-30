@@ -29,6 +29,8 @@ import '../features/onboarding/domain/transaction.dart';
 import '../features/plan/presentation/card_plan_detail_screen.dart';
 import '../features/plan/presentation/card_settings_screen.dart';
 import '../features/settings/presentation/connection_management_screen.dart';
+import '../features/settings/presentation/notification_settings_screen.dart';
+import '../features/settings/presentation/profile_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/settings/presentation/withdraw_screen.dart';
 import '../features/plan/presentation/category_plan_detail_screen.dart';
@@ -138,5 +140,7 @@ Widget _screenFor(AppRoute route, GoRouterState state) {
     AppRoute.settings => const SettingsScreen(),
     AppRoute.withdraw => const WithdrawScreen(),
     AppRoute.connectionManagement => const ConnectionManagementScreen(),
+    AppRoute.profile => const ProfileScreen(),
+    AppRoute.notificationSettings => const NotificationSettingsScreen(),
   };
 }

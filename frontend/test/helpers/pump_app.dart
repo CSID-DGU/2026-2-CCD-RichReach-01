@@ -23,6 +23,8 @@ import 'package:frontend/features/onboarding/data/month_draft_repository.dart';
 import 'package:frontend/features/settings/application/settings_providers.dart';
 import 'package:frontend/features/settings/data/account_repository.dart';
 import 'package:frontend/features/settings/data/connection_management_repository.dart';
+import 'package:frontend/features/settings/data/notification_settings_repository.dart';
+import 'package:frontend/features/settings/data/profile_repository.dart';
 import 'package:frontend/features/onboarding/data/card_connection_repository.dart';
 import 'package:frontend/features/onboarding/data/connection_setup_repository.dart';
 import 'package:frontend/features/onboarding/data/plan_repository.dart';
@@ -64,6 +66,7 @@ Future<void> pumpAppAt(
   StartRouteResolver startRoute = const FakeStartRouteResolver(),
   CardSettingsRepository? cardSettings,
   AccountRepository? account,
+  DeviceNotifications? deviceNotifications,
 }) async {
   tester.view.physicalSize = const Size(414, 896);
   tester.view.devicePixelRatio = 1;
@@ -78,6 +81,15 @@ Future<void> pumpAppAt(
         accountRepositoryProvider.overrideWithValue(
           account ??
               FakeAccountRepository(delay: Duration.zero, now: () => testNow),
+        ),
+        profileRepositoryProvider.overrideWith(
+          (ref) => FakeProfileRepository(delay: Duration.zero),
+        ),
+        notificationSettingsRepositoryProvider.overrideWith(
+          (ref) => FakeNotificationSettingsRepository(delay: Duration.zero),
+        ),
+        deviceNotificationsProvider.overrideWithValue(
+          deviceNotifications ?? FakeDeviceNotifications(),
         ),
         connectionManagementRepositoryProvider.overrideWithValue(
           FakeConnectionManagementRepository(

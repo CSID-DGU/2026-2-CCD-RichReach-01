@@ -107,15 +107,6 @@ void main() {
       }
     });
 
-    testWidgets('아직 만들지 않은 메뉴는 준비 중이라고 안내한다', (tester) async {
-      await pumpAppAt(tester, AppRoute.settings);
-
-      await tester.tap(findText('알림 설정'));
-      await tester.pump();
-
-      expect(findText('알림 설정 화면은 준비 중이에요.'), findsOneWidget);
-    });
-
     test('동기화 시각 문구', () {
       AccountSummary at(DateTime? time) => AccountSummary(
         email: null,
