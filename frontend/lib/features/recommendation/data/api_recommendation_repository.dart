@@ -199,6 +199,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
         return CardRecommendation(
           message: text,
           category: category,
+          amount: (json['parsed'] as Map?)?['amount'] as int?,
           card: cardOf(card),
           expectedBenefit: benefit,
           benefitLabel: rate == null

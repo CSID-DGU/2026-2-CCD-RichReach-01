@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_config.dart';
 import '../../../core/network/api_providers.dart';
 import '../../onboarding/application/onboarding_data_providers.dart';
+import '../../plan/application/monthly_plan_providers.dart';
 import '../data/api_recommendation_repository.dart';
 import '../data/recommendation_repository.dart';
 import '../domain/recommendation.dart';
+import 'plan_pick.dart';
 
 /// 카드 추천 저장소. `USE_FAKE_API=false`면 백엔드 API를 쓴다.
 final recommendationRepositoryProvider = Provider<RecommendationRepository>(
@@ -53,12 +55,25 @@ class RecommendationChat extends Notifier<List<ChatMessage>> {
     } catch (_) {
       answer = const TextReply(message: '추천을 불러오지 못했어요. 잠시 후 다시 물어봐 주세요.');
     }
+    if (answer is CardRecommendation) answer = await _withPlanPick(answer);
     if (!ref.mounted) return;
     state = [
       for (final message in state)
         if (message is! PendingMessage) message,
       AssistantMessage(answer),
     ];
+  }
+
+  /// 이번 달 월간 플랜의 그 업종 상세로 플랜 중심 카드를 붙인다. 플랜을 불러오지 못하면 그대로 둔다.
+  Future<CardRecommendation> _withPlanPick(CardRecommendation answer) async {
+    try {
+      final plan = await ref
+          .read(monthlyPlanRepositoryProvider)
+          .fetchCategoryPlan(ref.read(currentMonthProvider), answer.category);
+      return withPlanPick(answer, plan);
+    } catch (_) {
+      return answer;
+    }
   }
 
   /// 지금 대화를 기록에 남기고 새 대화를 시작한다.
