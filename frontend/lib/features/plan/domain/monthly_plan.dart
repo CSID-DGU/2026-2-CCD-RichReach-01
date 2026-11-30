@@ -27,6 +27,10 @@ class CardPlan {
 
   /// 목표 금액 대비 사용률 (0 이상, 넘게 썼으면 1보다 크다)
   double get usageRatio => targetAmount == 0 ? 0 : usedAmount / targetAmount;
+
+  /// 분석에서 뺀 카드인지. 서버는 분석에서 뺀 카드도 이번 달에 쓴 금액이 있으면
+  /// 쓴 금액만큼만 목표로 남긴다 (앞으로 쓸 목표는 주지 않는다).
+  bool get excluded => !card.selected;
 }
 
 /// 업종 하나에서 카드 한 장에 권장하는 사용금액.

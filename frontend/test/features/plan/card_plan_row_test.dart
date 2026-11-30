@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/theme/app_colors.dart';
 import 'package:frontend/core/theme/app_theme.dart';
+import 'package:frontend/core/widgets/progress_track.dart';
 import 'package:frontend/features/onboarding/domain/card_company.dart';
 import 'package:frontend/features/onboarding/domain/owned_card.dart';
 import 'package:frontend/features/plan/domain/monthly_plan.dart';
@@ -9,19 +10,24 @@ import 'package:frontend/features/plan/presentation/plan_dashboard_widgets.dart'
 
 import '../../helpers/finders.dart';
 
-CardPlan _plan({required int target, required int used, String? name}) =>
-    CardPlan(
-      card: OwnedCard(
-        id: '1',
-        name: name ?? 'NH 체크',
-        company: CardCompany.nh,
-        maskedNumber: '0001',
-        type: CardType.check,
-        analysisStatus: AnalysisStatus.available,
-      ),
-      targetAmount: target,
-      usedAmount: used,
-    );
+CardPlan _plan({
+  required int target,
+  required int used,
+  String? name,
+  bool selected = true,
+}) => CardPlan(
+  card: OwnedCard(
+    id: '1',
+    name: name ?? 'NH 체크',
+    company: CardCompany.nh,
+    maskedNumber: '0001',
+    type: CardType.check,
+    analysisStatus: AnalysisStatus.available,
+    selected: selected,
+  ),
+  targetAmount: target,
+  usedAmount: used,
+);
 
 Future<void> _pump(WidgetTester tester, CardPlan plan) => tester.pumpWidget(
   MaterialApp(
@@ -78,5 +84,23 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('분석에서 뺀 카드는 "분석 제외"와 이번 달 사용 금액만 보여준다', (tester) async {
+    final plan = _plan(
+      target: 12000,
+      used: 12000,
+      name: '이지캐시백 카드(체크)',
+      selected: false,
+    );
+    expect(plan.excluded, isTrue);
+    await _pump(tester, plan);
+
+    expect(findText('분석 제외'), findsOneWidget);
+    expect(findText('이번 달 사용'), findsOneWidget);
+    expect(findText('12,000원'), findsOneWidget);
+    expect(findText('0원 남음'), findsNothing);
+    expect(findText('12,000 / 12,000원'), findsNothing);
+    expect(find.byType(ProgressTrack), findsNothing);
   });
 }
