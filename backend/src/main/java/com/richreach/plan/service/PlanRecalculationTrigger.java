@@ -1,5 +1,6 @@
 package com.richreach.plan.service;
 
+import com.richreach.global.event.CardSelectionChangedEvent;
 import com.richreach.global.event.PlannedExpensesChangedEvent;
 import com.richreach.global.event.TransactionsChangedEvent;
 import com.richreach.plan.entity.PlanChangeReason;
@@ -48,6 +49,12 @@ public class PlanRecalculationTrigger {
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void on(PlannedExpensesChangedEvent event) {
         start(event.userId(), event.month(), PlanChangeReason.PLANNED_EXPENSE_CHANGED);
+    }
+
+    /** 분석 대상 카드 선택이 바뀌었다는 알림({@link CardSelectionChangedEvent})을 받아 같은 방식으로 재계산을 시작한다. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void on(CardSelectionChangedEvent event) {
+        start(event.userId(), event.month(), PlanChangeReason.CARD_SELECTION_CHANGED);
     }
 
     private void start(long userId, YearMonth month, PlanChangeReason reason) {

@@ -35,7 +35,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>새 예산은 요청한 작업에 담겨 있다가 <b>계산이 성공했을 때만</b> 확정 예산(소비 프로필)으로 저장된다. 실패하면 이전
  *       플랜과 이전 예산이 그대로 남는다.</li>
  *   <li>같은 달에 다른 재계산이 진행 중이면 {@code PLAN-005}다. (거래 반영 재계산은 보통 몇 초라 잠시 뒤 다시 보내면 된다) 같은
- *       예산 수정 요청이 다시 오면 진행 중인 작업의 {@code jobId}를 그대로 돌려준다. 멈춘 작업은 {@code plan.generation.timeout}이
+ *       예산 수정 요청이 다시 오면 진행 중인 작업의 {@code jobId}를 그대로 돌려준다. 카드 선택 변경 재계산이 진행 중일 때 지금과
+ *       같은 예산을 보내도 그 작업의 {@code jobId}를 돌려준다. 멈춘 작업은 {@code plan.generation.timeout}이
  *       지나면 실패로 기록하고 새 요청을 받는다.</li>
  * </ul>
  * 예산 금액은 소비 정보라서 로그에 남기지 않는다.
@@ -88,8 +89,7 @@ public class PlanBudgetService {
                 // 멈춘 작업은 실패로 기록해 두고 새 요청을 받는다. (늦게 끝나도 완료로 바뀌지 않는다.)
                 jobs.failIfTimedOut(job.getId(), PlanRecalculationWorker.CODE_TIMEOUT,
                     PlanRecalculationWorker.TIMEOUT_REASON, now, now.minus(properties.timeout()));
-            } else if (PlanChangeReason.BUDGET_CHANGED.name().equals(job.getRecalcReason())
-                && job.getRequestHash().equals(budget.fingerprint())) {
+            } else if (sameBudgetAlreadyRunning(job, budget)) {
                 return new Started(job.getId(), job.getJobId(), false);
             } else {
                 throw new BusinessException(ErrorCode.PLAN_JOB_ALREADY_RUNNING);
@@ -100,6 +100,16 @@ public class PlanBudgetService {
             budget.month().toString(), budget.total(), budget.encode(), budget.fingerprint(),
             PlanChangeReason.BUDGET_CHANGED, now));
         return new Started(job.getId(), job.getJobId(), true);
+    }
+
+    /**
+     * 진행 중인 작업이 요청한 예산 그대로 계산하는지. 같은 예산 수정 요청이거나, 지금 예산으로 계산하는 카드 선택 변경 재계산이다.
+     * (앱은 카드 선택을 바꾼 뒤 같은 예산을 다시 보낸다)
+     */
+    private static boolean sameBudgetAlreadyRunning(PlanJob job, PlanBudget budget) {
+        return (PlanChangeReason.BUDGET_CHANGED.name().equals(job.getRecalcReason())
+            || PlanChangeReason.CARD_SELECTION_CHANGED.name().equals(job.getRecalcReason()))
+            && job.getRequestHash().equals(budget.fingerprint());
     }
 
     private void dispatch(long id) {
