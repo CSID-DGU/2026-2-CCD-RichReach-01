@@ -314,6 +314,7 @@ class FakeRecommendationRepository implements RecommendationRepository {
     return CardRecommendation(
       message: '현재 플랜을 기준으로 ${best.name}${subjectParticle(best.name)} 가장 유리해요.',
       category: category,
+      amount: amount,
       card: best,
       expectedBenefit: benefit,
       benefitLabel: '${category.label} ${rule.label}',
