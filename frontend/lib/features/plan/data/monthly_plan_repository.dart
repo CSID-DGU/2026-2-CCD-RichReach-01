@@ -137,14 +137,17 @@ class ApiMonthlyPlanRepository implements MonthlyPlanRepository {
           plan.targets.fold(0, (sum, t) => sum + t.amount),
       spentAmount: spent.total,
       expectedBenefit: plan.expectedBenefit,
+      // 분석에서 뺀 카드(쓴 금액만 남은 카드)는 맨 아래로 보낸다.
       cardPlans: [
-        for (final target in plan.targets)
-          if (cardsById[target.cardId] case final card?)
-            CardPlan(
-              card: card,
-              targetAmount: target.amount,
-              usedAmount: spent.byCard[target.cardId] ?? 0,
-            ),
+        for (final excluded in [false, true])
+          for (final target in plan.targets)
+            if (cardsById[target.cardId] case final card?
+                when card.selected != excluded)
+              CardPlan(
+                card: card,
+                targetAmount: target.amount,
+                usedAmount: spent.byCard[target.cardId] ?? 0,
+              ),
       ],
       categoryPlans: {
         for (final category in categories)

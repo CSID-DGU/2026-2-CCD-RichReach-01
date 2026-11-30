@@ -391,6 +391,7 @@ class SectionHeader extends StatelessWidget {
 }
 
 /// 카드별 목표 사용금액 한 줄: 카드 이미지, 이름, 남은 금액, "사용 / 목표" 막대.
+/// 분석에서 뺀 카드는 "분석 제외" 태그와 이번 달 사용 금액만 보여준다.
 class CardPlanRow extends StatelessWidget {
   const CardPlanRow({super.key, required this.plan, required this.onTap});
 
@@ -442,46 +443,51 @@ class CardPlanRow extends StatelessWidget {
                       style: AppTextStyles.bodyStrong.copyWith(fontSize: 13),
                     ),
                     const SizedBox(height: 2),
-                    // 칸이 좁으면 줄을 바꾸지 않고 글자를 줄여 한 줄에 맞춘다.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        plan.overAmount > 0
-                            ? '${formatWon(plan.overAmount)} 초과'
-                            : '${formatWon(plan.remainingAmount)} 남음',
-                        maxLines: 1,
-                        style: AppTextStyles.caption.copyWith(
-                          fontWeight: FontWeight.w500,
-                          height: 1.35,
-                          color: plan.overAmount > 0 ? AppColors.error : null,
+                    if (plan.excluded)
+                      const _ExcludedTag()
+                    else
+                      // 칸이 좁으면 줄을 바꾸지 않고 글자를 줄여 한 줄에 맞춘다.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          plan.overAmount > 0
+                              ? '${formatWon(plan.overAmount)} 초과'
+                              : '${formatWon(plan.remainingAmount)} 남음',
+                          maxLines: 1,
+                          style: AppTextStyles.caption.copyWith(
+                            fontWeight: FontWeight.w500,
+                            height: 1.35,
+                            color: plan.overAmount > 0 ? AppColors.error : null,
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               SizedBox(
                 width: _barWidth,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${formatNumber(plan.usedAmount)} / ${formatWon(plan.targetAmount)}',
-                      style: AppTextStyles.caption.copyWith(
-                        fontSize: 9,
-                        height: 1.35,
+                child: plan.excluded
+                    ? _ExcludedUsage(usedAmount: plan.usedAmount)
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            '${formatNumber(plan.usedAmount)} / ${formatWon(plan.targetAmount)}',
+                            style: AppTextStyles.caption.copyWith(
+                              fontSize: 9,
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          ProgressTrack(
+                            fraction: plan.usageRatio,
+                            height: 11,
+                            backgroundColor: AppColors.primarySubtle,
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    ProgressTrack(
-                      fraction: plan.usageRatio,
-                      height: 11,
-                      backgroundColor: AppColors.primarySubtle,
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
@@ -489,6 +495,51 @@ class CardPlanRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 분석에서 뺀 카드 표시 (회색 태그).
+class _ExcludedTag extends StatelessWidget {
+  const _ExcludedTag();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceStrong,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      '분석 제외',
+      style: AppTextStyles.caption.copyWith(
+        fontSize: 10,
+        height: 1.35,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
+
+/// 분석에서 뺀 카드의 오른쪽: 목표·막대 대신 이번 달에 쓴 금액만.
+class _ExcludedUsage extends StatelessWidget {
+  const _ExcludedUsage({required this.usedAmount});
+
+  final int usedAmount;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Text(
+        '이번 달 사용',
+        style: AppTextStyles.caption.copyWith(fontSize: 9, height: 1.35),
+      ),
+      const SizedBox(height: 1),
+      Text(
+        formatWon(usedAmount),
+        style: AppTextStyles.bodyStrong.copyWith(fontSize: 13, height: 1.35),
+      ),
+    ],
+  );
 }
 
 /// 업종 탭과 고른 업종의 권장 카드 순위.

@@ -379,6 +379,30 @@ void main() {
     );
   });
 
+  test('분석에서 뺀 카드는 쓴 금액만 남은 카드로 보고 맨 아래로 보낸다', () async {
+    final server = _FakeServer(planServer);
+    final repo = ApiMonthlyPlanRepository(
+      ApiClient.create(
+        baseUrl: 'http://test',
+        tokens: MemoryTokenStorage(
+          const AuthTokens(accessToken: 'access', refreshToken: 'refresh'),
+        ),
+        onSessionExpired: () {},
+        adapter: server,
+      ),
+      _Cards([_cards[0], _cards[1].copyWith(selected: false)]),
+      pollInterval: Duration.zero,
+    );
+
+    final plan = await repo.fetchPlan(DateTime(2026, 11, 10));
+
+    expect(plan!.cardPlans.map((p) => (p.card.name, p.excluded)), [
+      ('KB국민 샘플 체크카드', false),
+      ('신한 샘플 신용카드', true),
+    ]);
+    expect(plan.cardPlans.last.usedAmount, 200000);
+  });
+
   test('그 달의 플랜이 없으면(PLAN-001) null이다', () async {
     final (repo, _) = repository(
       (options) => (
