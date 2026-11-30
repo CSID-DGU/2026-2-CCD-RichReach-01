@@ -21,7 +21,7 @@ import '../data/plan_repository.dart';
 import '../domain/card_company.dart';
 import '../domain/owned_card.dart';
 import '../domain/plan.dart';
-import '../../plan/application/monthly_plan_providers.dart';
+import '../../plan/application/benefit_meta_providers.dart';
 import 'connection_widgets.dart';
 import 'onboarding_images.dart';
 

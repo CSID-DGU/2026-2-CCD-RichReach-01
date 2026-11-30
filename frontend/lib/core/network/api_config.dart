@@ -44,8 +44,6 @@ abstract final class ApiPaths {
   static const logout = '/api/auth/logout';
   // 회원 탈퇴 (#304)
   static const userMe = '/api/users/me';
-  // 혜택 자료 기준일 (#388)
-  static const benefitMeta = '/api/benefits/meta';
 
   // 계정 찾기 (#122)
   static const findEmail = '/api/auth/find-email';
@@ -64,6 +62,8 @@ abstract final class ApiPaths {
   // 거래 (#167, #168)
   static const transactions = '/api/transactions';
   static const transactionSummary = '/api/transactions/summary';
+  // 혜택 자료 기준일 (#388)
+  static const benefitMeta = '/api/benefits/meta';
   // 시연용 결제 (백엔드 요청 중)
   static const demoPayment = '/api/transactions/demo';
   // 소비 분석·예산 추천 (#192)
