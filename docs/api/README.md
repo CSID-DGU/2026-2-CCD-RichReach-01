@@ -22,7 +22,7 @@
 
 ## 연동 현황
 
-✅ 연동 완료, 🟡 일부, ⬜ 할 일. "실제 서버 확인"은 실제 서버와 기기로 화면 흐름을 직접 확인했다는 뜻이고, `-`는 따로 확인하지 않은 것입니다.
+✅ 연동 완료, 🟡 일부, ⬜ 할 일. "실제 서버 확인"은 실제 서버와 기기로 화면 흐름을 직접 확인했다는 뜻이고, `-`는 따로 확인하지 않은 것입니다. 날짜는 마지막으로 확인한 날(2026년)입니다.
 
 | 영역 | 화면 | API | 앱 연동 | 실제 서버 확인 |
 |---|---|---|---|---|
@@ -40,13 +40,13 @@
 | 홈 | HOME-01 홈 · 03~05 거래내역 | `GET /api/transactions/summary?month=`, `GET /api/transactions?month=` | ✅ | ✅ |
 | 홈 | HOME-06~10 예정지출 | `GET`·`POST /api/planned-expenses`, `PUT`·`DELETE /api/planned-expenses/{expenseId}` | ✅ | ✅ |
 | 추천 | RECOMMEND-01~03 카드 추천 | `POST /api/recommendations/manual`, `/chat` | ✅ | ✅ |
-| 추천 | 플랜 중심 추천 카드 | `/manual`·`/chat` 응답의 `planRecommendation` | ✅ | - |
-| 추천 | 시연용 결제 | `POST /api/transactions/demo` (서버 설정으로 켬) | ✅ | - |
+| 추천 | 플랜 중심 추천 카드 | `/manual`·`/chat` 응답의 `planRecommendation` | ✅ | ✅ 응답 필드 (11-30, 목표가 남은 다른 카드가 없어 한 장 표시) |
+| 추천 | 시연용 결제 | `POST /api/transactions/demo` (서버 설정으로 켬) | ✅ | ✅ (11-30) |
 | 설정 | SETTINGS-01 설정 홈 · 07 로그아웃 · 08 회원 탈퇴 | `GET /api/connections`, `POST /api/auth/logout`, `DELETE /api/users/me` | ✅ | ✅ 탈퇴 |
 | 설정 | SETTINGS-02 카드 연결 관리 · 05 비밀번호 변경 | `GET /api/connections`, `DELETE /api/connections/{connectionId}`, 비밀번호 재설정 API | ✅ | ✅ 카드 연결 관리 |
-| 설정 | SETTINGS-03 카드 정보 | `GET /api/cards/{cardId}/settings`, `PUT /api/connections/{connectionId}/auto-sync`, `PUT /api/cards/selection` | ✅ | ✅ |
-| 설정 | SETTINGS-04 내 정보 · 06 알림 설정 | `GET`·`PATCH /api/users/me`, `GET`·`PUT /api/users/me/notification-settings` | ✅ | - |
-| 설정 | 혜택 자료 기준일 | `GET /api/benefits/meta` | ✅ | - |
+| 설정 | SETTINGS-03 카드 정보 | `GET /api/cards/{cardId}/settings`, `PUT /api/connections/{connectionId}/auto-sync`, `PUT /api/cards/selection` | ✅ | ✅ (선택 변경 뒤 서버 재계산·변경 안내 11-30) |
+| 설정 | SETTINGS-04 내 정보 · 06 알림 설정 | `GET`·`PATCH /api/users/me`, `GET`·`PUT /api/users/me/notification-settings` | ✅ | ✅ (11-30) |
+| 설정 | 혜택 자료 기준일 | `GET /api/benefits/meta` | ✅ | ✅ (11-30) |
 
 <details>
 <summary>실제 계정 확인 기록 (2026-11-15 ~ 16)</summary>
