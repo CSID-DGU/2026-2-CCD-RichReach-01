@@ -13,6 +13,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../auth/application/auth_providers.dart';
 import '../../onboarding/application/onboarding_data_providers.dart';
+import '../../onboarding/domain/owned_card.dart';
 import '../../onboarding/presentation/load_failure_view.dart';
 import '../application/monthly_plan_providers.dart';
 import '../data/card_settings_repository.dart';
@@ -38,11 +39,37 @@ class CardSettingsScreen extends ConsumerWidget {
   /// 화면을 바로 열었을 때(debug 빌드) 카드를 못 찾으면 보여줄 예시 카드 (PLAN-02와 같음).
   static const _devSampleCardId = 'SHINHAN-2471';
 
+  /// 이번 달 플랜에 목표가 없는 보유카드의 카드 정보: 카드 그림·계정 정보·설정만 보여주고 플랜 값은 비운다.
+  static CardPlanDetail withoutPlan(OwnedCard card) => CardPlanDetail(
+    card: card,
+    targetAmount: 0,
+    usedAmount: 0,
+    performanceAmount: 0,
+    performanceRequirement: null,
+    benefitLimit: null,
+    remainingBenefitLimit: null,
+    expectedBenefit: null,
+    totalSpent: 0,
+    benefits: const [],
+    categoryUsages: const [],
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     var id = cardId;
     var detail = ref.watch(cardPlanDetailProvider(id));
-    if (kDebugMode && detail.hasValue && detail.value == null) {
+    // 플랜에 목표가 없는 카드(분석 대상이어도 목표가 0원이거나 분석에서 뺀 카드)는 보유카드 목록에서 찾는다.
+    final owned = detail.hasValue && detail.value == null
+        ? ref
+              .watch(ownedCardsProvider)
+              .value
+              ?.where((c) => c.id == cardId)
+              .firstOrNull
+        : null;
+    if (kDebugMode &&
+        detail.hasValue &&
+        detail.value == null &&
+        owned == null) {
       id = _devSampleCardId;
       detail = ref.watch(cardPlanDetailProvider(id));
     }
@@ -50,11 +77,19 @@ class CardSettingsScreen extends ConsumerWidget {
     return PlanDetailScaffold(
       title: '카드 정보',
       body: detail.when(
-        data: (detail) => detail == null
-            ? const Center(
-                child: Text('카드를 찾지 못했어요.', style: AppTextStyles.description),
-              )
-            : _CardSettingsContent(detail: detail),
+        data: (detail) => switch ((detail, owned)) {
+          (final detail?, _) => _CardSettingsContent(detail: detail),
+          (null, final card?) => _CardSettingsContent(
+            detail: withoutPlan(card),
+            inPlan: false,
+          ),
+          _ when !ref.watch(ownedCardsProvider).hasValue => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          _ => const Center(
+            child: Text('카드를 찾지 못했어요.', style: AppTextStyles.description),
+          ),
+        },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => LoadFailureView(
           message: '카드 정보를 불러오지 못했어요.',
@@ -66,9 +101,12 @@ class CardSettingsScreen extends ConsumerWidget {
 }
 
 class _CardSettingsContent extends ConsumerStatefulWidget {
-  const _CardSettingsContent({required this.detail});
+  const _CardSettingsContent({required this.detail, this.inPlan = true});
 
   final CardPlanDetail detail;
+
+  /// 이번 달 플랜에 목표가 있는 카드인지. 없으면 실적 값 대신 안내를 보여준다.
+  final bool inPlan;
 
   @override
   ConsumerState<_CardSettingsContent> createState() =>
@@ -250,11 +288,23 @@ class _CardSettingsContentState extends ConsumerState<_CardSettingsContent> {
                 final amount? => '월 ${formatWon(amount)}',
                 null => null,
               }),
-              _InfoRow('이번 달 인정금액', formatWon(detail.performanceAmount)),
+              _InfoRow(
+                '이번 달 인정금액',
+                widget.inPlan ? formatWon(detail.performanceAmount) : null,
+              ),
               _InfoRow('연결 계정', settings?.maskedLoginId),
             ],
           ),
         ),
+        if (!widget.inPlan) ...[
+          const SizedBox(height: 10),
+          Text(
+            _selected
+                ? '이번 달 플랜에서 목표가 배분되지 않은 카드예요. 혜택이 더 큰 카드에 먼저 배분돼요.'
+                : '플랜 분석에서 뺀 카드예요. "플랜 분석에 포함"을 켜면 다시 계산에 써요.',
+            style: AppTextStyles.caption.copyWith(height: 1.45),
+          ),
+        ],
         const SizedBox(height: 13),
         Container(
           padding: const EdgeInsets.all(14),
