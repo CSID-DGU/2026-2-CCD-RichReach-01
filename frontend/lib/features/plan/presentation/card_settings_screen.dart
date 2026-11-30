@@ -309,12 +309,12 @@ class _CardSettingsContentState extends ConsumerState<_CardSettingsContent> {
         ),
         if (!widget.inPlan) ...[
           const SizedBox(height: 13),
-          // 회색 안내 상자 (ONB-05 "거래내역 없이 계속하면…"과 같은 모양)
+          // 연보라 안내 상자 (ONB-05 "거래내역 없이 계속하면…"과 같은 모양, 바탕만 #F3F0FF)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: const Color(0xFFF3F0FF),
               borderRadius: BorderRadius.circular(14),
             ),
             child: WordWrapText(
