@@ -3,15 +3,123 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/app_route.dart';
+import '../../../core/formatters/money_formatter.dart';
+import '../../../core/network/api_config.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/tab_page_title.dart';
+import '../../home/application/home_providers.dart';
+import '../../home/data/demo_payment_repository.dart';
+import '../../onboarding/domain/owned_card.dart';
+import '../../onboarding/domain/transaction.dart';
 import '../application/recommendation_providers.dart';
+import '../data/recommendation_question.dart';
 import '../data/recommendation_repository.dart';
 import '../domain/recommendation.dart';
 import 'chat_widgets.dart';
 import 'recommendation_views.dart';
+
+/// 시연용 결제: 한 번 더 묻고, 결제하면 거래내역에 더한 뒤 "거래내역 보기"를 띄운다.
+Future<void> _payForDemo(
+  BuildContext context, {
+  required OwnedCard card,
+  required SpendingCategory category,
+  required int amount,
+  required int expectedBenefit,
+  required String merchantName,
+}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      backgroundColor: AppColors.background,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: const Text('시연 결제', style: AppTextStyles.bodyStrong),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PaymentRow('가맹점', merchantName),
+          _PaymentRow('금액', formatWon(amount)),
+          _PaymentRow('카드', card.name),
+          const SizedBox(height: 12),
+          Text(
+            '실제로 결제되지 않고, 거래내역에 시연용 거래로 추가돼요.',
+            style: AppTextStyles.caption.copyWith(height: 1.45),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text(
+            '취소',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('결제하기'),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+
+  final container = ProviderScope.containerOf(context, listen: false);
+  final messenger = ScaffoldMessenger.of(context);
+  final router = GoRouter.of(context);
+  try {
+    await payForDemo(
+      container,
+      DemoPayment(
+        card: card,
+        merchantName: merchantName,
+        category: category,
+        amount: amount,
+        expectedBenefit: expectedBenefit,
+        approvedAt: container.read(recommendationClockProvider)(),
+      ),
+    );
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('$merchantName ${formatWon(amount)} 결제를 추가했어요.'),
+          action: SnackBarAction(
+            label: '거래내역 보기',
+            onPressed: () => router.go(AppRoute.transactionHistory.path),
+          ),
+        ),
+      );
+  } catch (_) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text('결제를 추가하지 못했어요. 잠시 후 다시 시도해 주세요.')),
+      );
+  }
+}
+
+/// 시연 결제 확인 창의 한 줄 (예: "금액 5,800원").
+class _PaymentRow extends StatelessWidget {
+  const _PaymentRow(this.label, this.value);
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(width: 52, child: Text(label, style: AppTextStyles.caption)),
+        Expanded(child: Text(value, style: AppTextStyles.body)),
+      ],
+    ),
+  );
+}
 
 /// RECOMMEND-01·01A·02·03 카드 추천. 대화가 없으면 시작 화면, 있으면 대화를 보여준다.
 class CardRecommendationScreen extends ConsumerWidget {
@@ -211,67 +319,90 @@ class _ChatViewState extends State<_ChatView> {
         16,
       ),
       children: [
-        for (final message in widget.messages) ...[
-          ..._itemsFor(message),
+        for (final (i, message) in widget.messages.indexed) ...[
+          ..._itemsFor(message, _questionBefore(i)),
           const SizedBox(height: 18),
         ],
       ],
     );
   }
 
-  List<Widget> _itemsFor(ChatMessage message) => switch (message) {
-    UserMessage(:final text) => [
-      Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: ChatBubble.user(text),
-      ),
-    ],
-    PendingMessage() => [
-      const Padding(
-        padding: EdgeInsets.only(left: 6),
-        child: ChatBubble.assistant('가장 유리한 카드를 찾고 있어요.'),
-      ),
-    ],
-    AssistantMessage(:final recommendation) => [
-      Padding(
-        padding: const EdgeInsets.only(left: 6),
-        child: ChatBubble.assistant(recommendation.message),
-      ),
-      switch (recommendation) {
-        CardRecommendation() => Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: CardRecommendationView(
-            recommendation: recommendation,
-            onOpenCard: (card) => context.pushNamed(
-              AppRoute.recommendationCardDetail.name,
-              pathParameters: {'cardId': card.id},
-            ),
+  /// [index] 번째 말 바로 앞의 질문 (시연 결제의 가맹점 이름을 찾을 때 쓴다).
+  String? _questionBefore(int index) {
+    for (var i = index - 1; i >= 0; i--) {
+      if (widget.messages[i] case UserMessage(:final text)) return text;
+    }
+    return null;
+  }
+
+  List<Widget> _itemsFor(ChatMessage message, String? question) =>
+      switch (message) {
+        UserMessage(:final text) => [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChatBubble.user(text),
           ),
-        ),
-        FollowUpQuestion(:final options) => Padding(
-          padding: const EdgeInsets.only(top: 12, left: 14),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final option in options)
-                QuickQuestionChip(
-                  label: option.label,
-                  semanticLabel: '${option.label} 고르기',
-                  onPressed: switch (widget.onAsk) {
-                    final ask? => () => ask(option.question),
-                    null => null,
-                  },
+        ],
+        PendingMessage() => [
+          const Padding(
+            padding: EdgeInsets.only(left: 6),
+            child: ChatBubble.assistant('가장 유리한 카드를 찾고 있어요.'),
+          ),
+        ],
+        AssistantMessage(:final recommendation) => [
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: ChatBubble.assistant(recommendation.message),
+          ),
+          switch (recommendation) {
+            CardRecommendation() => Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: CardRecommendationView(
+                recommendation: recommendation,
+                onOpenCard: (card) => context.pushNamed(
+                  AppRoute.recommendationCardDetail.name,
+                  pathParameters: {'cardId': card.id},
                 ),
-            ],
-          ),
-        ),
-        AmountRangeRecommendation() => Padding(
-          padding: const EdgeInsets.only(top: 28),
-          child: AmountRangeView(recommendation: recommendation),
-        ),
-        TextReply() => const SizedBox.shrink(),
-      },
-    ],
-  };
+                onPay: switch (recommendation.amount) {
+                  final amount? when ApiConfig.demoPaymentEnabled =>
+                    (card, benefit) => _payForDemo(
+                      context,
+                      card: card,
+                      category: recommendation.category,
+                      amount: amount,
+                      expectedBenefit: benefit,
+                      merchantName:
+                          RecommendationQuestion.merchantOf(question ?? '') ??
+                          recommendation.category.label,
+                    ),
+                  _ => null,
+                },
+              ),
+            ),
+            FollowUpQuestion(:final options) => Padding(
+              padding: const EdgeInsets.only(top: 12, left: 14),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final option in options)
+                    QuickQuestionChip(
+                      label: option.label,
+                      semanticLabel: '${option.label} 고르기',
+                      onPressed: switch (widget.onAsk) {
+                        final ask? => () => ask(option.question),
+                        null => null,
+                      },
+                    ),
+                ],
+              ),
+            ),
+            AmountRangeRecommendation() => Padding(
+              padding: const EdgeInsets.only(top: 28),
+              child: AmountRangeView(recommendation: recommendation),
+            ),
+            TextReply() => const SizedBox.shrink(),
+          },
+        ],
+      };
 }

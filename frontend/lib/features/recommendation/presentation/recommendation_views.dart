@@ -88,12 +88,16 @@ class CardRecommendationView extends StatelessWidget {
     super.key,
     required this.recommendation,
     required this.onOpenCard,
+    this.onPay,
   });
 
   final CardRecommendation recommendation;
 
   /// 다른 카드를 누르면 그 카드의 플랜 상세를 연다
   final ValueChanged<OwnedCard> onOpenCard;
+
+  /// 추천 카드의 "이 카드로 결제하기(시연)"를 누를 때 (카드, 예상 혜택). null이면 버튼을 숨긴다.
+  final void Function(OwnedCard card, int expectedBenefit)? onPay;
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +118,7 @@ class CardRecommendationView extends StatelessWidget {
             expectedBenefit: pick.expectedBenefit,
             benefitLabel: pick.benefitLabel,
             planImpact: pick.planImpact,
+            onPay: _pay(pick.card, pick.expectedBenefit),
           ),
           const SizedBox(height: 20),
           _Reasons(reasons: pick.reasons),
@@ -125,6 +130,7 @@ class CardRecommendationView extends StatelessWidget {
             benefitLabel: r.benefitLabel,
             performanceNote: r.performanceNote,
             planImpact: r.planImpact,
+            onPay: _pay(r.card, r.expectedBenefit),
           ),
         ] else ...[
           _RecommendedCard(
@@ -134,6 +140,7 @@ class CardRecommendationView extends StatelessWidget {
             benefitLabel: r.benefitLabel,
             performanceNote: r.performanceNote,
             planImpact: r.planImpact,
+            onPay: _pay(r.card, r.expectedBenefit),
           ),
           const SizedBox(height: 21),
           _Reasons(reasons: r.reasons),
@@ -188,6 +195,11 @@ class CardRecommendationView extends StatelessWidget {
       ],
     );
   }
+
+  VoidCallback? _pay(OwnedCard card, int expectedBenefit) => switch (onPay) {
+    final pay? => () => pay(card, expectedBenefit),
+    null => null,
+  };
 }
 
 /// 추천 카드 한 장: 알약·카드 이름·그림, 예상 혜택, 혜택·실적, 사용 후 월간 플랜.
@@ -201,6 +213,7 @@ class _RecommendedCard extends StatelessWidget {
     this.performanceNote,
     this.planImpact,
     this.highlighted = false,
+    this.onPay,
   });
 
   final Widget pill;
@@ -210,6 +223,9 @@ class _RecommendedCard extends StatelessWidget {
   final String? performanceNote;
   final String? planImpact;
   final bool highlighted;
+
+  /// 시연용 결제. null이면 버튼을 숨긴다.
+  final VoidCallback? onPay;
 
   @override
   Widget build(BuildContext context) {
@@ -312,6 +328,30 @@ class _RecommendedCard extends StatelessWidget {
                 ),
               ],
             ),
+          ],
+          if (onPay case final pay?) ...[
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: pay,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(40),
+                foregroundColor: AppColors.primary,
+                backgroundColor: AppColors.background,
+                side: const BorderSide(color: AppColors.primaryLight),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(
+                '이 카드로 결제하기 (시연)',
+                style: AppTextStyles.body.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
           ],
         ],
       ),

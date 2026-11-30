@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/app/app_route.dart';
+import 'package:frontend/features/home/data/demo_payment_repository.dart';
+import 'package:frontend/features/home/presentation/transaction_history_screen.dart';
 import 'package:frontend/features/onboarding/domain/transaction.dart';
 import 'package:frontend/features/plan/presentation/card_plan_detail_screen.dart';
 import 'package:frontend/features/recommendation/data/chat_history_store.dart';
@@ -348,6 +350,59 @@ void main() {
       await tester.pumpAndSettle();
       expect(findText('저장해 둔 답변'), findsOneWidget);
       expect(await store.load(), isEmpty);
+    });
+
+    testWidgets('시연 결제를 하면 그 가맹점·금액·카드로 거래내역에 추가된다', (tester) async {
+      final payments = FakeDemoPayments();
+      await pumpAppAt(
+        tester,
+        AppRoute.cardRecommendation,
+        demoPayments: payments,
+      );
+      await tester.tap(findText('“아웃백에서 10만 원 결제할 거야”'));
+      await tester.pumpAndSettle();
+
+      final pay = find.text('이 카드로 결제하기 (시연)');
+      expect(pay, findsWidgets);
+      await tester.scrollUntilVisible(pay.first, 200, scrollable: _chatList);
+      await tester.tap(pay.first);
+      await tester.pumpAndSettle();
+      expect(findText('시연 결제'), findsOneWidget);
+      expect(findText('100,000원'), findsWidgets);
+
+      await tester.tap(findText('결제하기'));
+      await tester.pumpAndSettle();
+
+      final [paid] = payments.inMonth(testCurrentMonth);
+      expect(paid.merchantName, '아웃백');
+      expect(paid.amount, 100000);
+      expect(paid.category, SpendingCategory.dining);
+      expect(paid.approvedAt, testNow);
+      expect(findText('아웃백 100,000원 결제를 추가했어요.'), findsOneWidget);
+
+      await tester.tap(findText('거래내역 보기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TransactionHistoryScreen), findsOneWidget);
+      expect(findText('100,000원'), findsWidgets);
+    });
+
+    testWidgets('시연 결제를 취소하면 거래를 추가하지 않는다', (tester) async {
+      final payments = FakeDemoPayments();
+      await pumpAppAt(
+        tester,
+        AppRoute.cardRecommendation,
+        demoPayments: payments,
+      );
+      await tester.tap(findText('“아웃백에서 10만 원 결제할 거야”'));
+      await tester.pumpAndSettle();
+      final pay = find.text('이 카드로 결제하기 (시연)');
+      await tester.scrollUntilVisible(pay.first, 200, scrollable: _chatList);
+      await tester.tap(pay.first);
+      await tester.pumpAndSettle();
+      await tester.tap(findText('취소'));
+      await tester.pumpAndSettle();
+
+      expect(payments.inMonth(testCurrentMonth), isEmpty);
     });
 
     testWidgets('편의점을 물으면 브랜드를 되묻고, 브랜드를 고르면 구간별로 추천한다', (tester) async {
