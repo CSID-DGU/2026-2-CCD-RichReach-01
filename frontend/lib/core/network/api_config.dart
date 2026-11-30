@@ -44,6 +44,8 @@ abstract final class ApiPaths {
   static const logout = '/api/auth/logout';
   // 회원 탈퇴 (#304)
   static const userMe = '/api/users/me';
+  // 혜택 자료 기준일 (#388)
+  static const benefitMeta = '/api/benefits/meta';
 
   // 계정 찾기 (#122)
   static const findEmail = '/api/auth/find-email';
