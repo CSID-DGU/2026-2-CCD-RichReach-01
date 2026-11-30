@@ -17,16 +17,23 @@
 
 | 구분 | 기능 | 설명 |
 |---|---|---|
-| 계정 | 회원가입·로그인 | 이메일 가입, JWT 로그인과 토큰 재발급, 이메일 찾기, 비밀번호 재설정, 회원 탈퇴 |
+| 계정 | 회원가입·로그인 | 이메일 가입, JWT 로그인과 토큰 재발급, 이메일 찾기, 비밀번호 재설정 |
 | 카드 연동 | 카드사 연결·동기화 | CODEF를 통한 카드사 연결, 보유카드와 승인내역 수집, 분석할 카드 선택 |
 | 카드 연동 | 자동 동기화 | 자동 동기화를 켠 사용자의 거래를 매일 수집 (서버 설정 기본값은 꺼짐) |
 | 거래 | 거래내역 | 업종 자동 분류와 수정, 기간·카드·업종별 요약 |
 | 홈 | 예정지출 | 예정지출 추가·수정·삭제 |
 | 플랜 | 월간 플랜 | 업종별 예산을 카드에 배분 (OR-Tools CP-SAT), 카드별·업종별 목표, 변경 안내 |
 | 플랜 | 새 달 예산 초안 | 이번 달 플랜이 없으면 지난달 예산으로 채운 초안 제공 |
+| 플랜 | 자동 재계산 | 새 거래, 업종 수정, 예정지출, 분석할 카드 변경, 카드사 연결 해제 때 이번 달 남은 기간의 플랜을 다시 계산 |
 | 추천 | 결제 전 카드 추천 | 업종과 금액으로 카드별 추가 혜택 비교, 대안 카드, 금액 구간별 추천, 결제 후 플랜 변화 |
-| 추천 | 추천 채팅 | 자연어 질문에서 업종·금액·가맹점을 해석해 같은 계산 서비스 호출 |
+| 추천 | 플랜 중심 추천 | 즉시 할인이 가장 큰 카드와, 이번 달 플랜에서 그 업종 목표가 가장 많이 남은 카드를 함께 추천 |
+| 추천 | 추천 채팅 | 자연어 질문에서 업종·금액·가맹점을 해석해 같은 계산 서비스 호출, 브랜드가 필요한 업종은 브랜드를 되물음 |
+| 추천 | 대화 기록 | 지난 추천 대화 다시 보기, 밀어서 삭제·전체 삭제 (기기에 저장) |
 | 추천 | 혜택 근거 | 계산에 영향을 준 규칙의 카드사 상품 페이지 원문 발췌 제공 |
+| 추천 | 시연용 결제 | 추천 카드로 결제한 거래를 거래내역에 추가해 플랜 변화를 확인 (서버 설정으로 켬) |
+| 설정 | 카드 연결 관리 | 카드사 연결 추가·해제, 카드별 정보, 자동 동기화, 플랜 분석 포함 여부 |
+| 설정 | 계정·알림 | 내 정보와 이름 수정, 비밀번호 변경, 알림 설정, 로그아웃, 회원 탈퇴 |
+| 설정 | 혜택 계산 기준 | 혜택 계산에 쓴 카드사 공개 자료의 기준월 표시 |
 
 > 혜택 계산은 현재 **업종과 월간 사용액으로 계산할 수 있는 비율 혜택**만 다룹니다. 가맹점 지정, 정액, 마일리지, 횟수·일 한도 혜택은 계산에서 제외하며, 계산할 수 있는 혜택이 없으면 안내 문구를 보여 줍니다.
 
@@ -54,14 +61,14 @@ Flutter 앱 ──REST/JWT──▶ Spring Boot API ──▶ MySQL
 
 | 파트 | 기술 |
 |---|---|
-| Frontend | <img src="https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white"> <img src="https://img.shields.io/badge/Dart-0175C2?style=flat-square&logo=dart&logoColor=white"><br/>Riverpod, go_router, Dio, flutter_secure_storage |
-| Backend | <img src="https://img.shields.io/badge/Java_21-007396?style=flat-square&logo=openjdk&logoColor=white"> <img src="https://img.shields.io/badge/Spring_Boot_4-6DB33F?style=flat-square&logo=springboot&logoColor=white"> <img src="https://img.shields.io/badge/Gradle-02303A?style=flat-square&logo=gradle&logoColor=white"><br/>Spring Security(JWT), Spring Data JPA, springdoc-openapi, Google OR-Tools |
+| Frontend | <img src="https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white"> <img src="https://img.shields.io/badge/Dart-0175C2?style=flat-square&logo=dart&logoColor=white"><br/><img src="https://img.shields.io/badge/Riverpod-0553B1?style=flat-square"> <img src="https://img.shields.io/badge/go__router-02569B?style=flat-square"> <img src="https://img.shields.io/badge/Dio-0175C2?style=flat-square"> <img src="https://img.shields.io/badge/flutter__secure__storage-455A64?style=flat-square"> |
+| Backend | <img src="https://img.shields.io/badge/Java_21-007396?style=flat-square&logo=openjdk&logoColor=white"> <img src="https://img.shields.io/badge/Spring_Boot_4-6DB33F?style=flat-square&logo=springboot&logoColor=white"> <img src="https://img.shields.io/badge/Gradle-02303A?style=flat-square&logo=gradle&logoColor=white"><br/><img src="https://img.shields.io/badge/Spring_Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white"> <img src="https://img.shields.io/badge/JWT-000000?style=flat-square&logo=jsonwebtokens&logoColor=white"> <img src="https://img.shields.io/badge/Spring_Data_JPA-6DB33F?style=flat-square&logo=spring&logoColor=white"> <img src="https://img.shields.io/badge/springdoc--openapi-85EA2D?style=flat-square&logo=swagger&logoColor=black"> <img src="https://img.shields.io/badge/Google_OR--Tools-4285F4?style=flat-square&logo=google&logoColor=white"> |
 | Database | <img src="https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white"> <img src="https://img.shields.io/badge/Flyway-CC0200?style=flat-square&logo=flyway&logoColor=white"> |
-| AI | <img src="https://img.shields.io/badge/OpenAI_API-412991?style=flat-square&logo=openai&logoColor=white"><br/>기본 모델 `gpt-5-nano`, 질문 해석(구조화 출력), 결과 설명, 카드사 원문 검색 |
-| Infra·CI | <img src="https://img.shields.io/badge/AWS_EC2-FF9900?style=flat-square&logo=amazonec2&logoColor=white"> <img src="https://img.shields.io/badge/AWS_RDS-527FFF?style=flat-square&logo=amazonrds&logoColor=white"> <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white"> <img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white"> |
-| 테스트 | JUnit 5, Testcontainers(MySQL), flutter test |
+| AI | <img src="https://img.shields.io/badge/OpenAI_API-412991?style=flat-square"> <img src="https://img.shields.io/badge/gpt--5--nano-412991?style=flat-square"> |
+| Infra·CI | <img src="https://img.shields.io/badge/AWS_EC2-FF9900?style=flat-square"> <img src="https://img.shields.io/badge/AWS_RDS-527FFF?style=flat-square"> <img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white"> <img src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white"> |
+| 테스트 | <img src="https://img.shields.io/badge/JUnit_5-25A162?style=flat-square&logo=junit5&logoColor=white"> <img src="https://img.shields.io/badge/Testcontainers-291A3F?style=flat-square"> <img src="https://img.shields.io/badge/flutter_test-02569B?style=flat-square&logo=flutter&logoColor=white"> |
 
-AI 호출 코드는 별도 서버가 아니라 Spring 백엔드 안에 있습니다. 자세한 내용은 [ai/README.md](ai/README.md)를 참고하세요.
+AI는 질문 해석(구조화 출력), 결과 설명, 카드사 원문 검색에만 쓰고, 호출 코드는 별도 서버가 아니라 Spring 백엔드 안에 있습니다. 자세한 내용은 [ai/README.md](ai/README.md)를 참고하세요.
 
 ## 디렉터리 구조
 
@@ -71,19 +78,20 @@ AI 호출 코드는 별도 서버가 아니라 Spring 백엔드 안에 있습니
 │   └── lib/
 │       ├── app/               라우팅, 앱 설정
 │       ├── core/              네트워크, 테마, 공통 위젯
-│       └── features/          auth, onboarding, home, plan, recommendation
+│       └── features/          auth, onboarding, home, plan, recommendation, settings
 ├── backend/                   Spring Boot API 서버
 │   └── src/main/java/com/richreach/
-│       ├── auth/  user/       계정, 인증, 탈퇴
+│       ├── auth/  user/       계정, 인증, 내 정보, 알림 설정, 탈퇴
 │       ├── codef/             카드사 연동, 동기화
 │       ├── card/  benefit/    카드 상품, 혜택 규칙, 혜택 계산
 │       ├── transaction/       거래내역, 업종 분류
 │       ├── plan/              월간 플랜, 배분 최적화
 │       ├── plannedexpense/    예정지출
 │       ├── recommendation/    결제 전 추천, 추천 채팅
+│       ├── demo/              시연용 카드·거래 데이터 (로컬 DB)
 │       └── global/            보안, 예외, 공통 응답, 로깅
 ├── ai/                        AI 연동 안내
-├── docs/                      API 명세, 알고리즘, 협업 규칙
+├── docs/                      API 문서, 알고리즘, 협업 규칙
 ├── .github/                   이슈·PR 템플릿, CI
 ├── docker-compose.yml         로컬 실행 (MySQL, backend)
 └── docker-compose.dev.yml     AWS 개발 서버
