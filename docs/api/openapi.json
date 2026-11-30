@@ -17,6 +17,44 @@
     }
   ],
   "paths": {
+    "/api/users/me/notification-settings": {
+      "get": {
+        "tags": ["notification-settings-controller"],
+        "summary": "알림 설정 조회. 저장한 적이 없으면 모두 true",
+        "operationId": "getNotificationSettings",
+        "responses": {
+          "200": { "description": "OK. data: { planChange, benefitAchieved, limitNearing, syncFailed } (모두 boolean)" },
+          "401": { "description": "AUTH-001" }
+        }
+      },
+      "put": {
+        "tags": ["notification-settings-controller"],
+        "summary": "알림 설정 저장(네 항목 전체)",
+        "operationId": "saveNotificationSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["planChange", "benefitAchieved", "limitNearing", "syncFailed"],
+                "properties": {
+                  "planChange": { "type": "boolean" },
+                  "benefitAchieved": { "type": "boolean" },
+                  "limitNearing": { "type": "boolean" },
+                  "syncFailed": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "OK. 저장한 설정" },
+          "400": { "description": "COMMON-400: 항목이 빠짐" },
+          "401": { "description": "AUTH-001(로그인 없음), AUTH-005(삭제된 계정의 토큰)" }
+        }
+      }
+    },
     "/api/benefits/meta": {
       "get": {
         "tags": [
