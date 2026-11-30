@@ -248,12 +248,10 @@ class _CardSettingsContentState extends ConsumerState<_CardSettingsContent> {
       setState(
         () => _selected = saved.any((c) => c.id == cardId && c.selected),
       );
-      // 서버는 선택 변경만으로 플랜을 다시 계산하지 않아, 같은 예산으로 다시 계산한다 (화면을 닫아도 계속).
+      // 선택이 바뀌면 서버가 이번 달 플랜을 다시 계산한다. 앱은 다시 불러와 결과를 기다린다.
       ref.invalidate(ownedCardsProvider);
-      unawaited(
-        recalculatePlanAfterSelection(
-          ProviderScope.containerOf(context, listen: false),
-        ),
+      refreshPlanAfterSelection(
+        ProviderScope.containerOf(context, listen: false),
       );
       _showMessage('이번 달 플랜을 다시 계산하고 있어요.');
     } catch (error) {
