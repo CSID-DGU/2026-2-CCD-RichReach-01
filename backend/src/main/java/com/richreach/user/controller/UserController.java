@@ -2,12 +2,17 @@ package com.richreach.user.controller;
 
 import com.richreach.global.response.ApiResponse;
 import com.richreach.global.security.AuthenticatedUser;
+import com.richreach.user.dto.ProfileResponse;
+import com.richreach.user.dto.UpdateNameRequest;
 import com.richreach.user.dto.WithdrawalRequest;
+import com.richreach.user.service.UserProfileService;
 import com.richreach.user.service.UserWithdrawalService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,6 +24,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserWithdrawalService withdrawalService;
+    private final UserProfileService profileService;
+
+    /** 내 이름, 이메일, 휴대폰 번호. 삭제된 계정의 토큰이면 401({@code AUTH-001})이다. */
+    @GetMapping("/me")
+    public ApiResponse<ProfileResponse> me(@AuthenticationPrincipal AuthenticatedUser user) {
+        return ApiResponse.ok(profileService.get(user.userId()));
+    }
+
+    /** 이름만 고친다. 비었거나 100자를 넘으면 400({@code COMMON-400})이다. 고친 뒤의 내 정보를 돌려준다. */
+    @PatchMapping("/me")
+    public ApiResponse<ProfileResponse> rename(@AuthenticationPrincipal AuthenticatedUser user,
+                                               @Valid @RequestBody UpdateNameRequest request) {
+        return ApiResponse.ok(profileService.rename(user.userId(), request.name()));
+    }
 
     /**
      * 회원 탈퇴. 계정과 카드·거래·플랜·예정지출 등 모든 데이터를 즉시 삭제하고, 연결한 카드사 계정은 CODEF에서도 지운다. 되돌릴 수

@@ -83,6 +83,11 @@ public class User extends BaseEntity {
         this.passwordHash = passwordHash;
     }
 
+    /** 이름을 바꾼다. 호출하는 쪽에서 검증하고 앞뒤 공백을 지운 값을 넘긴다. */
+    public void rename(String name) {
+        this.name = name;
+    }
+
     public void resetLoginFailures() {
         failedLoginCount = 0;
         lockedUntil = null;
