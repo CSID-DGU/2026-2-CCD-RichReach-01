@@ -6,6 +6,7 @@ import '../../../app/app_restart.dart';
 import '../../../app/app_route.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../auth/application/auth_providers.dart';
 import '../application/settings_providers.dart';
 import '../data/account_repository.dart';
 import 'settings_widgets.dart';
@@ -22,11 +23,16 @@ class SettingsScreen extends ConsumerStatefulWidget {
     final at = summary?.lastSyncedAt;
     if (summary == null) return '마지막 동기화 시각';
     if (at == null) return '아직 동기화하지 않았어요';
+    return '${syncTimeOf(at, now)} 업데이트';
+  }
+
+  /// 동기화 시각: 오늘이면 "오늘 14:30", 아니면 "11월 28일 14:30".
+  static String syncTimeOf(DateTime at, DateTime now) {
     String two(int v) => v.toString().padLeft(2, '0');
     final time = '${two(at.hour)}:${two(at.minute)}';
     final today =
         at.year == now.year && at.month == now.month && at.day == now.day;
-    return today ? '오늘 $time 업데이트' : '${at.month}월 ${at.day}일 $time 업데이트';
+    return today ? '오늘 $time' : '${at.month}월 ${at.day}일 $time';
   }
 }
 
@@ -68,7 +74,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   description: summary == null
                       ? '연결한 카드사와 카드'
                       : '${summary.companyCount}개 카드사 · ${summary.cardCount}개 카드',
-                  onTap: () => _comingSoon('카드 연결 관리'),
+                  onTap: () => context.push(AppRoute.connectionManagement.path),
                 ),
                 const SettingsDivider(),
                 SettingsMenuRow(
@@ -98,7 +104,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 SettingsMenuRow(
                   title: '비밀번호 변경',
                   description: '이메일 인증 후 변경',
-                  onTap: () => _comingSoon('비밀번호 변경'),
+                  onTap: () {
+                    ref
+                        .read(passwordResetProvider.notifier)
+                        .startChange(summary?.email);
+                    context.push(AppRoute.resetPassword.path);
+                  },
                 ),
                 const SettingsDivider(),
                 SettingsMenuRow(

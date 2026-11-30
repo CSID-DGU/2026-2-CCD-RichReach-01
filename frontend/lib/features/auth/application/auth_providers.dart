@@ -42,10 +42,12 @@ final startRouteResolverProvider = Provider<StartRouteResolver>(
 
 /// 비밀번호 찾기 흐름(AUTH-03 → 03A → 03B)에서 화면 사이에 넘기는 값.
 /// [devCode]는 개발 서버가 돌려준 인증번호로, debug 빌드에서만 화면에 보여준다.
+/// [changing]이면 로그인한 채 설정에서 비밀번호를 바꾸는 중이다 (SETTINGS-05).
 typedef PasswordResetState = ({
   String? email,
   String? devCode,
   String? resetToken,
+  bool changing,
 });
 
 /// 비밀번호 찾기 진행 상태. 인증번호를 보낸 이메일과, 인증 후 받은 일회용 토큰.
@@ -54,15 +56,29 @@ final passwordResetProvider =
 
 class PasswordReset extends Notifier<PasswordResetState> {
   @override
-  PasswordResetState build() => (email: null, devCode: null, resetToken: null);
+  PasswordResetState build() =>
+      (email: null, devCode: null, resetToken: null, changing: false);
+
+  /// 설정에서 비밀번호 변경을 시작한다 (SETTINGS-05). [email]은 로그인한 이메일로 미리 채운다.
+  void startChange(String? email) =>
+      state = (email: email, devCode: null, resetToken: null, changing: true);
 
   /// 인증번호를 보냈다. 이전 토큰은 버린다.
-  void codeSent(String email, {String? devCode}) =>
-      state = (email: email, devCode: devCode, resetToken: null);
+  void codeSent(String email, {String? devCode}) => state = (
+    email: email,
+    devCode: devCode,
+    resetToken: null,
+    changing: state.changing,
+  );
 
-  void verified(String resetToken) =>
-      state = (email: state.email, devCode: null, resetToken: resetToken);
+  void verified(String resetToken) => state = (
+    email: state.email,
+    devCode: null,
+    resetToken: resetToken,
+    changing: state.changing,
+  );
 
   /// 비밀번호를 바꿨거나 흐름을 그만둠
-  void clear() => state = (email: null, devCode: null, resetToken: null);
+  void clear() =>
+      state = (email: null, devCode: null, resetToken: null, changing: false);
 }

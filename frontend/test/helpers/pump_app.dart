@@ -22,6 +22,7 @@ import 'package:frontend/features/onboarding/data/budget_repository.dart';
 import 'package:frontend/features/onboarding/data/month_draft_repository.dart';
 import 'package:frontend/features/settings/application/settings_providers.dart';
 import 'package:frontend/features/settings/data/account_repository.dart';
+import 'package:frontend/features/settings/data/connection_management_repository.dart';
 import 'package:frontend/features/onboarding/data/card_connection_repository.dart';
 import 'package:frontend/features/onboarding/data/connection_setup_repository.dart';
 import 'package:frontend/features/onboarding/data/plan_repository.dart';
@@ -77,6 +78,12 @@ Future<void> pumpAppAt(
         accountRepositoryProvider.overrideWithValue(
           account ??
               FakeAccountRepository(delay: Duration.zero, now: () => testNow),
+        ),
+        connectionManagementRepositoryProvider.overrideWithValue(
+          FakeConnectionManagementRepository(
+            delay: Duration.zero,
+            now: () => testNow,
+          ),
         ),
         cardSettingsRepositoryProvider.overrideWithValue(
           cardSettings ?? FakeCardSettingsRepository(delay: Duration.zero),
