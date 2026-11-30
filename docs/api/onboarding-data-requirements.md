@@ -355,6 +355,9 @@
 
 **요청** `PUT /api/cards/selection` (`{ "cardIds": [1, 2] }`) → 응답은 `GET /api/cards`와 같은 목록
 
+- 선택이 **실제로 바뀌었고 이번 달 플랜이 있으면** 서버가 남은 기간의 플랜을 알아서 다시 계산합니다. 응답은 계산을 기다리지 않고, 진행 중이면 `GET /api/plans`의 `recalculationJobId`가 채워집니다. 변경 기록의 `reasonCode`는 `CARD_SELECTION_CHANGED`입니다. 같은 선택을 다시 보내면 계산하지 않습니다.
+- 앱이 선택 뒤에 같은 예산을 `PUT /api/plans/budget`으로 다시 보내던 우회는 **없애도 됩니다.** 그대로 두어도, 선택 변경 재계산이 진행 중이면 같은 예산 요청은 그 작업의 `jobId`를 돌려받습니다.
+
 - 화면 표시: 카드 이미지, `신한 Deep Dream`, `신용 · 2471`, 분석 가능 여부
 - `analysisStatus`가 `UNAVAILABLE`인 카드(카드 상품과 매칭되지 않음)는 고를 수 없습니다.
 - `selected`는 선택되어 있고 분석할 수 있는 카드만 `true`입니다. **이후 거래·분석·플랜은 모두 이 분석 대상 카드 기준입니다.**
