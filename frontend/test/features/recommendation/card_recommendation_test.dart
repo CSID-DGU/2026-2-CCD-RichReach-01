@@ -378,7 +378,7 @@ void main() {
       expect(paid.amount, 100000);
       expect(paid.category, SpendingCategory.dining);
       expect(paid.approvedAt, testNow);
-      expect(findText('아웃백 100,000원을 거래내역에 추가했어요.'), findsOneWidget);
+      expect(findText('아웃백 100,000원 결제를 추가했어요.'), findsOneWidget);
 
       await tester.tap(findText('거래내역 보기'));
       await tester.pumpAndSettle();

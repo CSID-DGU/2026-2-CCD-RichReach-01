@@ -85,7 +85,7 @@ Future<void> _payForDemo(
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text('$merchantName ${formatWon(amount)}을 거래내역에 추가했어요.'),
+          content: Text('$merchantName ${formatWon(amount)} 결제를 추가했어요.'),
           action: SnackBarAction(
             label: '거래내역 보기',
             onPressed: () => router.go(AppRoute.transactionHistory.path),
