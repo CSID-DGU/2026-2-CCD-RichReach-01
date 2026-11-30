@@ -58,9 +58,22 @@
   ],
   "ranges": [],
   "followUp": null,
-  "calculationScope": "카드 혜택 규칙 중 업종과 월간 사용액으로 계산할 수 있는 비율 혜택만 비교했어요. 전월 실적은 수집한 거래로 계산한 추정값이에요."
+  "calculationScope": "카드 혜택 규칙 중 업종과 월간 사용액으로 계산할 수 있는 비율 혜택만 비교했어요. 전월 실적은 수집한 거래로 계산한 추정값이에요.",
+  "planRecommendation": {
+    "cardId": 5, "cardProductId": 500, "cardCompany": "SHINHAN", "cardName": "신한카드 Deep Dream", "imageUrl": null,
+    "expectedBenefit": 500, "benefitRatePercent": 5.0, "confirmedOnly": true,
+    "planImpact": { "category": "CAFE", "targetKrw": 100000, "remainingBeforeKrw": 80000,
+                    "remainingAfterKrw": 70000, "overTargetKrw": 0 },
+    "message": "현재 플랜을 기준으로는 '신한카드 Deep Dream' 카드를 추천해요. 이번 할인만 보면 'KB국민카드 노리 체크카드' 카드의 혜택이 더 커요.",
+    "reasons": [ "이번 달 플랜에서 이 업종 목표가 80,000원 남은 카드예요.", "이 카드로 결제해도 플랜 목표 안에서 쓸 수 있어요." ]
+  }
 }
 ```
+
+- `planRecommendation`: **이번 달 플랜을 따를 때 쓸 카드**입니다. 후보 카드 중 이 업종의 남은 목표(목표 - 이번 달 이미 쓴 금액)가 가장 큰 카드이고, 같으면 목표가 큰 카드, 그다음은 `cardId`가 작은 카드입니다.
+  - `type=CARD`에만 있습니다. 이번 달 플랜이 없거나, 남은 목표가 있는 후보가 없거나, 그 카드가 `card`와 같으면 `null`입니다. 이때 화면은 `card` 한 장만 보여 줍니다.
+  - 분석 대상에서 제외한 카드는 플랜에 배분이 남아 있어도 고르지 않습니다.
+  - 이번 결제의 혜택이 없는 카드도 고를 수 있고, 그때 `expectedBenefit`은 0입니다.
 
 - `card`: 가장 유리한 카드. `benefitRatePercent`는 이번 결제 금액 대비 예상 혜택의 비율(%)이라 한도 때문에 줄어든 만큼 반영됩니다. 화면은 **업종 이름과 합쳐 "카페 10% 혜택"처럼** 씁니다. (서버는 할인·적립·캐시백을 구분해 내려주지 않습니다)
 - `performance`: 이번 결제를 반영한 이번 달 사용 금액(`monthSpendKrw`)과 아직 채우지 못한 가장 낮은 실적 구간(`nextTierKrw`), 남은 금액(`remainingKrw`). 모두 채웠으면 두 값이 `null`이고, 카드의 실적 구간을 알 수 없으면 `performance` 자체가 `null`입니다. 화면의 "실적까지 40,000원 남음"은 `remainingKrw`로 만듭니다. 실적 제외 조건은 문장으로만 있어 금액에서 뺄 수 없어서 사용 금액 그대로입니다.
@@ -113,7 +126,7 @@
 - 업종을 읽음 → 브랜드마다 혜택이 다른 업종(편의점·카페)은 앱이 브랜드를 되묻고 → `/manual`에 `category`, 읽은 `amount`, 가맹점 이름 `merchantName`(서버는 아직 계산에 쓰지 않음)을 보냅니다. 금액을 못 읽으면 `amount` 없이 보내 구간별 추천을 받습니다. 구간별 추천 뒤 금액만 답하면(예: "2만 원") 앞 답변의 업종으로 다시 `/manual`을 부릅니다.
 - 업종을 못 읽음 → `/chat`에 질문과 지금 대화의 이전 말(최근 10개, 500자까지)을 `history`로 보냅니다. 추천이 오면 `reply`를 말풍선 문구로, `recommendation`을 카드 UI로 보여 주고, 되물으면 `reply`만 보여 줍니다.
 - 화면 문구: 혜택 "{업종} {benefitRatePercent}% 혜택"(정수면 "10%", 아니면 소수 둘째 자리까지), 실적 "실적까지 {remainingKrw} 남음"(모두 채웠으면 "실적 기준 달성", `performance`가 null이면 숨김), 플랜 변화 "{업종} 남은 목표 {remainingBeforeKrw} → {remainingAfterKrw}"(넘기면 "→ {overTargetKrw} 초과", 플랜에 배분이 없으면 "목표 없음 · {overTargetKrw} 초과", `planImpact`가 null이면 숨김), 구간 "{amount} 결제 시 약 {expectedBenefit} 혜택".
-- **플랜 중심 추천 (프론트 #363)**: 서버가 플랜 중심 추천(`planRecommendation`)을 주지 않아, 앱이 이번 달 월간 플랜의 업종 상세(PLAN-03)에서 그 업종 목표가 가장 많이 남은 카드를 "플랜 중심 추천"으로 고르고 서버의 1위 카드를 "즉시 할인 중심"으로 함께 보여 줍니다. 플랜 카드의 예상 혜택은 `alternatives`의 그 카드 값(없으면 0원), 혜택률은 혜택 ÷ 결제 금액, 사용 후 플랜·추천 이유는 플랜 목표로 만듭니다. 두 카드가 같거나 플랜·남은 목표가 없으면 한 장만 보여 줍니다. 서버 기능이 생기면 교체합니다.
+- **플랜 중심 추천 (프론트 #363)**: 지금 앱은 이번 달 월간 플랜의 업종 상세(PLAN-03)에서 플랜 중심 카드를 직접 고릅니다. 서버가 `planRecommendation`을 주므로 **앱은 이 값으로 교체해야 합니다.** `planRecommendation`을 "플랜 중심 추천", `card`를 "즉시 할인 중심"으로 보여 줍니다. 앱의 현재 방식과 달리 서버는 분석 대상에서 제외한 카드를 고르지 않습니다.
 - `TEXT`는 일반 답변으로, `RECOMMEND-001`은 서버 문구를 그대로 보여 줍니다. 대화 기록은 서버가 저장하지 않아 앱이 기기에 저장합니다 (최근 30개, 로그아웃·탈퇴 시 삭제).
 
 **프론트 연결 방법**: 빌드 설정 `USE_FAKE_API=false`로 실제 구현을 선택합니다. 입력 방식에 따라 두 API를 씁니다. `ruleEvidence`를 화면에 표시하려면 프론트 응답 모델과 렌더링 코드를 추가해야 합니다.
