@@ -111,12 +111,14 @@ final class ForecastCpSatPlanner {
                     List<LinearArgument> terms = new ArrayList<>();
                     long maximum = 0;
                     for (BenefitPurchase purchase : input.forecastPurchases()) {
-                        if (!purchase.merchantIdentified() || purchase.amount() == 0
+                        if (!purchase.merchantIdentified() || purchase.category() == SpendingCategory.ETC
+                            || purchase.amount() == 0
                             || (!rule.allMerchants() && !rule.categories().contains(purchase.category()))
                             || (rule.perTransactionMinKrw() != null
                                 && purchase.amount() < rule.perTransactionMinKrw())) continue;
-                        long value = BigDecimal.valueOf(purchase.amount()).multiply(rule.ratePercent())
-                            .divide(BigDecimal.valueOf(100), 0, RoundingMode.FLOOR).longValueExact();
+                        long value = rule.fixedAmount() != null ? rule.fixedAmount()
+                            : BigDecimal.valueOf(purchase.amount()).multiply(rule.ratePercent())
+                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.FLOOR).longValueExact();
                         if (rule.perTransactionMaxKrw() != null) {
                             value = Math.min(value, rule.perTransactionMaxKrw());
                         }
@@ -221,8 +223,12 @@ final class ForecastCpSatPlanner {
 
     private static boolean supported(CalculationRule rule, long previousMonthSpend) {
         String mode = rule.ruleMode();
-        return rule.id() != null && !rule.merchantSpecific() && rule.ratePercent() != null
-            && rule.ratePercent().signum() >= 0 && !"MILE".equals(rule.rewardUnit())
+        boolean percentage = rule.fixedAmount() == null && rule.ratePercent() != null
+            && rule.ratePercent().signum() >= 0;
+        boolean fixed = rule.ratePercent() == null && rule.fixedAmount() != null
+            && rule.fixedAmount() >= 0 && "PER_TRANSACTION".equals(rule.amountBasis());
+        return rule.id() != null && !rule.merchantSpecific() && (percentage || fixed)
+            && !"MILE".equals(rule.rewardUnit())
             && rule.dailyLimit() == null && rule.dailyCountLimit() == null
             && rule.monthlyCountLimit() == null && rule.annualCountLimit() == null
             && rule.eligibleSpendMonthlyLimit() == null

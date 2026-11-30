@@ -88,6 +88,44 @@ class ForecastCpSatPlannerTest {
         });
     }
 
+    @Test
+    void etcForecastMustNotConsumeAnImaginaryRewardInTheOptimizationModel() {
+        rules.first = List.of(new CalculationRule(1L, Set.of(), true, false,
+            BigDecimal.TEN, "KRW", 1_000L, null, null, null, null, null, null, null,
+            "BASE", null, null, true));
+        rules.second = List.of(rule(2, 5, null, null));
+        var etc = new BenefitPurchase(-2L, LocalDateTime.of(2026, 11, 1, 12, 0),
+            SpendingCategory.ETC, 10_000L, true, true);
+        var input = new PlanStrategyInput(1, MONTH,
+            Map.of(SpendingCategory.CAFE, 10_000L, SpendingCategory.ETC, 10_000L),
+            List.of(new CardInput(11, 101, 300_000), new CardInput(22, 202, 300_000)),
+            Duration.ofSeconds(5), List.of(etc, forecast(-1, 10_000, 2)), Map.of());
+
+        var result = runner.run(input);
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.violations(input)).isEmpty();
+        assertThat(result.expectedBenefit()).isEqualTo(1_000);
+        assertThat(result.allocations().stream()
+            .filter(a -> a.category() == SpendingCategory.ETC)
+            .mapToLong(PlanStrategyResult.Allocation::expectedBenefit).sum()).isZero();
+    }
+
+    @Test
+    void fixedAmountRuleIsIncludedInMonthlyOptimization() {
+        rules.first = List.of(new CalculationRule(1L, Set.of(SpendingCategory.CAFE), false, false,
+            null, "KRW", 3_000L, null, null, null, null, null, null, null,
+            "BASE", null, null, true, 5_000L, null, 2_000L, "PER_TRANSACTION"));
+        rules.second = List.of(rule(2, 5, null, null));
+
+        PlanStrategyResult result = runner.run(input(forecast(-1, 10_000, 1)));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(2_000L);
+        assertThat(result.allocations()).singleElement()
+            .satisfies(allocation -> assertThat(allocation.userCardId()).isEqualTo(11L));
+    }
+
     private static final class Rules extends BenefitRuleQueryService {
         private List<CalculationRule> first = List.of();
         private List<CalculationRule> second = List.of();

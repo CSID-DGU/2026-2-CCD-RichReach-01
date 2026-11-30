@@ -48,7 +48,23 @@ public record CalculationRule(
     Long previousMonthMaxExclusiveKrw,
     boolean ruleEngineReady,
     Long perTransactionMinKrw,
-    Long perTransactionMaxKrw) {
+    Long perTransactionMaxKrw,
+    Long fixedAmount,
+    String amountBasis) {
+
+    public CalculationRule(Long id, Set<SpendingCategory> categories, boolean allMerchants,
+                           boolean merchantSpecific, BigDecimal ratePercent, String rewardUnit,
+                           Long monthlyLimit, String capGroupId, Long sharedMonthlyLimit, Long dailyLimit,
+                           Integer dailyCountLimit, Integer monthlyCountLimit, Integer annualCountLimit,
+                           Long eligibleSpendMonthlyLimit, String ruleMode, Long previousMonthMinKrw,
+                           Long previousMonthMaxExclusiveKrw, boolean ruleEngineReady, Long perTransactionMinKrw,
+                           Long perTransactionMaxKrw) {
+        this(id, categories, allMerchants, merchantSpecific, ratePercent, rewardUnit, monthlyLimit,
+            capGroupId, sharedMonthlyLimit, dailyLimit, dailyCountLimit, monthlyCountLimit,
+            annualCountLimit, eligibleSpendMonthlyLimit, ruleMode, previousMonthMinKrw,
+            previousMonthMaxExclusiveKrw, ruleEngineReady, perTransactionMinKrw, perTransactionMaxKrw,
+            null, null);
+    }
 
     /** 기존 계산기 테스트와 미리보기 코드가 쓰는 생성자. */
     public CalculationRule(Long id, Set<SpendingCategory> categories, boolean allMerchants,
@@ -60,7 +76,7 @@ public record CalculationRule(
         this(id, categories, allMerchants, merchantSpecific, ratePercent, rewardUnit, monthlyLimit,
             capGroupId, sharedMonthlyLimit, dailyLimit, dailyCountLimit, monthlyCountLimit,
             annualCountLimit, eligibleSpendMonthlyLimit, ruleMode, previousMonthMinKrw,
-            previousMonthMaxExclusiveKrw, ruleEngineReady, null, null);
+            previousMonthMaxExclusiveKrw, ruleEngineReady, null, null, null, null);
     }
 
     public CalculationRule(Long id, Set<SpendingCategory> categories, boolean allMerchants,
@@ -72,7 +88,7 @@ public record CalculationRule(
         this(id, categories, allMerchants, merchantSpecific, ratePercent, rewardUnit, monthlyLimit,
             capGroupId, sharedMonthlyLimit, dailyLimit, dailyCountLimit, monthlyCountLimit,
             annualCountLimit, eligibleSpendMonthlyLimit, ruleMode, previousMonthMinKrw,
-            previousMonthMaxExclusiveKrw, ruleEngineReady, perTransactionMinKrw, null);
+            previousMonthMaxExclusiveKrw, ruleEngineReady, perTransactionMinKrw, null, null, null);
     }
 
 }

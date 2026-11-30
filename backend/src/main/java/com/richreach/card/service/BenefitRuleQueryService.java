@@ -53,7 +53,8 @@ public class BenefitRuleQueryService {
             rule.getMonthlyCountLimit(), rule.getAnnualCountLimit(), rule.getEligibleSpendMonthlyLimitKrw(),
             rule.getRuleMode(), tier == null ? null : tier.getPreviousMonthMinKrw(),
             tier == null ? null : tier.getPreviousMonthMaxExclusiveKrw(), rule.isRuleEngineReady(),
-            rule.getPerTransactionMinKrw(), rule.getPerTransactionMaxKrw());
+            rule.getPerTransactionMinKrw(), rule.getPerTransactionMaxKrw(), rule.getAmount(),
+            rule.getAmountBasis());
     }
 
     private static boolean notBlank(String value) {

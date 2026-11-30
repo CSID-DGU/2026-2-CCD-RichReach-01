@@ -13,6 +13,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Replays actual purchases against one card's rule and shared-cap wallets. No state is persisted. */
 final class PurchaseBenefitMath {
@@ -39,9 +41,18 @@ final class PurchaseBenefitMath {
 
     static Map<Long, BenefitResult> calculate(List<CalculationRule> source, List<BenefitPurchase> purchases,
                                                long previousMonthSpend, boolean confirmedOnly) {
-        List<CalculationRule> rules = source.stream().filter(PurchaseBenefitMath::supported)
+        Set<Long> seenRuleIds = new HashSet<>();
+        for (CalculationRule rule : source) {
+            if (rule.id() == null || !seenRuleIds.add(rule.id())) {
+                throw new IllegalArgumentException("혜택 규칙 ID가 없거나 중복되었습니다.");
+            }
+        }
+        List<CalculationRule> rules = source.stream()
+            .filter(rule -> !confirmedOnly || rule.ruleEngineReady())
+            .filter(PurchaseBenefitMath::supported)
             .filter(rule -> performanceMet(rule, previousMonthSpend))
-            .sorted(Comparator.comparing(CalculationRule::ratePercent).reversed()
+            .sorted(Comparator.comparing((CalculationRule rule) -> rule.ratePercent() == null
+                    ? BigDecimal.ZERO : rule.ratePercent()).reversed()
                 .thenComparing(CalculationRule::id)).toList();
         Map<String, Long> groupCaps = new HashMap<>();
         for (CalculationRule rule : rules) {
@@ -79,8 +90,9 @@ final class PurchaseBenefitMath {
                 long eligible = rule.eligibleSpendMonthlyLimit() == null ? purchase.amount()
                     : Math.min(purchase.amount(), Math.max(0, rule.eligibleSpendMonthlyLimit() - state.eligibleSpend));
                 if (eligible == 0) continue;
-                long raw = BigDecimal.valueOf(eligible).multiply(rule.ratePercent())
-                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.FLOOR).longValueExact();
+                long raw = rule.fixedAmount() != null ? rule.fixedAmount()
+                    : BigDecimal.valueOf(eligible).multiply(rule.ratePercent())
+                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.FLOOR).longValueExact();
                 if (rule.perTransactionMaxKrw() != null) {
                     raw = Math.min(raw, rule.perTransactionMaxKrw());
                 }
@@ -123,8 +135,13 @@ final class PurchaseBenefitMath {
 
     private static boolean supported(CalculationRule rule) {
         String mode = rule.ruleMode();
+        boolean percentage = rule.fixedAmount() == null && rule.ratePercent() != null
+            && rule.ratePercent().signum() >= 0;
+        boolean fixedPerTransaction = rule.ratePercent() == null && rule.fixedAmount() != null
+            && rule.fixedAmount() >= 0 && rule.eligibleSpendMonthlyLimit() == null
+            && "PER_TRANSACTION".equals(rule.amountBasis());
         return rule.id() != null && !rule.merchantSpecific()
-            && rule.ratePercent() != null && rule.ratePercent().signum() >= 0
+            && (percentage || fixedPerTransaction)
             && !"MILE".equals(rule.rewardUnit())
             && rule.annualCountLimit() == null
             && !("REPLACES_BASE".equals(mode) || "PREFER_HIGHER".equals(mode) || "ANNUAL_BONUS".equals(mode));

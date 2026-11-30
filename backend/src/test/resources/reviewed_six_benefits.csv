@@ -1,0 +1,53 @@
+"benefit_id","issuer_code","card_id","card_name","issuer","card_status","source_url","source_file","source_snapshot_date","benefit_type","category","category_name","merchants","target_raw","targets_normalized","payment_methods","rate_percent","rate_min_percent","rate_max_percent","amount","reward_unit","amount_basis","per_transaction_min_krw","previous_month_min_krw","previous_month_max_exclusive_krw","previous_month_requirement_status","annual_spend_min_krw","monthly_limit","monthly_limit_unit","monthly_limit_status","daily_limit","shared_monthly_limit","cap_group_id","eligible_spend_monthly_limit_krw","daily_count_limit","monthly_count_limit","annual_count_limit","rule_mode","conditions","review_notes","review_status","rule_engine_ready","source_scope_id","source_lines","source_quote","extraction_method"
+"hyundai_ZROSCE3_A002","hyundai","ZROSCE3","SC제일은행-현대카드 ZERO Edition3(할인형)","","","https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardwcd=ZROSCE3","","2026-10-06","DISCOUNT","ALL_MERCHANTS","기타","","실적·한도 제한 없이 국내외 가맹점 이용 금액의 0.8% 청구 할인","","","0.80","","","","KRW","","","0","","","","","","UNLIMITED","","","","","","","","BASE","실적·한도 제한 없이 국내외 가맹점 이용 금액의 0.8% 청구 할인","자동 추출: 적용 범위와 공통 조건 대조 필요 | 공식 가이드북 기본 0.8%·실적/한도 없음 확인; 식별된 일반 구매 예상액으로 계산","SOURCE_AND_MODEL_REVIEWED","true","hyundai_ZROSCE3_S00472","","","PARAGRAPH"
+"hyundai_ZROE3_base","hyundai","ZROE3","ZERO Edition3 (할인형)","현대카드","listed","https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardwcd=ZROE3","sources/hyundai_ZROE3.txt","2026-10-06","DISCOUNT","ALL_MERCHANTS","전 가맹점","","국내외 전 가맹점","","","0.80","","","","KRW","","","0","","NONE","","","","UNLIMITED","","","","","","","","BASE","현대카드 등록 가맹점. 해외는 국내외겸용만 가능. 유이자 할부는 첫 달에 전액 할인. 긴급할인 이용 중에는 할인액이 상환에 사용됨.","실적·한도 제한 없음은 동봉한 상품 JSON summary_benefit 및 본문 요약으로 확인. 기본 할인 제외 항목 적용. | 2026-11-27 공식 가이드북 0.8%·실적/한도 없음 확인; 앱에서는 식별된 일반 구매 예상액으로 계산","SOURCE_AND_MODEL_REVIEWED","true","REVIEWED_hyundai_ZROE3_base","348-370","이용 금액의 0.8% 청구 할인
+국내외 가맹점은 현대카드 가맹점 등록 기준
+해외 이용 금액 할인은 국내외겸용 카드에 한해 적용
+국제브랜드 수수료 및 해외서비스 수수료는 할인 제외
+유의사항
+할인 서비스는 청구 할인* 방식으로 적용
+*청구 할인이란 전체 금액 결제 후 할인 금액만큼 차감된 금액으로 청구되는 방식
+할부 이용 건의 할부 개월 수에 상관없이 1개월 차에 전액 할인 적용
+할인 제외 기준
+장기카드대출(카드론), 단기카드대출(현금서비스), 연회비, 제수수료, 이자
+국제브랜드 수수료 및 해외서비스 수수료
+공과금 납부액(국세, 관세, 지방세, 지방세외수입, 상하수도요금, 벌과금, 과태료, 인지세, 송달료, 민원 발급 수수료 등 국가 또는 공공단체가 부과하는 부담금)
+전기 요금, 도시가스 요금, 아파트 관리비, 자동납부서비스 이용 수수료
+초·중·고교 학교 납입금, 사립유치원 교육비, 대학·대학원 등록금 납부 결제건
+상품권 등 현금성 유가증권 구매 및 선불 카드 구매·충전 금액
+건강보험, 국민연금, 고용보험, 산재보험 및 장애인 고용 부담금
+고속도로 통행 요금, 후불 하이패스 카드 이용 금액, 고속버스(차내 단말기 및 고속버스 앱 결제 포함)
+현대카드의 모든 할인 서비스 및 무이자 할부 이용 금액
+기타 기준
+정상 금액 결제 후 할인 적용된 금액으로 회원별 카드 이용 대금 결제일에 청구
+모든 가맹점은 현대카드 가맹점 등록 기준
+자세한 내용은 현대카드 홈페이지 참고
+긴급할인(선지급 포인트 서비스)을 이용하는 경우, 기본 혜택으로 받는 할인 금액은 긴급할인 상환으로 적용(본인 및 가족 카드 통합 기준)","PRIOR_REVIEWED_5_CARDS"
+"hyundai_ZRUP_A003","hyundai","ZRUP","ZERO Up (할인형)","","","https://www.hyundaicard.com/cpc/cr/CPCCR0201_01.hc?cardwcd=ZRUP","","2026-10-06","DISCOUNT","ALL_MERCHANTS","기타","","실적·한도 제한 없이 국내외 가맹점 0.8% 청구 할인","","","0.80","","","","KRW","","","0","","","","","","UNLIMITED","","","","","","","","BASE","실적·한도 제한 없이 국내외 가맹점 0.8% 청구 할인","자동 추출: 적용 범위와 공통 조건 대조 필요 | 공식 가이드북 기본 0.8%·실적/한도 없음 확인; 식별된 일반 구매 예상액으로 계산","SOURCE_AND_MODEL_REVIEWED","true","hyundai_ZRUP_S00127","","","PARAGRAPH"
+"nh_90000232_A001","nh","90000232","Free&[프리앤]카드","","","https://card.nonghyup.com/servlet/IpCc2021R.act?CD_WRS_SQNO=90000232","","2026-10-06","DISCOUNT","ALL_MERCHANTS","전 가맹점","","국내외 모든 가맹점 이용금액 청구할인 (0.3%)","","","0.30","","","","KRW","","","0","","","","","","UNLIMITED","","","","","","","","BASE","국내외 모든 가맹점 이용금액 청구할인 (0.3%)","자동 추출: 적용 범위와 공통 조건 대조 필요 | 2026-11-27 공식 상품 페이지·N10173 안내장 확인; 식별된 일반 구매의 예상 혜택","SOURCE_AND_MODEL_REVIEWED","true","nh_90000232_S01131","","국내외 모든 가맹점 이용금액 0.3% 청구할인
+전월실적, 이용횟수, 이용한도 제한없음","PARAGRAPH"
+"nh_90010178_A001","nh","90010178","zgm.the pay카드","","","https://card.nonghyup.com/servlet/IpCc2021R.act?CD_WRS_SQNO=90010178&WRS_TUP_C=F10085","","2026-10-06","DISCOUNT","ALL_MERCHANTS","전 가맹점","","전 가맹점 / 국내/해외 온·오프라인 결제","","","1.00","","","","KRW","","","0","","","","","","UNLIMITED","","","","","","","","BASE","구분: 전 가맹점; 대상: 국내/해외 온·오프라인 결제; 할인율: 1.0%; 전월실적: 제한없음; 월 할인한도: 제한없음","자동 추출: 적용 범위와 공통 조건 대조 필요 | 2026-11-27 공식 상품 페이지 확인; 간편결제 전용 추가할인은 계산 제외","SOURCE_AND_MODEL_REVIEWED","true","nh_90010178_S00714","","국내/해외 전 가맹점 1.0% 청구 할인
+전 가맹점 | 국내/해외 온·오프라인 결제 | 1.0% | 제한없음 | 제한없음","TABLE_ROW"
+"woori_cardDetail_standard2Super_base","woori","cardDetail_standard2Super","카드의 정석2 SUPER","우리카드","listed","https://m.wooricard.com/ai-data/cardDetail_standard2Super.html","sources/woori_cardDetail_standard2Super.txt","2026-10-06","DISCOUNT","ALL_MERCHANTS","전 가맹점","","국내외 전 가맹점","","","2.00","","","","KRW","","","0","","NONE","","100000","KRW","LIMITED","","","woori_standard2Super_base","","","","","BASE","국내외 합산 월10만원. 우리카드 등록 업종 기준. 무이자/부분무이자 등 제외항목 적용. 다른 프로모션 중복 불가. 해외 현지 매출일자 기준, 취소 접수 후 약2~3일 한도 복원.","2026-11-27 공식 상품 페이지 2%·월 10만원·전월실적 없음 확인; 일반 구매 예상액","SOURCE_AND_MODEL_REVIEWED","true","REVIEWED_woori_cardDetail_standard2Super_base","32-54","구분, 할인율, 월 할인한도 등으로 구성되어 있습니다.
+구분
+할인율
+월 할인한도
+국내/해외 가맹점
+2.0%
+10만원
+전월 실적 조건 없음
+할인 제공 시 유의사항
+할인 제외 : 무이자할부금액(부분무이자할부금액 포함), 정부지원금(보육료, 유치원보조비, 바우처 이용금액 등), 아파트 관리비,
+LH/SH/전북개발공사 등 공공임대료, 부동산임대료, 초·중·고 학교 납부금, 대학(대학원)등록금, 국세, 지방세, 관세, 공공요금(공과금)*,
+상품권(카카오톡 선물하기 등 모바일 상품권 포함)/선불카드(포인트, 사이버머니, 게임머니 등 전자지급수단 포함)/기프트카드 구매 및
+충전금액, 환금성 업종 이용금액, 교통카드(모바일 포함) 구매 및 충전금액, 시외버스/고속버스 요금(차내 단말기 및 APP 결제 포함),
+신차구매금액, 의약품 전용몰/제약회사 업종 이용금액, 각종 수수료 및 이자, 연회비, 단기카드대출(현금서비스), 장기카드대출(카드론),
+매출취소금액
+공공요금(공과금)내역
+4대보험(건강보험/국민연금/고용보험/산재보험), 전기요금, 우편요금, 도시가스요금, 상하수도요금, 과태료·범칙금·벌금,
+여권발급비용, 국가·공공·기관·공공단체(지방자치단체 등)로 개설된 가맹점 이용 금액
+할인 및 제외 업종/가맹점은 우리카드 전산상 등록 기준입니다.
+유이자 할부 결제 건은 이용일 기준으로 전체 이용금액에 대하여 할인 혜택이 제공됩니다.
+해외 가맹점 결제 건은 우리카드에 접수되는 현지 매출일자를 기준으로 혜택이 제공되며, 우리카드에 접수된 후 확인 가능합니다.
+할인 혜택이 제공된 결제 건을 취소하는 경우, 취소금액이 우리카드에 접수된 후(약 2~3일 소요) 할인 한도가 복원됩니다.
+우리카드에서 제공하는 다른 프로모션과 중복 적용 불가합니다. 자세한 사항은 우리카드 고객센터(1588-9955)로 문의하시기 바랍니다.","PRIOR_REVIEWED_5_CARDS"
