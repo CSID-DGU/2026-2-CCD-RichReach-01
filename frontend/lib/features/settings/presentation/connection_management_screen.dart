@@ -59,7 +59,11 @@ class _ConnectionManagementScreenState
   Future<void> _disconnect(ConnectedCompany connection) async {
     final name = connection.company.name;
     if (_disconnecting != null ||
-        !await confirmCardDisconnect(context, name) ||
+        !await confirmCardDisconnect(
+          context,
+          name,
+          cardNames: [for (final card in connection.cards) card.name],
+        ) ||
         !mounted) {
       return;
     }
