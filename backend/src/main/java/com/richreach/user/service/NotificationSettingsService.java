@@ -27,10 +27,11 @@ public class NotificationSettingsService {
             .orElse(NotificationSettingsResponse.ALL_ON);
     }
 
+    /** 삭제된 계정의 토큰이면 {@link UserLockService}의 규칙대로 {@code AUTH-005}(401)다. */
     @Transactional
     public NotificationSettingsResponse save(long userId, NotificationSettingsRequest request) {
-        requireUser(userId);
-        // 처음 저장하는 요청이 동시에 와도 한 행만 만들도록 사용자 행을 잠근다.
+        // 처음 저장하는 요청이 동시에 와도 한 행만 만들도록 사용자 행을 잠근다. 이 트랜잭션의 첫 조회여야 한다. 앞에 일반 조회가
+        // 있으면 그때의 스냅샷(REPEATABLE READ)이 남아, 기다리는 동안 먼저 저장된 행을 보지 못하고 중복 키로 실패한다.
         userLock.lock(userId);
         NotificationSettings found = settings.findById(userId).orElseGet(() -> new NotificationSettings(userId));
         found.change(request.planChange(), request.benefitAchieved(), request.limitNearing(), request.syncFailed());

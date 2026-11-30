@@ -51,7 +51,7 @@
         "responses": {
           "200": { "description": "OK. 저장한 설정" },
           "400": { "description": "COMMON-400: 항목이 빠짐" },
-          "401": { "description": "AUTH-001" }
+          "401": { "description": "AUTH-001(로그인 없음), AUTH-005(삭제된 계정의 토큰)" }
         }
       }
     },
