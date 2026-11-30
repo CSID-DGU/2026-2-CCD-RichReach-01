@@ -101,17 +101,20 @@ void main() {
     final settings = _RecordingSettings();
     await _openSettings(tester, settings: settings);
 
-    await tester.scrollUntilVisible(findText('카드 연결 해제'), 200);
-    await tester.tap(findText('카드 연결 해제'));
+    await tester.scrollUntilVisible(findText('카드사 연결 해제'), 200);
+    await tester.tap(findText('카드사 연결 해제'));
     await tester.pumpAndSettle();
     expect(findText('신한카드 연결을 해제할까요?'), findsOneWidget);
+    // 같은 카드사에서 불러온 카드가 모두 지워진다는 것과, 한 장만 빼는 방법을 알려준다.
+    expect(findText('지워지는 카드 1장: 신한 Deep Dream'), findsOneWidget);
+    expect(find.textContaining('"플랜 분석에 포함"을 꺼 주세요'), findsOneWidget);
 
     // 취소하면 해제하지 않는다.
     await tester.tap(findText('취소'));
     await tester.pumpAndSettle();
     expect(settings.disconnected, isEmpty);
 
-    await tester.tap(findText('카드 연결 해제'));
+    await tester.tap(findText('카드사 연결 해제'));
     await tester.pumpAndSettle();
     await tester.tap(findText('해제'));
     await tester.pumpAndSettle();
@@ -128,8 +131,8 @@ void main() {
       settings: _RecordingSettings(failDisconnect: true),
     );
 
-    await tester.scrollUntilVisible(findText('카드 연결 해제'), 200);
-    await tester.tap(findText('카드 연결 해제'));
+    await tester.scrollUntilVisible(findText('카드사 연결 해제'), 200);
+    await tester.tap(findText('카드사 연결 해제'));
     await tester.pumpAndSettle();
     await tester.tap(findText('해제'));
     await tester.pumpAndSettle();

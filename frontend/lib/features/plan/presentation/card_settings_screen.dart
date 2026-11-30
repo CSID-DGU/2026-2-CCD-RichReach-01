@@ -27,7 +27,8 @@ import 'plan_detail_widgets.dart';
 ///   결제일은 서버가 아직 주지 않아 "-"이다. 불러오지 못해도 화면은 보여주고 값만 "-"로 둔다.
 /// - 자동 동기화 토글: `PUT /api/connections/{connectionId}/auto-sync`
 /// - 플랜 분석에 포함: `PUT /api/cards/selection`으로 분석 대상 카드를 바꾼다.
-/// - 카드 연결 해제: 확인창 뒤 `DELETE /api/connections/{connectionId}`. 그 카드사의 카드·거래가 지워지고
+/// - 카드사 연결 해제: 확인창 뒤 `DELETE /api/connections/{connectionId}`. 연결은 카드사 계정 단위라 이 카드뿐 아니라
+///   같은 카드사에서 불러온 카드가 모두 지워진다(확인창에 목록). 카드 한 장만 빼려면 "플랜 분석에 포함"을 끈다. 그 카드사의 카드·거래가 지워지고
 ///   서버가 이번 달 플랜을 다시 계산한다. 해제 뒤에는 시작 화면 규칙(Q8)으로 이동한다.
 class CardSettingsScreen extends ConsumerWidget {
   const CardSettingsScreen({super.key, required this.cardId});
@@ -127,7 +128,24 @@ class _CardSettingsContentState extends ConsumerState<_CardSettingsContent> {
     final connectionId = _settings?.connectionId;
     if (connectionId == null) return;
     final card = widget.detail.card;
-    final confirmed = await confirmCardDisconnect(context, card.company.name);
+    // 연결은 카드사 계정 단위라 같은 카드사에서 불러온 카드가 모두 지워진다. 함께 지워질 카드를 보여준다.
+    var sameCompany = [card.name];
+    try {
+      final cards = await ref.read(ownedCardsProvider.future);
+      sameCompany = [
+        for (final c in cards)
+          if (c.company == card.company) c.name,
+      ];
+    } catch (_) {
+      // 목록을 불러오지 못하면 이 카드 이름만 보여준다.
+    }
+    if (!mounted) return;
+    final confirmed = await confirmCardDisconnect(
+      context,
+      card.company.name,
+      cardNames: sameCompany,
+      selectionHint: true,
+    );
     if (!confirmed || !mounted) return;
 
     setState(() => _disconnecting = true);
@@ -270,7 +288,7 @@ class _CardSettingsContentState extends ConsumerState<_CardSettingsContent> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 7),
           child: AppButton(
-            label: '카드 연결 해제',
+            label: '카드사 연결 해제',
             loading: _disconnecting,
             onPressed: settings?.connectionId == null || _disconnecting
                 ? null
@@ -373,8 +391,16 @@ class _ToggleRow extends StatelessWidget {
   }
 }
 
-/// 카드 연결 해제 확인창. "해제"를 누르면 true.
-Future<bool> confirmCardDisconnect(BuildContext context, String company) async {
+/// 카드사 연결 해제 확인창. "해제"를 누르면 true.
+///
+/// 연결은 카드사 계정 단위라 그 계정에서 불러온 카드([cardNames])가 모두 지워진다.
+/// [selectionHint]면 카드 한 장만 빼려면 "플랜 분석에 포함"을 끄라고 안내한다 (카드 정보 화면).
+Future<bool> confirmCardDisconnect(
+  BuildContext context,
+  String company, {
+  List<String> cardNames = const [],
+  bool selectionHint = false,
+}) async {
   final buttonText = AppTextStyles.label.copyWith(
     fontSize: 15,
     fontWeight: FontWeight.w600,
@@ -409,6 +435,27 @@ Future<bool> confirmCardDisconnect(BuildContext context, String company) async {
                 color: AppColors.textSecondary,
               ),
             ),
+            if (cardNames.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                '지워지는 카드 ${cardNames.length}장: ${cardNames.join(', ')}',
+                style: AppTextStyles.body.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+            if (selectionHint) ...[
+              const SizedBox(height: 8),
+              Text(
+                '카드 한 장만 빼려면 해제하지 말고 "플랜 분석에 포함"을 꺼 주세요.',
+                style: AppTextStyles.caption.copyWith(
+                  fontSize: 12,
+                  height: 1.45,
+                  color: AppColors.primary,
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Row(
               children: [
