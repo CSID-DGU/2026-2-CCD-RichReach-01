@@ -3,8 +3,11 @@ package com.richreach.card.service;
 import com.richreach.card.dto.OwnedCardResponse;
 import com.richreach.card.entity.OwnedCard;
 import com.richreach.card.repository.OwnedCardRepository;
+import com.richreach.global.event.CardSelectionChangedEvent;
 import com.richreach.global.exception.BusinessException;
 import com.richreach.global.exception.ErrorCode;
+import java.time.Clock;
+import java.time.YearMonth;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +15,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +37,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class OwnedCardSelectionService {
 
     private final OwnedCardRepository ownedCards;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     /** @return 선택을 바꾼 뒤의 보유카드 목록 */
     @Transactional
@@ -48,7 +54,12 @@ public class OwnedCardSelectionService {
             throw new BusinessException(ErrorCode.CARD_NOT_ANALYZABLE);
         }
 
+        boolean changed = cards.stream().anyMatch(card -> card.isSelected() != requested.contains(card.getId()));
         cards.forEach(card -> card.changeSelection(requested.contains(card.getId())));
+        if (changed) {
+            // 커밋된 뒤 이번 달 플랜을 다시 계산한다. 같은 선택을 다시 보내면 알리지 않는다.
+            events.publishEvent(new CardSelectionChangedEvent(userId, YearMonth.now(clock)));
+        }
         // 잠금으로 읽은 카드는 카드 상품을 가져오지 않았으므로, 응답은 카드 상품까지 한 번에 읽어서 만든다.
         // 같은 트랜잭션이라 방금 바꾼 선택이 그대로 반영된다.
         return ownedCards.findActiveByUserId(userId).stream().map(OwnedCardResponse::from).toList();
