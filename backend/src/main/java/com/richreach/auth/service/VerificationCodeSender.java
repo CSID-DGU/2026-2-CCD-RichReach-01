@@ -1,8 +1,8 @@
 package com.richreach.auth.service;
 
 /**
- * 인증번호를 사용자에게 보낸다. 지금은 실제 이메일/SMS 발송이 없어서
- * {@link LoggingVerificationCodeSender}만 있고, 실제 발송을 붙일 때 이 인터페이스의 구현을 바꾼다.
+ * 인증번호를 사용자에게 보낸다. 메일 설정이 있으면 {@link SmtpVerificationCodeSender}, 없으면
+ * {@link LoggingVerificationCodeSender}를 쓴다.
  */
 public interface VerificationCodeSender {
 
