@@ -59,6 +59,9 @@ services:
       BENEFIT_RULE_SELECTION: ${BENEFIT_RULE_SELECTION:-READY_ONLY}
       # 시연용 결제 API. 시연할 때만 .env에서 true로 바꾼다.
       DEMO_PAYMENT_ENABLED: ${DEMO_PAYMENT_ENABLED:-false}
+      # 인증번호 메일. 비워 두면 메일을 보내지 않는다.
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     healthcheck:

@@ -30,8 +30,14 @@ app:
     login-lock:
       max-failures: 5
       lock-duration: 10m
+    # 인증번호 메일. 계정과 앱 비밀번호가 모두 있으면 이메일로 보내고, 없으면 보내지 않는다.
+    mail:
+      host: ${MAIL_HOST:smtp.gmail.com}
+      port: ${MAIL_PORT:587}
+      username: ${MAIL_USERNAME:}
+      password: ${MAIL_PASSWORD:}
     # 비밀번호 재설정 인증번호. expose-code가 true면 인증번호를 응답에도 담는다.
-    # 실제 이메일/SMS 발송이 없는 개발 단계에서만 켜야 해서 기본값은 false이고,
+    # 누구나 남의 비밀번호를 바꿀 수 있게 되므로 기본값은 false이고,
     # 로컬 개발(local 프로파일, application-local.yml)에서만 true로 켠다.
     password-reset:
       code-ttl: 3m
