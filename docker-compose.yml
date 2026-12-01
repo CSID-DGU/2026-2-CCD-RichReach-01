@@ -62,6 +62,8 @@ services:
       # 인증번호 메일. 비워 두면 메일을 보내지 않는다.
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     healthcheck:

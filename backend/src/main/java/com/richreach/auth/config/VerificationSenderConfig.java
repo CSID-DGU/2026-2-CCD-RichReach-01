@@ -26,6 +26,7 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 public class VerificationSenderConfig {
 
     private static final String TIMEOUT_MILLIS = "5000";
+    private static final int MAIL_QUEUE_CAPACITY = 20;
 
     @Bean
     public VerificationCodeSender verificationCodeSender(VerificationMailProperties mail,
@@ -57,8 +58,9 @@ public class VerificationSenderConfig {
     }
 
     private static ExecutorService mailExecutor() {
-        ThreadPoolExecutor executor = new ThreadPoolExecutor(2, 2, 60, TimeUnit.SECONDS, new ArrayBlockingQueue<>(100),
-            runnable -> new Thread(runnable, "verification-mail"));
+        // 대기열이 길면 인증번호(유효 3분)가 만료된 뒤에 도착할 수 있어 짧게 둔다. 넘치면 보내지 않고 경고를 남긴다.
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(2, 2, 60, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(MAIL_QUEUE_CAPACITY), runnable -> new Thread(runnable, "verification-mail"));
         executor.allowCoreThreadTimeOut(true);
         return executor;
     }

@@ -44,7 +44,7 @@ class VerificationSenderConfigTest {
     @DisplayName("암호화(STARTTLS)를 강제하고 시간 제한을 두며, 설정 문자열에 비밀번호를 남기지 않는다")
     void secureMailSettings() {
         VerificationMailProperties properties =
-            new VerificationMailProperties("smtp.example.com", 587, " team@example.com ", "abcd efgh ijkl mnop");
+            new VerificationMailProperties("smtp.gmail.com", 587, " team@example.com ", "abcd efgh ijkl mnop");
 
         var mail = VerificationSenderConfig.mailSender(properties);
 
@@ -55,6 +55,14 @@ class VerificationSenderConfigTest {
             .containsEntry("mail.smtp.connectiontimeout", "5000")
             .containsEntry("mail.smtp.timeout", "5000");
         assertThat(properties.toString()).doesNotContain("abcd").doesNotContain("team@");
+    }
+
+    @Test
+    @DisplayName("Gmail이 아닌 서버의 비밀번호는 공백까지 그대로 쓴다")
+    void keepsSpacesForOtherServers() {
+        var properties = new VerificationMailProperties("smtp.example.com", 587, "team@example.com", "ab cd");
+
+        assertThat(VerificationSenderConfig.mailSender(properties).getPassword()).isEqualTo("ab cd");
     }
 
 }

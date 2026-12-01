@@ -18,14 +18,18 @@ public record VerificationMailProperties(
     @DefaultValue("") String username,
     @DefaultValue("") String password) {
 
+    private static final String GMAIL_HOST = "smtp.gmail.com";
+
     public VerificationMailProperties {
         username = username.strip();
-        // Gmail은 앱 비밀번호를 네 글자씩 띄어서 보여주므로 공백을 지운다.
-        password = password.replaceAll("\\s", "");
+        // Gmail은 앱 비밀번호를 네 글자씩 띄어서 보여주므로 공백을 지운다. 다른 서버의 비밀번호는 공백도 값이라 그대로 둔다.
+        if (GMAIL_HOST.equalsIgnoreCase(host.strip())) {
+            password = password.replaceAll("\\s", "");
+        }
     }
 
     public boolean enabled() {
-        return !username.isEmpty() && !password.isEmpty();
+        return !username.isEmpty() && !password.isBlank();
     }
 
     /** 레코드 기본 문자열은 비밀번호까지 담으므로 가린다. */
