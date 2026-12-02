@@ -10,6 +10,9 @@ import 'package:frontend/core/network/api_config.dart';
 import 'package:frontend/core/network/api_exception.dart';
 import 'package:frontend/core/network/token_storage.dart';
 import 'package:frontend/features/auth/presentation/login_screen.dart';
+import 'package:frontend/features/onboarding/data/card_connection_repository.dart';
+import 'package:frontend/features/onboarding/domain/card_company.dart';
+import 'package:frontend/features/onboarding/domain/card_connection.dart';
 import 'package:frontend/features/settings/data/account_repository.dart';
 import 'package:frontend/features/settings/presentation/settings_screen.dart';
 import 'package:frontend/features/settings/presentation/withdraw_screen.dart';
@@ -125,6 +128,50 @@ void main() {
         '11월 28일 14:30 업데이트',
       );
       expect(SettingsScreen.syncDescription(at(null), now), '아직 동기화하지 않았어요');
+    });
+  });
+
+  group('거래내역 지금 동기화', () {
+    testWidgets('누르면 연결한 카드사의 거래를 불러오고 결과를 안내한다', (tester) async {
+      final connection = _RecordingConnection();
+      await pumpAppAt(tester, AppRoute.settings, connection: connection);
+
+      await tester.tap(findText('지금 동기화'));
+      await tester.pumpAndSettle();
+
+      expect(connection.synced, [
+        [CardCompany.kb, CardCompany.woori, CardCompany.shinhan],
+      ]);
+      expect(findText('거래내역을 새로 불러왔어요.'), findsOneWidget);
+    });
+
+    testWidgets('일부 카드사가 실패하면 그 카드사를 알려준다', (tester) async {
+      await pumpAppAt(
+        tester,
+        AppRoute.settings,
+        connection: const FakeCardConnectionRepository(
+          stepDelay: Duration.zero,
+          failingCompanies: {CardCompany.woori},
+        ),
+      );
+
+      await tester.tap(findText('지금 동기화'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('우리카드 거래를 불러오지 못했어요.'), findsOneWidget);
+    });
+
+    testWidgets('서버가 이미 동기화 중이면 잠시 뒤 확인하라고 안내한다', (tester) async {
+      await pumpAppAt(
+        tester,
+        AppRoute.settings,
+        connection: const _BusyConnection(),
+      );
+
+      await tester.tap(findText('지금 동기화'));
+      await tester.pumpAndSettle();
+
+      expect(findText('이미 거래내역을 불러오고 있어요. 잠시 후 다시 확인해 주세요.'), findsOneWidget);
     });
   });
 
@@ -255,4 +302,33 @@ void main() {
       expect(await tokens.read(), isNull);
     });
   });
+}
+
+/// 동기화한 카드사를 기록하는 카드 연결 저장소.
+class _RecordingConnection extends FakeCardConnectionRepository {
+  _RecordingConnection() : super(stepDelay: Duration.zero);
+
+  final synced = <List<CardCompany>>[];
+
+  @override
+  Stream<ConnectionProgress> connect(
+    List<CardCompany> companies, {
+    Map<CardCompany, int> connectionIds = const {},
+  }) {
+    synced.add(companies);
+    return super.connect(companies, connectionIds: connectionIds);
+  }
+}
+
+/// 서버가 이미 동기화 중(409 CONN-007)이라고 답하는 카드 연결 저장소.
+class _BusyConnection extends FakeCardConnectionRepository {
+  const _BusyConnection() : super(stepDelay: Duration.zero);
+
+  @override
+  Stream<ConnectionProgress> connect(
+    List<CardCompany> companies, {
+    Map<CardCompany, int> connectionIds = const {},
+  }) => Stream.error(
+    const ApiException(ApiErrorKind.server, code: 'CONN-007', statusCode: 409),
+  );
 }

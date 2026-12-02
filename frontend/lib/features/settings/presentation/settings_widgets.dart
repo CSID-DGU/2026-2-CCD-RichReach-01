@@ -97,11 +97,15 @@ class SettingsMenuRow extends StatelessWidget {
     required this.description,
     this.onTap,
     this.showChevron = true,
+    this.trailing,
   });
 
   final String title;
   final String description;
   final VoidCallback? onTap;
+
+  /// 화살표 대신 오른쪽에 둘 위젯 (예: "지금 동기화")
+  final Widget? trailing;
 
   /// 화살표. 로그아웃·회원 탈퇴처럼 화면 이동이 아닌 메뉴는 숨긴다 (Figma).
   final bool showChevron;
@@ -140,7 +144,9 @@ class SettingsMenuRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (onTap != null && showChevron)
+            if (trailing case final trailing?)
+              trailing
+            else if (onTap != null && showChevron)
               const Icon(
                 Icons.chevron_right,
                 size: 20,
