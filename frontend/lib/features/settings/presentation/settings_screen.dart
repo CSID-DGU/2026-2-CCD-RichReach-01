@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/app_restart.dart';
 import '../../../app/app_route.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_text_styles.dart';
 import '../application/settings_providers.dart';
+import '../application/transaction_sync.dart';
 import '../data/account_repository.dart';
 import '../../plan/application/benefit_meta_providers.dart';
 import 'profile_screen.dart';
@@ -37,6 +40,21 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _loggingOut = false;
+  bool _syncing = false;
+
+  /// 연결한 카드사의 거래내역을 지금 불러온다. 끝나면 결과를 안내한다.
+  Future<void> _syncNow() async {
+    if (_syncing) return;
+    setState(() => _syncing = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final outcome = await syncTransactionsNow(
+      ProviderScope.containerOf(context, listen: false),
+    );
+    if (mounted) setState(() => _syncing = false);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(outcome.message)));
+  }
 
   Future<void> _logout() async {
     if (_loggingOut || await showLogoutDialog(context) != true) return;
@@ -75,7 +93,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SettingsDivider(),
                 SettingsMenuRow(
                   title: '거래내역 동기화',
-                  description: SettingsScreen.syncDescription(summary, now),
+                  description: _syncing
+                      ? '카드사에서 거래를 불러오고 있어요'
+                      : SettingsScreen.syncDescription(summary, now),
+                  onTap: _syncing ? null : _syncNow,
+                  trailing: _syncing
+                      ? const SizedBox.square(
+                          dimension: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(
+                          '지금 동기화',
+                          style: AppTextStyles.caption.copyWith(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primary,
+                          ),
+                        ),
                 ),
                 const SettingsDivider(),
                 SettingsMenuRow(
