@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:frontend/app/app_route.dart';
+import 'package:frontend/features/onboarding/domain/card_company.dart';
+import 'package:frontend/features/onboarding/domain/owned_card.dart';
+import 'package:frontend/features/onboarding/domain/transaction.dart';
+import 'package:frontend/features/onboarding/presentation/budget_screen.dart';
+import 'package:frontend/features/report/data/report_repository.dart';
+import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
+import 'package:frontend/features/plan/domain/monthly_plan.dart';
+import 'package:frontend/features/report/domain/monthly_report.dart';
+import 'package:frontend/features/report/presentation/report_screen.dart';
+
+import '../../helpers/finders.dart';
+import '../../helpers/pump_app.dart';
+
+/// 이번 달 플랜이 없는 저장소.
+class _NoPlan extends FakeMonthlyPlanRepository {
+  _NoPlan()
+    : super(
+        currentMonth: testCurrentMonth,
+        delay: Duration.zero,
+        recalculateDelay: Duration.zero,
+      );
+
+  @override
+  Future<MonthlyPlan?> fetchPlan(DateTime month) async => null;
+}
+
+/// 카드 이름이 아주 긴 놓친 거래를 돌려주는 저장소.
+class _LongCardNames extends FakeReportRepository {
+  _LongCardNames()
+    : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  static const _long = OwnedCard(
+    id: 'LONG-1',
+    name: '전남청년 문화복지카드(체크) 아주 아주 긴 카드 이름',
+    company: CardCompany.nh,
+    maskedNumber: '0001',
+    type: CardType.check,
+    analysisStatus: AnalysisStatus.available,
+  );
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final report = (await super.fetchReport(month))!;
+    final m = report.missed;
+    return MonthlyReport(
+      month: report.month,
+      summary: report.summary,
+      gap: report.gap,
+      missed: MissedBenefits(
+        total: m.total,
+        eligibleCount: m.eligibleCount,
+        missedCount: m.missedCount,
+        reasons: m.reasons,
+        transactions: [
+          MissedTransaction(
+            merchantName: '아웃백',
+            category: SpendingCategory.dining,
+            approvedAt: DateTime(2026, 9, 17, 19, 30),
+            usedCard: _long,
+            betterCard: _long,
+            missedBenefit: 700,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void main() {
+  testWidgets('REPORT-01 월간 요약: 지난달 받은 혜택·달성률·카드별 혜택', (tester) async {
+    await pumpAppAt(tester, AppRoute.report);
+
+    expect(find.byType(ReportScreen), findsOneWidget);
+    // 테스트의 이번 달은 10월이라 가장 최근 리포트는 9월이다.
+    expect(findText('9월 리포트'), findsOneWidget);
+    expect(findText('9월 달 받은 혜택'), findsOneWidget);
+    expect(findText('29,800원'), findsOneWidget);
+    expect(find.bySemanticsLabel('예상 혜택 달성률 92%'), findsOneWidget);
+    expect(findText('카드별 혜택'), findsOneWidget);
+    expect(findText('쇼핑 예산 -20,000원 · 교통 예산 +15,000원'), findsOneWidget);
+    // 다음 달(이번 달) 플랜이 이미 있으면 버튼을 숨긴다.
+    expect(find.textContaining('플랜 만들기'), findsNothing);
+    expect(find.textContaining('플랜 보기'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('이번 달 플랜이 없으면 "N월 플랜 만들기"로 예산 화면을 연다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, monthlyPlan: _NoPlan());
+
+    await tester.scrollUntilVisible(findText('10월 플랜 만들기'), 200);
+    await tester.tap(findText('10월 플랜 만들기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BudgetScreen), findsOneWidget);
+  });
+
+  testWidgets('REPORT-02 놓친 혜택과 REPORT-03 과거 비교 탭', (tester) async {
+    await pumpAppAt(tester, AppRoute.report);
+
+    await tester.tap(findText('놓친 혜택'));
+    await tester.pumpAndSettle();
+    expect(findText('6,200원'), findsWidgets);
+    expect(findText('혜택 대상 8건 중 3건에서 더 유리한 카드가 있었어요.'), findsOneWidget);
+    for (final reason in MissedReason.values) {
+      expect(findText(reason.label), findsOneWidget);
+    }
+    expect(findText('아웃백'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(findText('과거 비교'));
+    await tester.pumpAndSettle();
+    expect(findText('+10,800원'), findsOneWidget);
+    expect(find.bySemanticsLabel('혜택 개선율 50%'), findsOneWidget);
+    expect(findText('KB → 신한'), findsOneWidget);
+    expect(findText('시뮬레이션 기준'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('놓친 거래의 카드 이름이 길어도 날짜와 "사용했을 시"는 보인다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, report: _LongCardNames());
+    await tester.tap(findText('놓친 혜택'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(findText('아웃백'), 200);
+
+    expect(findText('9월 17일'), findsOneWidget);
+    expect(findText(' 사용했을 시'), findsOneWidget);
+    final names = tester.widgetList<Text>(
+      findText('전남청년 문화복지카드(체크) 아주 아주 긴 카드 이름'),
+    );
+    expect(names, hasLength(2));
+    expect(names.every((t) => t.overflow == TextOverflow.ellipsis), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('다음 달이 이미 지난 달이면 플랜이 없어도 버튼을 숨긴다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, monthlyPlan: _NoPlan());
+    await tester.tap(findText('9월'));
+    await tester.pumpAndSettle();
+    await tester.tap(findText('2026년 8월'));
+    await tester.pumpAndSettle();
+
+    expect(findText('8월 리포트'), findsOneWidget);
+    expect(find.textContaining('플랜 만들기'), findsNothing);
+  });
+
+  testWidgets('달 칩을 눌러 다른 달 리포트를 본다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report);
+
+    await tester.tap(findText('9월'));
+    await tester.pumpAndSettle();
+    await tester.tap(findText('2026년 8월'));
+    await tester.pumpAndSettle();
+
+    expect(findText('8월 리포트'), findsOneWidget);
+  });
+
+  test('달성률과 개선율', () {
+    const summary = ReportSummary(
+      receivedBenefit: 29800,
+      expectedBenefit: 32400,
+      bestCard: null,
+      bestCategory: null,
+      cardBenefits: [],
+      nextMonthAdjustments: [],
+    );
+    expect(summary.achievement, closeTo(0.92, 0.01));
+    const gap = BenefitGap(
+      habitBenefit: 21600,
+      optimalBenefit: 32400,
+      changes: [],
+    );
+    expect(gap.gap, 10800);
+    expect(gap.improvement, 0.5);
+    const none = BenefitGap(habitBenefit: 0, optimalBenefit: 100, changes: []);
+    expect(none.improvement, isNull);
+  });
+}

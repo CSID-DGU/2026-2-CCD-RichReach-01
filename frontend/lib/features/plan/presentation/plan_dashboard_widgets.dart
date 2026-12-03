@@ -224,12 +224,28 @@ class _EditBudgetButton extends StatelessWidget {
   }
 }
 
-/// 예산 사용률 도넛 (지름 112, 두께 15). 가운데에 "59% / 사용".
+/// 비율 도넛 (지름 112, 두께 15). 가운데에 "59% / 사용".
+/// 리포트처럼 위에 설명을 붙일 때는 [topLabel] (예: "예상 혜택 / 92% / 달성").
 class UsageDonut extends StatelessWidget {
-  const UsageDonut({super.key, required this.ratio});
+  const UsageDonut({
+    super.key,
+    required this.ratio,
+    this.label = '사용',
+    this.topLabel,
+    this.semanticsLabel = '예산 사용률',
+  });
 
   /// 0 이상 (1을 넘으면 도넛은 가득 차고 글자는 실제 비율을 보여준다)
   final double ratio;
+
+  /// 비율 아래 글자
+  final String label;
+
+  /// 비율 위 글자. 없으면 null.
+  final String? topLabel;
+
+  /// 읽어 줄 이름 (예: "예산 사용률 59%")
+  final String semanticsLabel;
 
   static const _size = 112.0;
 
@@ -238,7 +254,7 @@ class UsageDonut extends StatelessWidget {
     final percent = (ratio * 100).round();
     return Semantics(
       container: true,
-      label: '예산 사용률 $percent%',
+      label: '$semanticsLabel $percent%',
       excludeSemantics: true,
       child: CustomPaint(
         size: const Size.square(_size),
@@ -248,6 +264,7 @@ class UsageDonut extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              if (topLabel case final top?) Text(top, style: _smallLabel),
               Text(
                 '$percent%',
                 style: AppTextStyles.title.copyWith(
@@ -257,14 +274,7 @@ class UsageDonut extends StatelessWidget {
                   color: AppColors.onPrimary,
                 ),
               ),
-              Text(
-                '사용',
-                style: AppTextStyles.caption.copyWith(
-                  fontSize: 10,
-                  height: 1.35,
-                  color: const Color(0xFFEDE8FA),
-                ),
-              ),
+              Text(label, style: _smallLabel),
             ],
           ),
         ),
@@ -272,6 +282,12 @@ class UsageDonut extends StatelessWidget {
     );
   }
 }
+
+TextStyle get _smallLabel => AppTextStyles.caption.copyWith(
+  fontSize: 10,
+  height: 1.35,
+  color: const Color(0xFFEDE8FA),
+);
 
 class _DonutPainter extends CustomPainter {
   const _DonutPainter(this.fraction);
