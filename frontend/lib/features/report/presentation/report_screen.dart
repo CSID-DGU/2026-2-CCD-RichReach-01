@@ -1,33 +1,938 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/app_route.dart';
+import '../../../core/assets/app_assets.dart';
+import '../../../core/formatters/money_formatter.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/tab_page_title.dart';
+import '../../../core/widgets/primary_button.dart';
+import '../../../core/widgets/progress_track.dart';
+import '../../../core/widgets/summary_card.dart';
+import '../../onboarding/application/budget_plan_providers.dart';
+import '../../onboarding/presentation/load_failure_view.dart';
+import '../../onboarding/presentation/onboarding_images.dart';
+import '../../plan/application/monthly_plan_providers.dart';
+import '../../plan/presentation/plan_dashboard_widgets.dart';
+import '../application/report_providers.dart';
+import '../domain/monthly_report.dart';
 
-/// 리포트 탭 (REPORT-01~03). 월간 요약·놓친 혜택·과거 비교 화면은 후속 작업이라 지금은 준비 중 안내를 보여준다.
-class ReportScreen extends StatelessWidget {
+/// 리포트 탭의 세 화면.
+enum ReportTab {
+  summary('월간 요약'),
+  missed('놓친 혜택'),
+  gap('과거 비교');
+
+  const ReportTab(this.label);
+
+  final String label;
+}
+
+/// REPORT-01 월간 요약 · 02 놓친 혜택 · 03 과거 비교. 위의 칩으로 화면을, 오른쪽 위 칩으로 달을 바꾼다.
+/// 서버 API가 없어 지금은 가짜 데이터를 보여준다 (docs/api/report.md).
+class ReportScreen extends ConsumerStatefulWidget {
   const ReportScreen({super.key});
 
   @override
+  ConsumerState<ReportScreen> createState() => _ReportScreenState();
+}
+
+class _ReportScreenState extends ConsumerState<ReportScreen> {
+  ReportTab _tab = ReportTab.summary;
+
+  @override
   Widget build(BuildContext context) {
+    final months = ref.watch(reportMonthsProvider);
+    final selected = ref.watch(selectedReportMonthProvider);
+    final month = selected ?? months.value?.firstOrNull;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const TabPageTitle('리포트'),
-            Expanded(
-              child: Center(
-                child: Text(
-                  '리포트 화면은 준비 중이에요.',
-                  style: AppTextStyles.description,
+        child: switch (months) {
+          AsyncError() => LoadFailureView(
+            message: '리포트를 불러오지 못했어요.',
+            onRetry: () => ref.invalidate(reportMonthsProvider),
+          ),
+          _ when month == null && months.isLoading => const Center(
+            child: CircularProgressIndicator(),
+          ),
+          _ when month == null => const _NoReport(),
+          _ => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _ReportHeader(
+                month: month,
+                onPickMonth: () => _pickMonth(months.value ?? const [], month),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimens.screenPadding,
+                  12,
+                  AppDimens.screenPadding,
+                  12,
+                ),
+                child: _TabChips(
+                  selected: _tab,
+                  onSelected: (tab) => setState(() => _tab = tab),
                 ),
               ),
+              Expanded(
+                child: _ReportBody(month: month, tab: _tab),
+              ),
+            ],
+          ),
+        },
+      ),
+    );
+  }
+
+  Future<void> _pickMonth(List<DateTime> months, DateTime current) async {
+    final picked = await showModalBottomSheet<DateTime>(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            const Text('리포트 달 선택', style: AppTextStyles.bodyStrong),
+            const SizedBox(height: 8),
+            for (final m in months)
+              ListTile(
+                title: Text('${m.year}년 ${m.month}월'),
+                trailing: _sameMonth(m, current)
+                    ? const Icon(Icons.check, color: AppColors.primary)
+                    : null,
+                onTap: () => Navigator.of(context).pop(m),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null) {
+      ref.read(selectedReportMonthProvider.notifier).select(picked);
+    }
+  }
+}
+
+bool _sameMonth(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month;
+
+/// "11월 리포트"와 달 칩.
+class _ReportHeader extends StatelessWidget {
+  const _ReportHeader({required this.month, required this.onPickMonth});
+
+  final DateTime month;
+  final VoidCallback onPickMonth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(36, 8, 35, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '${month.month}월 리포트',
+              style: AppTextStyles.title.copyWith(
+                fontSize: 24,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+              ),
+            ),
+          ),
+          Semantics(
+            button: true,
+            label: '리포트 달 바꾸기',
+            child: _Chip(label: '${month.month}월', onTap: onPickMonth),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 둥근 칩. [selected]면 보라 바탕.
+class _Chip extends StatelessWidget {
+  const _Chip({required this.label, this.selected = false, this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(999);
+    return Material(
+      color: selected ? AppColors.primary : AppColors.background,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: selected
+            ? BorderSide.none
+            : const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(
+            label,
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 11,
+              height: 1.45,
+              fontWeight: FontWeight.w500,
+              color: selected ? AppColors.onPrimary : AppColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TabChips extends StatelessWidget {
+  const _TabChips({required this.selected, required this.onSelected});
+
+  final ReportTab selected;
+  final ValueChanged<ReportTab> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (final tab in ReportTab.values) ...[
+          if (tab != ReportTab.values.first) const SizedBox(width: 8),
+          _Chip(
+            label: tab.label,
+            selected: tab == selected,
+            onTap: () => onSelected(tab),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _NoReport extends StatelessWidget {
+  const _NoReport();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Text('아직 볼 수 있는 리포트가 없어요.', style: AppTextStyles.description),
+    );
+  }
+}
+
+class _ReportBody extends ConsumerWidget {
+  const _ReportBody({required this.month, required this.tab});
+
+  final DateTime month;
+  final ReportTab tab;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final report = ref.watch(monthlyReportProvider(month));
+    return report.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, _) => LoadFailureView(
+        message: '리포트를 불러오지 못했어요.',
+        onRetry: () => ref.invalidate(monthlyReportProvider(month)),
+      ),
+      data: (report) => report == null
+          ? const Center(
+              child: Text(
+                '이 달에는 리포트를 만들 거래가 없어요.',
+                style: AppTextStyles.description,
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppDimens.screenPadding,
+                0,
+                AppDimens.screenPadding,
+                24,
+              ),
+              children: switch (tab) {
+                ReportTab.summary => _summary(context, ref, report),
+                ReportTab.missed => _missed(report),
+                ReportTab.gap => _gap(report),
+              },
+            ),
+    );
+  }
+
+  // ---- REPORT-01 월간 요약 ----
+
+  List<Widget> _summary(
+    BuildContext context,
+    WidgetRef ref,
+    MonthlyReport report,
+  ) {
+    final s = report.summary;
+    final maxBenefit = s.cardBenefits.fold(
+      0,
+      (m, c) => c.benefit > m ? c.benefit : m,
+    );
+    return [
+      SummaryCard(
+        padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${report.month.month}월 달 받은 혜택', style: _cardLabel),
+                  const SizedBox(height: 40),
+                  Text(formatWon(s.receivedBenefit), style: _cardAmount),
+                  if (s.expectedBenefit case final expected?) ...[
+                    const SizedBox(height: 6),
+                    _LightPill('예상 혜택  ${formatWon(expected)}'),
+                  ],
+                ],
+              ),
+            ),
+            if (s.achievement case final ratio?)
+              UsageDonut(
+                ratio: ratio,
+                topLabel: '예상 혜택',
+                label: '달성',
+                semanticsLabel: '예상 혜택 달성률',
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          Expanded(
+            child: _Metric(
+              label: '가장 잘 활용한 카드',
+              value: s.bestCard?.card.name ?? '-',
+              caption: switch (s.bestCard) {
+                final best? => '혜택 ${formatWon(best.benefit)}',
+                null => null,
+              },
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _Metric(
+              label: '가장 잘 활용한 업종',
+              value: s.bestCategory?.category.label ?? '-',
+              caption: switch (s.bestCategory) {
+                final best? => '혜택 ${formatWon(best.benefit)}',
+                null => null,
+              },
+            ),
+          ),
+        ],
+      ),
+      if (s.cardBenefits.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _Section(
+          title: '카드별 혜택',
+          children: [
+            for (final c in s.cardBenefits)
+              _BarRow(
+                label: c.card.name,
+                fraction: maxBenefit == 0 ? 0 : c.benefit / maxBenefit,
+                amount: formatWon(c.benefit),
+              ),
+          ],
+        ),
+      ],
+      if (s.nextMonthAdjustments.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _Box(
+          title: '다음 달에 반영할 내용',
+          body: s.nextMonthAdjustments
+              .map(
+                (a) =>
+                    '${a.category.label} 예산 ${a.amount > 0 ? '+' : '-'}${formatWon(a.amount.abs())}',
+              )
+              .join(' · '),
+        ),
+      ],
+      ..._nextPlanButton(context, ref, report.month),
+    ];
+  }
+
+  /// 지난달 리포트 아래: 이번 달 플랜이 없으면 "N월 플랜 만들기", 있으면 "N월 플랜 보기".
+  List<Widget> _nextPlanButton(
+    BuildContext context,
+    WidgetRef ref,
+    DateTime reportMonth,
+  ) {
+    final current = ref.watch(currentMonthProvider);
+    if (!_sameMonth(DateTime(current.year, current.month - 1), reportMonth)) {
+      return const [];
+    }
+    final plan = ref.watch(monthlyPlanProvider(current));
+    if (!plan.hasValue) return const [];
+    final hasPlan = plan.value != null;
+    return [
+      const SizedBox(height: 12),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: PrimaryButton(
+          label: hasPlan
+              ? '${current.month}월 플랜 보기'
+              : '${current.month}월 플랜 만들기',
+          onPressed: () {
+            if (hasPlan) {
+              context.go(AppRoute.monthlyPlan.path);
+            } else {
+              // 새 달 예산 초안(지난달 예산)으로 채운 소비패턴·예산 화면에서 플랜을 만든다.
+              ref.invalidate(monthDraftProvider);
+              context.push(AppRoute.budget.path);
+            }
+          },
+        ),
+      ),
+    ];
+  }
+
+  // ---- REPORT-02 놓친 혜택 ----
+
+  List<Widget> _missed(MonthlyReport report) {
+    final m = report.missed;
+    final maxReason = m.reasons.fold(0, (x, r) => r.amount > x ? r.amount : x);
+    return [
+      SummaryCard(
+        padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${report.month.month}월 달 놓친 것으로\n추정되는 혜택',
+                        style: _cardLabel,
+                      ),
+                      const SizedBox(height: 22),
+                      Text(formatWon(m.total), style: _cardAmount),
+                    ],
+                  ),
+                ),
+                Image.asset(
+                  AppAssets.firstPlanGeneration,
+                  width: 109,
+                  height: 79,
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            _LightPill(
+              '혜택 대상 ${m.eligibleCount}건 중 ${m.missedCount}건에서 더 유리한 카드가 있었어요.',
             ),
           ],
         ),
+      ),
+      if (m.reasons.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _Section(
+          title: '놓친 원인',
+          children: [
+            for (final r in m.reasons)
+              _BarRow(
+                label: r.reason.label,
+                fraction: maxReason == 0 ? 0 : r.amount / maxReason,
+                amount: formatWon(r.amount),
+              ),
+          ],
+        ),
+      ],
+      if (m.transactions.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _Section(
+          title: '놓친 거래',
+          children: [
+            for (final t in m.transactions) _MissedRow(transaction: t),
+          ],
+        ),
+      ],
+    ];
+  }
+
+  // ---- REPORT-03 과거 비교 ----
+
+  List<Widget> _gap(MonthlyReport report) {
+    final g = report.gap;
+    return [
+      SummaryCard(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Benefit Gap', style: _cardLabel),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${g.gap >= 0 ? '+' : '-'}${formatWon(g.gap.abs())}',
+                        style: _cardAmount,
+                      ),
+                    ],
+                  ),
+                ),
+                if (g.improvement case final ratio?)
+                  UsageDonut(
+                    ratio: ratio,
+                    topLabel: '개선율',
+                    label: '달성',
+                    semanticsLabel: '혜택 개선율',
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Divider(height: 1, color: Color(0x4DFFFFFF)),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _GapAmount(
+                    label: '기존 카드 사용 습관',
+                    amount: g.habitBenefit,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _GapAmount(
+                    label: '최적 플랜 적용 후',
+                    amount: g.optimalBenefit,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      if (g.changes.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _Section(
+          title: '어떻게 달라지나요?',
+          children: [for (final c in g.changes) _ChangeRow(change: c)],
+        ),
+      ],
+      const SizedBox(height: 12),
+      const _Box(
+        title: '시뮬레이션 기준',
+        body:
+            '• 실제 과거 거래금액과 업종을 그대로 사용\n'
+            '• 실적·월 한도와 정량화 가능한 혜택만 반영\n'
+            '• 마일리지·라운지·바우처는 계산에서 제외',
+      ),
+    ];
+  }
+}
+
+TextStyle get _cardLabel => AppTextStyles.bodyStrong.copyWith(
+  fontSize: 13,
+  height: 1.35,
+  color: AppColors.onPrimary,
+);
+
+TextStyle get _cardAmount => AppTextStyles.title.copyWith(
+  fontSize: 22,
+  fontWeight: FontWeight.w600,
+  height: 1.35,
+  color: AppColors.onPrimary,
+);
+
+/// 요약 카드 안의 연보라 알약 (예: "예상 혜택 32,400원").
+class _LightPill extends StatelessWidget {
+  const _LightPill(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.primarySubtle,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        text,
+        style: AppTextStyles.caption.copyWith(
+          fontSize: 10,
+          height: 1.35,
+          color: AppColors.textPrimary,
+        ),
+      ),
+    );
+  }
+}
+
+/// 테두리가 있는 흰 상자 (가장 잘 활용한 카드·업종, 카드별 혜택 등).
+class _Outlined extends StatelessWidget {
+  const _Outlined({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric({required this.label, required this.value, this.caption});
+
+  final String label;
+  final String value;
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Outlined(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 11,
+              height: 1.45,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 3),
+          // 카드 이름이 길면 줄을 바꾸지 않고 글자를 줄여 한 줄에 맞춘다.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: AppTextStyles.title.copyWith(
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+                height: 1.45,
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            caption ?? ' ',
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 10,
+              height: 1.45,
+              color: AppColors.primary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 제목과 목록이 있는 상자 (카드별 혜택, 놓친 원인, 놓친 거래, 어떻게 달라지나요?).
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Outlined(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 26,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                style: AppTextStyles.bodyStrong.copyWith(
+                  fontSize: 16,
+                  height: 1.45,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0) const SizedBox(height: 6),
+            child,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 이름 · 막대 · 금액 한 줄.
+class _BarRow extends StatelessWidget {
+  const _BarRow({
+    required this.label,
+    required this.fraction,
+    required this.amount,
+  });
+
+  final String label;
+  final double fraction;
+  final String amount;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppTextStyles.body.copyWith(fontSize: 12, height: 1.45);
+    return SizedBox(
+      height: 34,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.copyWith(fontWeight: FontWeight.w500),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 96,
+            child: ProgressTrack(
+              fraction: fraction.clamp(0.0, 1.0),
+              height: 8,
+              backgroundColor: AppColors.primarySubtle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 58,
+            child: Text(
+              amount,
+              textAlign: TextAlign.right,
+              style: text.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 놓친 거래 한 줄: 업종 아이콘, 가맹점, "11월 17일 · 카드", 더 받을 혜택, "○○ 사용했을 시".
+class _MissedRow extends StatelessWidget {
+  const _MissedRow({required this.transaction});
+
+  final MissedTransaction transaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = transaction;
+    final strong = AppTextStyles.bodyStrong.copyWith(
+      fontSize: 14,
+      height: 1.45,
+    );
+    final sub = AppTextStyles.caption.copyWith(fontSize: 11, height: 1.45);
+    return SizedBox(
+      height: 58,
+      child: Row(
+        children: [
+          CategoryIcon(category: t.category, size: 40, iconSize: 18),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.merchantName,
+                  style: strong,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${t.approvedAt.month}월 ${t.approvedAt.day}일  ${t.usedCard.name}',
+                  style: sub,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('+${formatWon(t.missedBenefit)}', style: strong),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '${t.betterCard.name} 사용했을 시',
+                    maxLines: 1,
+                    style: sub.copyWith(color: AppColors.primary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GapAmount extends StatelessWidget {
+  const _GapAmount({required this.label, required this.amount});
+
+  final String label;
+  final int amount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 12,
+              height: 1.45,
+              color: SummaryCard.labelColor,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            formatWon(amount),
+            style: AppTextStyles.bodyStrong.copyWith(
+              fontSize: 14,
+              height: 1.45,
+              color: AppColors.onPrimary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 업종 · "KB → 신한" · +늘어나는 혜택 한 줄.
+class _ChangeRow extends StatelessWidget {
+  const _ChangeRow({required this.change});
+
+  final CategoryCardChange change;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = change;
+    return SizedBox(
+      height: 52,
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.category.label,
+                  style: AppTextStyles.bodyStrong.copyWith(
+                    fontSize: 12,
+                    height: 1.45,
+                  ),
+                ),
+                Text(
+                  '동일한 소비금액 기준',
+                  style: AppTextStyles.caption.copyWith(
+                    fontSize: 10,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _Chip(
+            label:
+                '${c.fromCard.company.shortName} → ${c.toCard.company.shortName}',
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 64,
+            child: Text(
+              '+${formatWon(c.gain)}',
+              textAlign: TextAlign.right,
+              style: AppTextStyles.bodyStrong.copyWith(
+                fontSize: 12,
+                height: 1.45,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 제목과 설명 글만 있는 상자 (다음 달에 반영할 내용, 시뮬레이션 기준).
+class _Box extends StatelessWidget {
+  const _Box({required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Outlined(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: AppTextStyles.bodyStrong.copyWith(
+              fontSize: 12,
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            body,
+            style: AppTextStyles.caption.copyWith(fontSize: 11, height: 1.45),
+          ),
+        ],
       ),
     );
   }
