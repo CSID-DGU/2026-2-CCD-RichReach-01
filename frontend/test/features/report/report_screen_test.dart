@@ -81,8 +81,9 @@ void main() {
     expect(find.bySemanticsLabel('예상 혜택 달성률 92%'), findsOneWidget);
     expect(findText('카드별 혜택'), findsOneWidget);
     expect(findText('쇼핑 예산 -20,000원 · 교통 예산 +15,000원'), findsOneWidget);
-    // 이번 달 플랜이 있으면 보러 간다.
-    expect(findText('10월 플랜 보기'), findsOneWidget);
+    // 다음 달(이번 달) 플랜이 이미 있으면 버튼을 숨긴다.
+    expect(find.textContaining('플랜 만들기'), findsNothing);
+    expect(find.textContaining('플랜 보기'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -131,6 +132,17 @@ void main() {
     expect(names, hasLength(2));
     expect(names.every((t) => t.overflow == TextOverflow.ellipsis), isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('다음 달이 이미 지난 달이면 플랜이 없어도 버튼을 숨긴다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, monthlyPlan: _NoPlan());
+    await tester.tap(findText('9월'));
+    await tester.pumpAndSettle();
+    await tester.tap(findText('2026년 8월'));
+    await tester.pumpAndSettle();
+
+    expect(findText('8월 리포트'), findsOneWidget);
+    expect(find.textContaining('플랜 만들기'), findsNothing);
   });
 
   testWidgets('달 칩을 눌러 다른 달 리포트를 본다', (tester) async {

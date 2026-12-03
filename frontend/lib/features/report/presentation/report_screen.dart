@@ -369,35 +369,28 @@ class _ReportBody extends ConsumerWidget {
     ];
   }
 
-  /// 지난달 리포트 아래: 이번 달 플랜이 없으면 "N월 플랜 만들기", 있으면 "N월 플랜 보기".
+  /// 리포트 달 다음 달의 플랜이 없으면 "N월 플랜 만들기". 이번 달 플랜만 만들 수 있다.
   List<Widget> _nextPlanButton(
     BuildContext context,
     WidgetRef ref,
     DateTime reportMonth,
   ) {
-    final current = ref.watch(currentMonthProvider);
-    if (!_sameMonth(DateTime(current.year, current.month - 1), reportMonth)) {
-      return const [];
-    }
-    final plan = ref.watch(monthlyPlanProvider(current));
-    if (!plan.hasValue) return const [];
-    final hasPlan = plan.value != null;
+    // 리포트 달의 다음 달. 플랜은 이번 달만 만들 수 있어, 다음 달이 이번 달이고 플랜이 아직 없을 때만 보인다.
+    // (다음 달 플랜이 이미 있거나, 다음 달이 이미 지난 달이면 숨긴다)
+    final next = DateTime(reportMonth.year, reportMonth.month + 1);
+    if (!_sameMonth(next, ref.watch(currentMonthProvider))) return const [];
+    final plan = ref.watch(monthlyPlanProvider(next));
+    if (!plan.hasValue || plan.value != null) return const [];
     return [
       const SizedBox(height: 12),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: PrimaryButton(
-          label: hasPlan
-              ? '${current.month}월 플랜 보기'
-              : '${current.month}월 플랜 만들기',
+          label: '${next.month}월 플랜 만들기',
           onPressed: () {
-            if (hasPlan) {
-              context.go(AppRoute.monthlyPlan.path);
-            } else {
-              // 새 달 예산 초안(지난달 예산)으로 채운 소비패턴·예산 화면에서 플랜을 만든다.
-              ref.invalidate(monthDraftProvider);
-              context.push(AppRoute.budget.path);
-            }
+            // 새 달 예산 초안(지난달 예산)으로 채운 소비패턴·예산 화면에서 플랜을 만든다.
+            ref.invalidate(monthDraftProvider);
+            context.push(AppRoute.budget.path);
           },
         ),
       ),
