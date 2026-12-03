@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/app/app_route.dart';
 import 'package:frontend/features/home/presentation/home_screen.dart';
 import 'package:frontend/features/onboarding/domain/transaction.dart';
+import 'package:frontend/features/report/presentation/report_screen.dart';
 import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
 import 'package:frontend/features/plan/domain/monthly_plan.dart';
 import 'package:frontend/features/plan/domain/plan_details.dart';
@@ -294,8 +295,10 @@ void main() {
       await tester.tap(find.bySemanticsLabel('설정'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
-      // 리포트 탭은 제외했다 (#340).
-      expect(find.bySemanticsLabel('리포트'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('리포트'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportScreen), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('월간 플랜'));
       await tester.pumpAndSettle();
