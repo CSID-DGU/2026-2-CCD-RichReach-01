@@ -90,6 +90,7 @@ enum AppRoute {
     'SETTINGS-03',
     '카드 정보 (카드 추천에서)',
   ),
+  report('/report', 'REPORT', '리포트', showBack: false),
   settings('/settings', 'SETTINGS-01', '설정', showBack: false),
 
   // 설정 탭 안의 화면
@@ -104,8 +105,7 @@ enum AppRoute {
   notificationSettings('/settings/notifications', 'SETTINGS-06', '알림 설정');
 
   /// 하단 네비게이션 탭 순서.
-  /// 리포트는 일정상 제외했다 (#340).
-  static const tabs = [home, monthlyPlan, cardRecommendation, settings];
+  static const tabs = [home, monthlyPlan, cardRecommendation, report, settings];
 
   /// 탭 안에서 여는 하위 화면. 하단 네비게이션이 그대로 보인다.
   static const tabChildren = {
