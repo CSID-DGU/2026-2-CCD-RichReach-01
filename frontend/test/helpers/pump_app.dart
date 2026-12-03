@@ -33,6 +33,8 @@ import 'package:frontend/features/onboarding/data/transaction_repository.dart';
 import 'package:frontend/features/plan/application/monthly_plan_providers.dart';
 import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
 import 'package:frontend/features/recommendation/application/recommendation_providers.dart';
+import 'package:frontend/features/report/application/report_providers.dart';
+import 'package:frontend/features/report/data/report_repository.dart';
 import 'package:frontend/features/recommendation/data/chat_history_store.dart';
 import 'package:frontend/features/recommendation/data/recommendation_repository.dart';
 
@@ -69,6 +71,7 @@ Future<void> pumpAppAt(
   CardSettingsRepository? cardSettings,
   AccountRepository? account,
   DeviceNotifications? deviceNotifications,
+  ReportRepository? report,
 }) async {
   tester.view.physicalSize = const Size(414, 896);
   tester.view.devicePixelRatio = 1;
@@ -127,6 +130,13 @@ Future<void> pumpAppAt(
         ),
         plannedExpenseRepositoryProvider.overrideWith(
           (ref) => FakePlannedExpenseRepository(delay: Duration.zero),
+        ),
+        reportRepositoryProvider.overrideWithValue(
+          report ??
+              FakeReportRepository(
+                currentMonth: testCurrentMonth,
+                delay: Duration.zero,
+              ),
         ),
         recommendationClockProvider.overrideWithValue(() => testNow),
         settingsClockProvider.overrideWithValue(() => testNow),

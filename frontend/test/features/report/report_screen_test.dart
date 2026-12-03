@@ -1,6 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/app/app_route.dart';
+import 'package:frontend/features/onboarding/domain/card_company.dart';
+import 'package:frontend/features/onboarding/domain/owned_card.dart';
+import 'package:frontend/features/onboarding/domain/transaction.dart';
 import 'package:frontend/features/onboarding/presentation/budget_screen.dart';
+import 'package:frontend/features/report/data/report_repository.dart';
 import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
 import 'package:frontend/features/plan/domain/monthly_plan.dart';
 import 'package:frontend/features/report/domain/monthly_report.dart';
@@ -20,6 +25,48 @@ class _NoPlan extends FakeMonthlyPlanRepository {
 
   @override
   Future<MonthlyPlan?> fetchPlan(DateTime month) async => null;
+}
+
+/// 카드 이름이 아주 긴 놓친 거래를 돌려주는 저장소.
+class _LongCardNames extends FakeReportRepository {
+  _LongCardNames()
+    : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  static const _long = OwnedCard(
+    id: 'LONG-1',
+    name: '전남청년 문화복지카드(체크) 아주 아주 긴 카드 이름',
+    company: CardCompany.nh,
+    maskedNumber: '0001',
+    type: CardType.check,
+    analysisStatus: AnalysisStatus.available,
+  );
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final report = (await super.fetchReport(month))!;
+    final m = report.missed;
+    return MonthlyReport(
+      month: report.month,
+      summary: report.summary,
+      gap: report.gap,
+      missed: MissedBenefits(
+        total: m.total,
+        eligibleCount: m.eligibleCount,
+        missedCount: m.missedCount,
+        reasons: m.reasons,
+        transactions: [
+          MissedTransaction(
+            merchantName: '아웃백',
+            category: SpendingCategory.dining,
+            approvedAt: DateTime(2026, 9, 17, 19, 30),
+            usedCard: _long,
+            betterCard: _long,
+            missedBenefit: 700,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 void main() {
@@ -67,6 +114,22 @@ void main() {
     expect(find.bySemanticsLabel('혜택 개선율 50%'), findsOneWidget);
     expect(findText('KB → 신한'), findsOneWidget);
     expect(findText('시뮬레이션 기준'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('놓친 거래의 카드 이름이 길어도 날짜와 "사용했을 시"는 보인다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, report: _LongCardNames());
+    await tester.tap(findText('놓친 혜택'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(findText('아웃백'), 200);
+
+    expect(findText('9월 17일'), findsOneWidget);
+    expect(findText(' 사용했을 시'), findsOneWidget);
+    final names = tester.widgetList<Text>(
+      findText('전남청년 문화복지카드(체크) 아주 아주 긴 카드 이름'),
+    );
+    expect(names, hasLength(2));
+    expect(names.every((t) => t.overflow == TextOverflow.ellipsis), isTrue);
     expect(tester.takeException(), isNull);
   });
 

@@ -755,6 +755,10 @@ class _MissedRow extends StatelessWidget {
 
   final MissedTransaction transaction;
 
+  /// 가운데 회색 글자(날짜·쓴 카드)와 오른쪽 보라색 글자(더 유리한 카드)의 너비 비율 (9 : 11)
+  static const _usedFlex = 9;
+  static const _betterFlex = 11;
+
   @override
   Widget build(BuildContext context) {
     final t = transaction;
@@ -763,13 +767,17 @@ class _MissedRow extends StatelessWidget {
       height: 1.45,
     );
     final sub = AppTextStyles.caption.copyWith(fontSize: 11, height: 1.45);
+    final purple = sub.copyWith(color: AppColors.primary);
     return SizedBox(
       height: 58,
       child: Row(
         children: [
           CategoryIcon(category: t.category, size: 40, iconSize: 18),
           const SizedBox(width: 12),
+          // 회색(날짜·쓴 카드)과 보라색(더 유리한 카드) 글자의 너비를 나눠 둔다.
+          // 카드 이름이 길면 카드 이름만 "…"로 줄이고, 날짜와 "사용했을 시"는 항상 보이게 한다.
           Expanded(
+            flex: _usedFlex,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -777,32 +785,50 @@ class _MissedRow extends StatelessWidget {
                 Text(
                   t.merchantName,
                   style: strong,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  '${t.approvedAt.month}월 ${t.approvedAt.day}일  ${t.usedCard.name}',
-                  style: sub,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                ),
+                Row(
+                  children: [
+                    Text(
+                      '${t.approvedAt.month}월 ${t.approvedAt.day}일',
+                      style: sub,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        t.usedCard.name,
+                        style: sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
           const SizedBox(width: 8),
-          Flexible(
+          Expanded(
+            flex: _betterFlex,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text('+${formatWon(t.missedBenefit)}', style: strong),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    '${t.betterCard.name} 사용했을 시',
-                    maxLines: 1,
-                    style: sub.copyWith(color: AppColors.primary),
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        t.betterCard.name,
+                        style: purple,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(' 사용했을 시', style: purple),
+                  ],
                 ),
               ],
             ),
