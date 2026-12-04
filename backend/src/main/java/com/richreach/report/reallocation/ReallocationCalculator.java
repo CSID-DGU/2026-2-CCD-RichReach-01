@@ -8,6 +8,8 @@ import com.google.ortools.sat.CpSolverStatus;
 import com.google.ortools.sat.LinearExpr;
 import com.richreach.benefit.dto.BenefitResult;
 import com.richreach.benefit.service.BenefitCalculator;
+import com.richreach.card.service.BenefitRuleQueryService;
+import com.richreach.report.calculation.MonthlyBenefitEvaluator;
 import com.richreach.report.dto.AssignmentResult;
 import com.richreach.report.dto.AssignmentStatus;
 import com.richreach.report.dto.ReportCard;
@@ -16,12 +18,9 @@ import com.richreach.report.dto.ReportTransaction;
 import com.richreach.report.dto.TransactionAssignment;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -35,14 +34,17 @@ import org.springframework.stereotype.Component;
 public class ReallocationCalculator {
 
     private final BenefitCalculator calculator;
+    private final BenefitRuleQueryService ruleQuery;
 
     public AssignmentResult calculate(ReportInput input, Duration timeLimit) {
+        return calculate(input, timeLimit, null);
+    }
+
+    public AssignmentResult calculate(ReportInput input, Duration timeLimit, AssignmentResult habit) {
         if (timeLimit == null || timeLimit.isZero() || timeLimit.isNegative()) {
             return AssignmentResult.unavailable(AssignmentStatus.FAILED, List.of("계산 시간 제한이 필요합니다."));
         }
         long started = System.nanoTime();
-        Map<Long, ReportCard> cards = new LinkedHashMap<>();
-        input.cards().forEach(card -> cards.put(card.cardId(), card));
         Map<Long, Long> selected = new LinkedHashMap<>();
         for (ReportTransaction transaction : input.transactions()) {
             selected.put(transaction.transactionId(), transaction.actualCardId());
@@ -51,34 +53,51 @@ public class ReallocationCalculator {
             return AssignmentResult.of(AssignmentStatus.OPTIMAL, List.of(), true, List.of());
         }
         try {
-            AssignmentResult best = replay(input, cards, selected, AssignmentStatus.FEASIBLE);
+            MonthlyBenefitEvaluator evaluator = new MonthlyBenefitEvaluator(calculator, ruleQuery, input);
+            AssignmentResult best = evaluator.replay(input, selected, AssignmentStatus.FEASIBLE);
+            Map<Long, Long> habitSelected = validHabit(input, habit);
+            if (habitSelected != null) {
+                AssignmentResult checked = evaluator.replay(input, habitSelected, AssignmentStatus.FEASIBLE);
+                if (checked.totalBenefit().equals(habit.totalBenefit())
+                    && checked.totalBenefit() > best.totalBenefit()) {
+                    best = checked;
+                    selected = habitSelected;
+                }
+            }
             List<ReportTransaction> movable = input.transactions().stream()
                 .filter(t -> !t.fixed() && t.merchantIdentified()).toList();
             if (movable.isEmpty()) {
-                return replay(input, cards, selected, AssignmentStatus.OPTIMAL);
+                return evaluator.replay(input, selected, AssignmentStatus.OPTIMAL);
             }
             if (input.candidates().isEmpty()) {
-                return AssignmentResult.unavailable(AssignmentStatus.NO_BASELINE,
-                    List.of("재배분할 분석 대상 카드가 없습니다."));
+                return evaluator.replay(input, selected, AssignmentStatus.OPTIMAL);
             }
             if (input.candidates().size() == 1) {
                 long onlyCardId = input.candidates().get(0).cardId();
                 for (ReportTransaction transaction : movable) {
                     selected.put(transaction.transactionId(), onlyCardId);
                 }
-                return replay(input, cards, selected, AssignmentStatus.OPTIMAL);
+                AssignmentResult only = evaluator.replay(input, selected, AssignmentStatus.OPTIMAL);
+                if (only.totalBenefit() >= best.totalBenefit()) return only;
+                return AssignmentResult.of(AssignmentStatus.FEASIBLE, best.assignments(), best.confirmedOnly(),
+                    List.of("실제 사용 배정을 유지했습니다. 현재 후보보다 혜택이 높지만 전체 최적성은 증명하지 않았습니다."));
             }
 
-            // A cheap exact replay move comes first so native CP-SAT startup cannot
-            // consume the entire request budget without improving the actual assignment.
+            // Reserve time for CP-SAT on small inputs; on large inputs return the best
+            // monthly replay found within a bounded budget instead of starting native code.
+            long searchSpace = (long) movable.size() * input.candidates().size();
+            boolean largeThreeSecondRequest = searchSpace > 120 && timeLimit.compareTo(Duration.ofSeconds(3)) <= 0;
+            long greedyBudget = largeThreeSecondRequest
+                ? Math.min(timeLimit.toNanos() / 2, Duration.ofMillis(800).toNanos())
+                : Math.min(timeLimit.toNanos() / 3, Duration.ofMillis(750).toNanos());
             for (ReportTransaction transaction : movable) {
-                if (System.nanoTime() - started >= timeLimit.toNanos()) break;
+                if (System.nanoTime() - started >= greedyBudget) break;
                 for (ReportCard card : input.candidates()) {
-                    if (System.nanoTime() - started >= timeLimit.toNanos()) break;
+                    if (System.nanoTime() - started >= greedyBudget) break;
                     if (selected.get(transaction.transactionId()) == card.cardId()) continue;
                     Map<Long, Long> trial = new LinkedHashMap<>(selected);
                     trial.put(transaction.transactionId(), card.cardId());
-                    AssignmentResult evaluated = replay(input, cards, trial, AssignmentStatus.FEASIBLE);
+                    AssignmentResult evaluated = evaluator.replay(input, trial, AssignmentStatus.FEASIBLE);
                     if (evaluated.totalBenefit() > best.totalBenefit()) {
                         best = evaluated;
                         selected = trial;
@@ -86,10 +105,22 @@ public class ReallocationCalculator {
                 }
             }
 
+            if (largeThreeSecondRequest) {
+                List<String> notes = new ArrayList<>(best.notes());
+                notes.add(sameActual(input, best)
+                    ? "거래가 많아 제한된 탐색에서 추가 혜택을 확인하지 못했습니다. 전체 최적성은 증명하지 않았습니다."
+                    : "거래가 많아 제한된 탐색에서 찾은 재배분 결과입니다. 전체 최적성은 증명하지 않았습니다.");
+                return AssignmentResult.of(AssignmentStatus.FEASIBLE,
+                    best.assignments(), best.confirmedOnly(), notes);
+            }
+
             if (System.nanoTime() - started >= timeLimit.toNanos()) {
-                return withLimitNote(best);
+                return withLimitNote(input, best);
             }
             Loader.loadNativeLibraries();
+            if (System.nanoTime() - started >= timeLimit.toNanos()) {
+                return withLimitNote(input, best);
+            }
             CpModel model = new CpModel();
             Map<Long, Map<Long, BoolVar>> choice = new LinkedHashMap<>();
             List<BoolVar> variables = new ArrayList<>();
@@ -99,8 +130,7 @@ public class ReallocationCalculator {
                 for (ReportCard card : input.candidates()) {
                     BoolVar var = model.newBoolVar("t" + transaction.transactionId() + "c" + card.cardId());
                     options.put(card.cardId(), var);
-                    BenefitResult one = calculator.calculatePurchases(card.cardProductId(),
-                        List.of(transaction.toPurchase()), card.previousMonthSpend()).get(transaction.transactionId());
+                    BenefitResult one = evaluator.calculateSingle(card, transaction);
                     if (one != null && one.totalBenefit() > 0) {
                         variables.add(var);
                         weights.add(one.totalBenefit());
@@ -116,7 +146,7 @@ public class ReallocationCalculator {
             double remainingSeconds = timeLimit.toNanos() / 1_000_000_000.0
                 - (System.nanoTime() - started) / 1_000_000_000.0;
             if (remainingSeconds <= 0) {
-                return withLimitNote(best);
+                return withLimitNote(input, best);
             }
             CpSolver solver = new CpSolver();
             solver.getParameters().setMaxTimeInSeconds(remainingSeconds);
@@ -132,7 +162,7 @@ public class ReallocationCalculator {
                         }
                     }
                 }
-                AssignmentResult evaluated = replay(input, cards, proposed, AssignmentStatus.FEASIBLE);
+                AssignmentResult evaluated = evaluator.replay(input, proposed, AssignmentStatus.FEASIBLE);
                 if (evaluated.totalBenefit() > best.totalBenefit()) {
                     best = evaluated;
                     selected = proposed;
@@ -146,7 +176,7 @@ public class ReallocationCalculator {
                     if (selected.get(transaction.transactionId()) == card.cardId()) continue;
                     Map<Long, Long> trial = new LinkedHashMap<>(selected);
                     trial.put(transaction.transactionId(), card.cardId());
-                    AssignmentResult evaluated = replay(input, cards, trial, AssignmentStatus.FEASIBLE);
+                    AssignmentResult evaluated = evaluator.replay(input, trial, AssignmentStatus.FEASIBLE);
                     if (evaluated.totalBenefit() > best.totalBenefit()) {
                         best = evaluated;
                         selected = trial;
@@ -162,38 +192,34 @@ public class ReallocationCalculator {
         }
     }
 
-    private static AssignmentResult withLimitNote(AssignmentResult result) {
+    private static AssignmentResult withLimitNote(ReportInput input, AssignmentResult result) {
         List<String> notes = new ArrayList<>(result.notes());
-        notes.add("시간 제한으로 실제 카드 배분을 유지했습니다. 전체 최적성은 증명하지 않았습니다.");
+        notes.add(sameActual(input, result)
+            ? "시간 제한으로 실제 카드 배분을 유지했습니다. 전체 최적성은 증명하지 않았습니다."
+            : "시간 제한 안에서 찾은 배분이며 전체 최적성은 증명하지 않았습니다.");
         return AssignmentResult.of(AssignmentStatus.FEASIBLE, result.assignments(), result.confirmedOnly(), notes);
     }
 
-    private AssignmentResult replay(ReportInput input, Map<Long, ReportCard> cards,
-                                    Map<Long, Long> selected, AssignmentStatus status) {
-        Map<Long, List<ReportTransaction>> byCard = new LinkedHashMap<>();
-        input.transactions().forEach(transaction -> byCard
-            .computeIfAbsent(selected.get(transaction.transactionId()), ignored -> new ArrayList<>()).add(transaction));
-        Map<Long, TransactionAssignment> byTransaction = new HashMap<>();
-        Set<String> notes = new LinkedHashSet<>();
-        boolean confirmedOnly = true;
-        for (Map.Entry<Long, List<ReportTransaction>> group : byCard.entrySet()) {
-            ReportCard card = cards.get(group.getKey());
-            Map<Long, BenefitResult> calculated = calculator.calculatePurchases(card.cardProductId(),
-                group.getValue().stream().map(ReportTransaction::toPurchase).toList(), card.previousMonthSpend());
-            for (ReportTransaction transaction : group.getValue()) {
-                BenefitResult value = calculated.get(transaction.transactionId());
-                if (value == null) notes.add("일부 거래의 혜택 계산 결과가 없습니다.");
-                else {
-                    confirmedOnly &= value.confirmedOnly();
-                    notes.addAll(value.notes());
-                }
-                byTransaction.put(transaction.transactionId(), new TransactionAssignment(
-                    transaction.transactionId(), card.cardId(), value == null ? 0 : value.totalBenefit(),
-                    value == null ? Map.of() : value.benefitByRule(), false, false));
-            }
+    private static boolean sameActual(ReportInput input, AssignmentResult result) {
+        return result.assignments().stream().allMatch(assignment -> input.transactions().stream()
+            .anyMatch(transaction -> transaction.transactionId() == assignment.transactionId()
+                && transaction.actualCardId() == assignment.cardId()));
+    }
+
+    private static Map<Long, Long> validHabit(ReportInput input, AssignmentResult habit) {
+        if (habit == null || !habit.status().hasResult()
+            || habit.assignments().size() != input.transactions().size()) return null;
+        Map<Long, Long> byTransaction = new LinkedHashMap<>();
+        for (TransactionAssignment assignment : habit.assignments()) {
+            if (byTransaction.putIfAbsent(assignment.transactionId(), assignment.cardId()) != null) return null;
         }
-        return AssignmentResult.of(status, input.transactions().stream()
-            .map(transaction -> byTransaction.get(transaction.transactionId())).toList(),
-            confirmedOnly, List.copyOf(notes));
+        for (ReportTransaction transaction : input.transactions()) {
+            Long cardId = byTransaction.get(transaction.transactionId());
+            if (cardId == null || ((transaction.fixed() || !transaction.merchantIdentified())
+                && cardId != transaction.actualCardId())
+                || (!transaction.fixed() && transaction.merchantIdentified()
+                    && input.candidates().stream().noneMatch(card -> card.cardId() == cardId))) return null;
+        }
+        return byTransaction;
     }
 }
