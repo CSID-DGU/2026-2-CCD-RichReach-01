@@ -11,6 +11,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -87,6 +88,14 @@ public class CodefOrgAccount {
     @Column(name = "login_id_masked", length = 30)
     private String loginIdMasked;
 
+    /** 결제일(매월 몇 일). 청구내역의 결제예정일에서 '일'만 저장한다. 모르면 null. */
+    @Column(name = "payment_day")
+    private Integer paymentDay;
+
+    /** 청구내역을 마지막으로 조회한 시각. 너무 자주 조회하지 않으려고 남긴다. */
+    @Column(name = "payment_day_checked_at")
+    private LocalDateTime paymentDayCheckedAt;
+
     /** 거래내역 자동 동기화를 쓸지 사용자가 정한 설정. 설정 값만 저장하고 실제 주기 실행은 별도다. */
     @Column(name = "auto_sync_enabled", nullable = false)
     private boolean autoSyncEnabled = true;
@@ -121,6 +130,17 @@ public class CodefOrgAccount {
         this.txCollectedCardIds = cardIds;
     }
 
+    /**
+     * 청구내역을 조회한 결과를 남긴다. 결제일이 하나면 저장하고, 명세서마다 달라서 하나로 정할 수 없으면 지운다. 조회에
+     * 실패했거나 값이 없으면 기존 결제일을 그대로 둔다.
+     */
+    public void recordPaymentDays(Set<Integer> days, LocalDateTime checkedAt) {
+        if (!days.isEmpty()) {
+            this.paymentDay = days.size() == 1 ? days.iterator().next() : null;
+        }
+        this.paymentDayCheckedAt = checkedAt;
+    }
+
     /** 연결(재연결)할 때 가린 아이디를 남긴다. 값이 없으면 기존 기록을 그대로 둔다. */
     public void rememberLoginId(String maskedLoginId) {
         if (maskedLoginId != null) {
@@ -140,6 +160,8 @@ public class CodefOrgAccount {
         this.status = STATUS_DELETED;
         this.lastErrorCode = null;
         this.loginIdMasked = null;
+        this.paymentDay = null;
+        this.paymentDayCheckedAt = null;
         recordCollectedRange(null, null, null);
     }
 

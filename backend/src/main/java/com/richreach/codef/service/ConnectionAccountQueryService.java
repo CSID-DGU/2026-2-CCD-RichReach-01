@@ -28,6 +28,13 @@ public class ConnectionAccountQueryService {
             .map(this::toResponse);
     }
 
+    /** 내 카드사 계정의 결제일(매월 몇 일). 아직 모르거나 내 계정이 아니면 비어 있다. */
+    @Transactional(readOnly = true)
+    public Optional<Integer> findPaymentDay(long userId, long accountId) {
+        return orgAccounts.findActiveByUserIdAndIdIn(userId, List.of(accountId)).stream().findFirst()
+            .map(CodefOrgAccount::getPaymentDay);
+    }
+
     private LinkedAccountResponse toResponse(CodefOrgAccount account) {
         return new LinkedAccountResponse(account.getId(), CardCompany.fromOrganizationCode(account.getOrganization()),
             account.getLoginIdMasked(), account.getStatus(), account.isAutoSyncEnabled(),
