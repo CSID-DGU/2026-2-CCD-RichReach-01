@@ -1,15 +1,122 @@
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_config.dart';
 import '../../onboarding/data/card_repository.dart';
 import '../../onboarding/domain/card_company.dart';
 import '../../onboarding/domain/transaction.dart';
 import '../domain/monthly_report.dart';
 
-/// 월간 리포트 조회. 서버 API가 없어 지금은 가짜 데이터만 있다 (API 형식 제안: docs/api/report.md).
+/// 월간 리포트 조회 (docs/api/report.md).
 abstract interface class ReportRepository {
-  /// 리포트를 볼 수 있는 달. 최근 달부터.
-  Future<List<DateTime>> fetchMonths();
+  /// 리포트를 볼 수 있는 달(최근 달부터)과 처음 보여줄 달.
+  Future<ReportMonths> fetchMonths();
 
   /// [month]의 리포트. 그 달 거래가 없으면 null.
   Future<MonthlyReport?> fetchReport(DateTime month);
+}
+
+/// 백엔드 API로 월간 리포트를 읽는다 (백엔드 #422).
+/// - 달 목록: `GET /api/reports/months`
+/// - 리포트: `GET /api/reports?month=`. 지금은 월간 요약만 있고 `missed`, `gap`은 응답에 없다.
+/// - 카드 이름·이미지: `GET /api/cards`에서 `cardId`로 찾는다. 목록에 없는 카드(해지 등)는 뺀다.
+class ApiReportRepository implements ReportRepository {
+  const ApiReportRepository(this._api, this._cards);
+
+  final ApiClient _api;
+  final CardRepository _cards;
+
+  @override
+  Future<ReportMonths> fetchMonths() => _api.get(
+    ApiPaths.reportMonths,
+    parse: (data) {
+      final json = data as Map;
+      return ReportMonths(
+        months: [
+          for (final code in json['months'] as List? ?? const [])
+            ?_parseMonth(code),
+        ],
+        defaultMonth: _parseMonth(json['defaultMonth']),
+      );
+    },
+  );
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final (json, cards) = await (
+      _api.get(
+        ApiPaths.reports,
+        query: {'month': _monthCode(month)},
+        parse: (data) => data as Map?,
+      ),
+      _cards.fetchCards(const []),
+    ).wait;
+    if (json == null) return null;
+    final cardsById = {for (final card in cards) card.id: card};
+
+    CardBenefit? card(Object? item) => switch (item) {
+      final Map c => switch (cardsById['${c['cardId']}']) {
+        final owned? => CardBenefit(card: owned, benefit: c['benefit'] as int?),
+        null => null,
+      },
+      _ => null,
+    };
+    CategoryBenefit? category(Object? item) => switch (item) {
+      final Map c => switch (_categories[c['category']]) {
+        final category? => CategoryBenefit(
+          category: category,
+          benefit: c['benefit'] as int?,
+        ),
+        null => null,
+      },
+      _ => null,
+    };
+
+    final summary = json['summary'] as Map;
+    final status = json['dataStatus'] as Map? ?? const {};
+    return MonthlyReport(
+      month: DateTime(month.year, month.month),
+      inProgress: json['inProgress'] == true,
+      dataStatus: ReportDataStatus(
+        totalCount: status['totalCount'] as int? ?? 0,
+        calculatedCount: status['calculatedCount'] as int? ?? 0,
+        collectionIncomplete: status['collectionIncomplete'] == true,
+      ),
+      summary: ReportSummary(
+        receivedBenefit: summary['receivedBenefit'] as int?,
+        expectedBenefit: summary['expectedBenefit'] as int?,
+        bestCard: card(summary['bestCard']),
+        bestCategory: category(summary['bestCategory']),
+        cardBenefits: [
+          for (final item in summary['cards'] as List? ?? const []) ?card(item),
+        ],
+        nextMonthAdjustments: [
+          for (final item
+              in summary['nextMonthAdjustments'] as List? ?? const [])
+            if (_categories[(item as Map)['category']] case final category?)
+              BudgetAdjustment(
+                category: category,
+                amount: item['amount'] as int,
+              ),
+        ],
+      ),
+      // 놓친 혜택(missed)과 과거 비교(gap)는 서버가 아직 주지 않는다.
+    );
+  }
+
+  static final _categories = {
+    for (final c in SpendingCategory.values) c.code: c,
+  };
+
+  static String _monthCode(DateTime month) =>
+      '${month.year}-${month.month.toString().padLeft(2, '0')}';
+
+  /// `2026-11` → 2026년 11월 1일. 형식이 다르면 null.
+  static DateTime? _parseMonth(Object? code) {
+    if (code is! String) return null;
+    final parts = code.split('-');
+    if (parts.length != 2) return null;
+    final [year, month] = parts.map(int.tryParse).toList();
+    return year == null || month == null ? null : DateTime(year, month);
+  }
 }
 
 /// 가짜 데이터 (Figma REPORT-01~03 예시 값). [currentMonth] 이전 3개월을 보여준다.
@@ -23,12 +130,13 @@ class FakeReportRepository implements ReportRepository {
   final Duration delay;
 
   @override
-  Future<List<DateTime>> fetchMonths() async {
+  Future<ReportMonths> fetchMonths() async {
     await Future<void>.delayed(delay);
-    return [
+    final months = [
       for (var i = 1; i <= 3; i++)
         DateTime(currentMonth.year, currentMonth.month - i),
     ];
+    return ReportMonths(months: months, defaultMonth: months.first);
   }
 
   @override

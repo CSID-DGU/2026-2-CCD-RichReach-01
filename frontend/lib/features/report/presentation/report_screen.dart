@@ -31,7 +31,7 @@ enum ReportTab {
 }
 
 /// REPORT-01 월간 요약 · 02 놓친 혜택 · 03 과거 비교. 위의 칩으로 화면을, 오른쪽 위 칩으로 달을 바꾼다.
-/// 서버 API가 없어 지금은 가짜 데이터를 보여준다 (docs/api/report.md).
+/// 서버는 지금 월간 요약만 주어, 놓친 혜택·과거 비교는 값이 없으면 준비 중으로 보여준다 (docs/api/report.md).
 class ReportScreen extends ConsumerStatefulWidget {
   const ReportScreen({super.key});
 
@@ -46,7 +46,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Widget build(BuildContext context) {
     final months = ref.watch(reportMonthsProvider);
     final selected = ref.watch(selectedReportMonthProvider);
-    final month = selected ?? months.value?.firstOrNull;
+    final month =
+        selected ??
+        months.value?.defaultMonth ??
+        months.value?.months.firstOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -66,7 +69,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             children: [
               _ReportHeader(
                 month: month,
-                onPickMonth: () => _pickMonth(months.value ?? const [], month),
+                onPickMonth: () =>
+                    _pickMonth(months.value?.months ?? const [], month),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -255,20 +259,48 @@ class _ReportBody extends ConsumerWidget {
                 style: AppTextStyles.description,
               ),
             )
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(
-                AppDimens.screenPadding,
-                0,
-                AppDimens.screenPadding,
-                24,
-              ),
-              children: switch (tab) {
-                ReportTab.summary => _summary(context, ref, report),
-                ReportTab.missed => _missed(report),
-                ReportTab.gap => _gap(report),
+          : RefreshIndicator(
+              // 거래를 동기화하거나 시연 결제를 한 뒤 당겨서 다시 계산한 리포트를 받는다.
+              onRefresh: () async {
+                ref.invalidate(reportMonthsProvider);
+                return ref.refresh(monthlyReportProvider(month).future);
               },
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppDimens.screenPadding,
+                  0,
+                  AppDimens.screenPadding,
+                  24,
+                ),
+                children: switch (tab) {
+                  ReportTab.summary => _summary(context, ref, report),
+                  ReportTab.missed => switch (report.missed) {
+                    final missed? => _missed(report, missed),
+                    null => const [_Pending('놓친 혜택 분석은 준비 중이에요.')],
+                  },
+                  ReportTab.gap => switch (report.gap) {
+                    final gap? => _gap(gap),
+                    null => const [_Pending('과거 비교 분석은 준비 중이에요.')],
+                  },
+                },
+              ),
             ),
     );
+  }
+
+  /// 계산 범위 안내. 진행 중인 달, 계산하지 못한 거래, 수집 기간 부족을 알린다. 없으면 null.
+  static String? _coverageNote(MonthlyReport report) {
+    final m = report.month.month;
+    final status = report.dataStatus;
+    final notes = [
+      if (report.inProgress) '$m월은 아직 진행 중이라 오늘까지의 거래로 계산했어요.',
+      if (status.hasUncalculated)
+        '거래 ${status.totalCount}건 중 ${status.calculatedCount}건의 혜택을 계산했어요.',
+      if (status.collectionIncomplete && !report.inProgress)
+        '카드사에서 가져온 내역이 $m월 전체를 채우지 못했어요.',
+    ];
+    return notes.isEmpty ? null : notes.join('\n');
   }
 
   // ---- REPORT-01 월간 요약 ----
@@ -281,9 +313,13 @@ class _ReportBody extends ConsumerWidget {
     final s = report.summary;
     final maxBenefit = s.cardBenefits.fold(
       0,
-      (m, c) => c.benefit > m ? c.benefit : m,
+      (m, c) => (c.benefit ?? 0) > m ? c.benefit! : m,
     );
     return [
+      if (_coverageNote(report) case final note?) ...[
+        _Notice(note),
+        const SizedBox(height: 12),
+      ],
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
         child: Row(
@@ -295,7 +331,10 @@ class _ReportBody extends ConsumerWidget {
                 children: [
                   Text('${report.month.month}월 달 받은 혜택', style: _cardLabel),
                   const SizedBox(height: 40),
-                  Text(formatWon(s.receivedBenefit), style: _cardAmount),
+                  Text(switch (s.receivedBenefit) {
+                    final received? => formatWon(received),
+                    null => '계산할 수 없어요',
+                  }, style: _cardAmount),
                   if (s.expectedBenefit case final expected?) ...[
                     const SizedBox(height: 6),
                     _LightPill('예상 혜택  ${formatWon(expected)}'),
@@ -320,10 +359,7 @@ class _ReportBody extends ConsumerWidget {
             child: _Metric(
               label: '가장 잘 활용한 카드',
               value: s.bestCard?.card.name ?? '-',
-              caption: switch (s.bestCard) {
-                final best? => '혜택 ${formatWon(best.benefit)}',
-                null => null,
-              },
+              caption: _benefitCaption(s.bestCard?.benefit),
             ),
           ),
           const SizedBox(width: 10),
@@ -331,10 +367,7 @@ class _ReportBody extends ConsumerWidget {
             child: _Metric(
               label: '가장 잘 활용한 업종',
               value: s.bestCategory?.category.label ?? '-',
-              caption: switch (s.bestCategory) {
-                final best? => '혜택 ${formatWon(best.benefit)}',
-                null => null,
-              },
+              caption: _benefitCaption(s.bestCategory?.benefit),
             ),
           ),
         ],
@@ -347,8 +380,11 @@ class _ReportBody extends ConsumerWidget {
             for (final c in s.cardBenefits)
               _BarRow(
                 label: c.card.name,
-                fraction: maxBenefit == 0 ? 0 : c.benefit / maxBenefit,
-                amount: formatWon(c.benefit),
+                fraction: maxBenefit == 0 ? 0 : (c.benefit ?? 0) / maxBenefit,
+                amount: switch (c.benefit) {
+                  final benefit? => formatWon(benefit),
+                  null => '계산 불가',
+                },
               ),
           ],
         ),
@@ -397,10 +433,12 @@ class _ReportBody extends ConsumerWidget {
     ];
   }
 
+  static String? _benefitCaption(int? benefit) =>
+      benefit == null ? null : '혜택 ${formatWon(benefit)}';
+
   // ---- REPORT-02 놓친 혜택 ----
 
-  List<Widget> _missed(MonthlyReport report) {
-    final m = report.missed;
+  List<Widget> _missed(MonthlyReport report, MissedBenefits m) {
     final maxReason = m.reasons.fold(0, (x, r) => r.amount > x ? r.amount : x);
     return [
       SummaryCard(
@@ -468,8 +506,7 @@ class _ReportBody extends ConsumerWidget {
 
   // ---- REPORT-03 과거 비교 ----
 
-  List<Widget> _gap(MonthlyReport report) {
-    final g = report.gap;
+  List<Widget> _gap(BenefitGap g) {
     return [
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -555,6 +592,60 @@ TextStyle get _cardAmount => AppTextStyles.title.copyWith(
   height: 1.35,
   color: AppColors.onPrimary,
 );
+
+/// 아직 서버가 계산하지 않는 화면의 안내.
+class _Pending extends StatelessWidget {
+  const _Pending(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 120),
+      child: Text(
+        message,
+        textAlign: TextAlign.center,
+        style: AppTextStyles.description,
+      ),
+    );
+  }
+}
+
+/// 계산 범위 안내 (예: "거래 42건 중 39건의 혜택을 계산했어요.").
+class _Notice extends StatelessWidget {
+  const _Notice(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.primarySubtle,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline, size: 16, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 11,
+                height: 1.45,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// 요약 카드 안의 연보라 알약 (예: "예상 혜택 32,400원").
 class _LightPill extends StatelessWidget {
@@ -730,10 +821,14 @@ class _BarRow extends StatelessWidget {
           const SizedBox(width: 8),
           SizedBox(
             width: 58,
-            child: Text(
-              amount,
-              textAlign: TextAlign.right,
-              style: text.copyWith(fontWeight: FontWeight.w600),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                amount,
+                maxLines: 1,
+                style: text.copyWith(fontWeight: FontWeight.w600),
+              ),
             ),
           ),
         ],

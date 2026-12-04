@@ -14,7 +14,7 @@
 | [결제 전 카드 추천](recommendation.md) | 카드 추천, 대화 기록, 시연용 결제 (RECOMMEND-00 ~ 03) |
 | [추천 AI](recommendation-chat.md) | 자연어 질문 `/chat`, 카드사 원문 검색 (백엔드) |
 | [월 예산 챗봇](plan-chat.md) | 예산 대화 미리보기·확정 (백엔드) |
-| [리포트](report.md) | 월간 요약, 놓친 혜택, 과거 비교 (REPORT-01 ~ 03). **API 제안 단계** |
+| [리포트](report.md) | 월간 요약, 놓친 혜택, 과거 비교 (REPORT-01 ~ 03). 월간 요약은 연동, 놓친 혜택·과거 비교는 **API 제안 단계** |
 | [설정](settings.md) | 설정 홈, 카드 연결 관리, 카드 정보, 내 정보, 비밀번호 변경, 알림 설정, 로그아웃, 회원 탈퇴 (SETTINGS-01 ~ 08) |
 | [백엔드와 정할 것](questions.md) | 남은 질문과 정리된 질문 (Q1 ~ Q22) |
 | [API 명세](openapi.json) | 전체 REST API (OpenAPI). 보는 방법은 [공통 약속](common.md#api-명세-보기) |
@@ -48,7 +48,7 @@
 | 설정 | SETTINGS-03 카드 정보 | `GET /api/cards/{cardId}/settings`, `PUT /api/connections/{connectionId}/auto-sync`, `PUT /api/cards/selection` | ✅ | ✅ (선택 변경 뒤 서버 재계산·변경 안내 11-30) |
 | 설정 | SETTINGS-04 내 정보 · 06 알림 설정 | `GET`·`PATCH /api/users/me`, `GET`·`PUT /api/users/me/notification-settings` | ✅ | ✅ (11-30) |
 | 설정 | 혜택 자료 기준일 | `GET /api/benefits/meta` | ✅ | ✅ (11-30) |
-| 리포트 | REPORT-01~03 월간 요약·놓친 혜택·과거 비교 | `GET /api/reports/months`, `GET /api/reports?month=` (월간 요약, #419. 놓친 혜택·과거 비교는 제안) | 🟡 가짜 데이터 | - |
+| 리포트 | REPORT-01~03 월간 요약·놓친 혜택·과거 비교 | `GET /api/reports/months`, `GET /api/reports?month=` (월간 요약, #419. 놓친 혜택·과거 비교는 제안) | 🟡 월간 요약만 (#424, 나머지 탭은 준비 중 안내) | - |
 
 <details>
 <summary>실제 계정 확인 기록 (2026-11-15 ~ 16)</summary>

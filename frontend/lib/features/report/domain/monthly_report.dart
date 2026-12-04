@@ -1,20 +1,67 @@
 import '../../onboarding/domain/owned_card.dart';
 import '../../onboarding/domain/transaction.dart';
 
+/// 리포트를 볼 수 있는 달과 처음 보여줄 달.
+class ReportMonths {
+  const ReportMonths({required this.months, required this.defaultMonth});
+
+  /// 거래가 있는 달 (1일). 최근 달부터이고 이번 달도 들어 있다.
+  final List<DateTime> months;
+
+  /// 처음 보여줄 달. 가장 최근의 지난달이고, 없으면 이번 달. 거래가 없으면 null.
+  final DateTime? defaultMonth;
+}
+
 /// 한 달 리포트 (REPORT-01~03). 금액은 모두 원 단위이고, 혜택은 카드 혜택 규칙으로 계산한 추정값이다.
+/// 혜택이 null이면 "계산할 수 없음"이고 0원과 다르다.
 class MonthlyReport {
   const MonthlyReport({
     required this.month,
     required this.summary,
-    required this.missed,
-    required this.gap,
+    this.inProgress = false,
+    this.dataStatus = const ReportDataStatus.complete(),
+    this.missed,
+    this.gap,
   });
 
   /// 리포트의 달 (1일)
   final DateTime month;
+
+  /// 아직 끝나지 않은 달(이번 달)인지
+  final bool inProgress;
+
+  /// 계산에 쓴 거래의 범위
+  final ReportDataStatus dataStatus;
   final ReportSummary summary;
-  final MissedBenefits missed;
-  final BenefitGap gap;
+
+  /// 놓친 혜택·과거 비교. 서버가 아직 계산하지 않으면 null.
+  final MissedBenefits? missed;
+  final BenefitGap? gap;
+}
+
+/// 리포트 계산에 쓴 거래의 범위.
+class ReportDataStatus {
+  const ReportDataStatus({
+    required this.totalCount,
+    required this.calculatedCount,
+    required this.collectionIncomplete,
+  });
+
+  /// 모든 거래를 계산한 상태
+  const ReportDataStatus.complete()
+    : totalCount = 0,
+      calculatedCount = 0,
+      collectionIncomplete = false;
+
+  /// 그 달의 유효 거래 수(전액 취소 제외)와, 그중 혜택을 계산한 거래 수
+  final int totalCount;
+  final int calculatedCount;
+
+  /// 카드사에서 가져온 내역이 그 달 전체를 채우지 못했는지
+  final bool collectionIncomplete;
+
+  /// 계산하지 못한 거래가 있는지 (혜택 규칙이 없는 카드, 업종을 모르는 거래 등)
+  bool get hasUncalculated => calculatedCount < totalCount;
 }
 
 /// REPORT-01 월간 요약.
@@ -28,25 +75,25 @@ class ReportSummary {
     required this.nextMonthAdjustments,
   });
 
-  /// 그 달 실제 거래로 계산한 혜택 ("11월 달 받은 혜택")
-  final int receivedBenefit;
+  /// 그 달 실제로 쓴 카드 기준의 혜택 ("11월 달 받은 혜택"). 계산한 거래가 없으면 null.
+  final int? receivedBenefit;
 
-  /// 그 달 플랜의 예상 혜택. 플랜이 없었으면 null.
+  /// 같은 소비를 플랜대로 나눴을 때의 예상 혜택. 모르면 null.
   final int? expectedBenefit;
 
   /// 가장 잘 활용한 카드·업종. 혜택이 없었으면 null.
   final CardBenefit? bestCard;
   final CategoryBenefit? bestCategory;
 
-  /// 카드별 받은 혜택. 혜택이 큰 카드부터.
+  /// 카드별 받은 혜택. 혜택이 큰 카드부터, 계산할 수 없는 카드는 뒤.
   final List<CardBenefit> cardBenefits;
 
   /// 다음 달 예산에 반영할 내용 (업종별 증감). 없으면 빈 목록.
   final List<BudgetAdjustment> nextMonthAdjustments;
 
   /// 예상 혜택 대비 받은 혜택 (0 이상). 예상 혜택을 모르면 null.
-  double? get achievement => switch (expectedBenefit) {
-    final expected? when expected > 0 => receivedBenefit / expected,
+  double? get achievement => switch ((receivedBenefit, expectedBenefit)) {
+    (final received?, final expected?) when expected > 0 => received / expected,
     _ => null,
   };
 }
@@ -55,14 +102,18 @@ class CardBenefit {
   const CardBenefit({required this.card, required this.benefit});
 
   final OwnedCard card;
-  final int benefit;
+
+  /// 계산할 수 있는 혜택 규칙이 없는 카드면 null
+  final int? benefit;
 }
 
 class CategoryBenefit {
   const CategoryBenefit({required this.category, required this.benefit});
 
   final SpendingCategory category;
-  final int benefit;
+
+  /// 계산한 거래가 없는 업종이면 null
+  final int? benefit;
 }
 
 /// 다음 달 예산 조정 한 가지 (예: 쇼핑 -20,000원).

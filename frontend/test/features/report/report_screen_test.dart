@@ -44,7 +44,7 @@ class _LongCardNames extends FakeReportRepository {
   @override
   Future<MonthlyReport?> fetchReport(DateTime month) async {
     final report = (await super.fetchReport(month))!;
-    final m = report.missed;
+    final m = report.missed!;
     return MonthlyReport(
       month: report.month,
       summary: report.summary,
@@ -67,6 +67,45 @@ class _LongCardNames extends FakeReportRepository {
       ),
     );
   }
+}
+
+/// 서버처럼 이번 달 진행 중 리포트, 계산하지 못한 혜택, 놓친 혜택·과거 비교 없음을 돌려주는 저장소.
+class _ServerLike extends FakeReportRepository {
+  _ServerLike() : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  static const _card = OwnedCard(
+    id: 'NO-RULE',
+    name: '규칙 없는 카드',
+    company: CardCompany.nh,
+    maskedNumber: '0001',
+    type: CardType.check,
+    analysisStatus: AnalysisStatus.available,
+  );
+
+  @override
+  Future<ReportMonths> fetchMonths() async => ReportMonths(
+    months: [testCurrentMonth, DateTime(2026, 9)],
+    defaultMonth: testCurrentMonth,
+  );
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async => MonthlyReport(
+    month: month,
+    inProgress: true,
+    dataStatus: const ReportDataStatus(
+      totalCount: 42,
+      calculatedCount: 39,
+      collectionIncomplete: false,
+    ),
+    summary: const ReportSummary(
+      receivedBenefit: null,
+      expectedBenefit: null,
+      bestCard: null,
+      bestCategory: null,
+      cardBenefits: [CardBenefit(card: _card, benefit: null)],
+      nextMonthAdjustments: [],
+    ),
+  );
 }
 
 void main() {
@@ -156,6 +195,34 @@ void main() {
     expect(findText('8월 리포트'), findsOneWidget);
   });
 
+  testWidgets('서버 리포트: 처음 달, 계산 범위 안내, 계산할 수 없는 혜택, 준비 중 탭', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, report: _ServerLike());
+
+    // 처음 보여줄 달은 서버가 정한 달(이번 달)
+    expect(findText('10월 리포트'), findsOneWidget);
+    expect(
+      findText(
+        '10월은 아직 진행 중이라 오늘까지의 거래로 계산했어요.\n'
+        '거래 42건 중 39건의 혜택을 계산했어요.',
+      ),
+      findsOneWidget,
+    );
+    expect(findText('계산할 수 없어요'), findsOneWidget);
+    expect(findText('계산 불가'), findsOneWidget);
+    // 예상 혜택을 모르면 예상 혜택과 달성률 도넛을 숨긴다.
+    expect(find.textContaining('예상 혜택'), findsNothing);
+    // 진행 중인 달의 다음 달은 이번 달이 아니라 플랜 버튼이 없다.
+    expect(find.textContaining('플랜 만들기'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(findText('놓친 혜택'));
+    await tester.pumpAndSettle();
+    expect(findText('놓친 혜택 분석은 준비 중이에요.'), findsOneWidget);
+    await tester.tap(findText('과거 비교'));
+    await tester.pumpAndSettle();
+    expect(findText('과거 비교 분석은 준비 중이에요.'), findsOneWidget);
+  });
+
   test('달성률과 개선율', () {
     const summary = ReportSummary(
       receivedBenefit: 29800,
@@ -175,5 +242,14 @@ void main() {
     expect(gap.improvement, 0.5);
     const none = BenefitGap(habitBenefit: 0, optimalBenefit: 100, changes: []);
     expect(none.improvement, isNull);
+    const unknown = ReportSummary(
+      receivedBenefit: null,
+      expectedBenefit: 32400,
+      bestCard: null,
+      bestCategory: null,
+      cardBenefits: [],
+      nextMonthAdjustments: [],
+    );
+    expect(unknown.achievement, isNull);
   });
 }

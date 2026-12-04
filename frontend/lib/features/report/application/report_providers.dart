@@ -1,20 +1,28 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_config.dart';
+import '../../../core/network/api_providers.dart';
+import '../../onboarding/application/onboarding_data_providers.dart';
 import '../../plan/application/monthly_plan_providers.dart';
 import '../data/report_repository.dart';
 import '../domain/monthly_report.dart';
 
-/// 리포트 저장소. 서버 API가 없어 실제 모드에서도 가짜 데이터를 쓴다 (docs/api/report.md 참고).
+/// 리포트 저장소. `USE_FAKE_API=false`면 백엔드 API를 쓴다.
 final reportRepositoryProvider = Provider<ReportRepository>(
-  (ref) => FakeReportRepository(currentMonth: ref.watch(currentMonthProvider)),
+  (ref) => ApiConfig.useFakeApi
+      ? FakeReportRepository(currentMonth: ref.watch(currentMonthProvider))
+      : ApiReportRepository(
+          ref.watch(apiClientProvider),
+          ref.watch(cardRepositoryProvider),
+        ),
 );
 
-/// 리포트를 볼 수 있는 달. 최근 달부터.
-final reportMonthsProvider = FutureProvider.autoDispose<List<DateTime>>(
+/// 리포트를 볼 수 있는 달(최근 달부터)과 처음 보여줄 달.
+final reportMonthsProvider = FutureProvider.autoDispose<ReportMonths>(
   (ref) => ref.watch(reportRepositoryProvider).fetchMonths(),
 );
 
-/// 사용자가 고른 달. null이면 볼 수 있는 가장 최근 달.
+/// 사용자가 고른 달. null이면 서버가 정한 처음 보여줄 달.
 final selectedReportMonthProvider =
     NotifierProvider<SelectedReportMonth, DateTime?>(SelectedReportMonth.new);
 

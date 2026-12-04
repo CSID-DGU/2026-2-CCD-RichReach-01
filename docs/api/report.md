@@ -2,7 +2,7 @@
 
 > 공통 형식(응답 감싸기, 금액·날짜·enum 표기, 인증)은 [공통 약속](common.md)을 따릅니다. 예시 JSON은 `ApiResponse`의 `data` 부분만 적었습니다.
 > 기준 디자인: Figma `05 Report UI` (REPORT-01 월간 요약, 02 놓친 혜택, 03 과거 비교)
-> 상태: **월간 요약까지 서버 API가 있습니다(#419).** 아래 "구현된 API"가 실제 형식이고, "제안 API"의 `missed`, `gap`은 아직 없습니다. 앱은 지금 가짜 데이터로 화면을 보여 줍니다(프론트 #418).
+> 상태: **월간 요약까지 서버 API가 있고 앱도 연동했습니다(백엔드 #419, 프론트 #424).** 아래 "구현된 API"가 실제 형식이고, "제안 API"의 `missed`, `gap`은 아직 없습니다. 앱은 두 값이 없으면 놓친 혜택·과거 비교 탭에 "준비 중" 안내를 보여 줍니다.
 
 ## 구현된 API (#419)
 
@@ -63,6 +63,8 @@
 - "12월 플랜 만들기/보기"는 지난달 리포트에서만 보입니다. 이번 달 플랜이 없으면 새 달 예산 초안(`GET /api/plans/month-draft`)으로 예산 화면(ONB-06)을 열고, 있으면 월간 플랜 탭으로 갑니다. (리포트 API와 상관없음)
 
 ## 제안 API
+
+> 달 목록과 `summary`는 위 "구현된 API"가 실제 형식입니다. 이 절에서는 아직 없는 `missed`, `gap`의 제안만 유효합니다.
 
 ### 리포트 달 목록 `GET /api/reports/months`
 
@@ -137,8 +139,12 @@
 
 ## 앱 구현
 
-- 저장소 `ReportRepository`(`fetchMonths`, `fetchReport`)를 나눠 두었고, 지금은 실제 모드에서도 가짜 저장소(`FakeReportRepository`, Figma 예시 값)를 씁니다. API가 생기면 서버 구현만 추가합니다.
-- 카드 이름·이미지는 `cardId`로 보유카드 목록에서 찾고, 업종 이름은 앱의 11개 업종 이름을 씁니다. (Figma의 "외식"은 앱에서 "음식·배달")
+- 저장소 `ReportRepository`(`fetchMonths`, `fetchReport`). 실제 모드는 `ApiReportRepository`(#424), 가짜 모드는 `FakeReportRepository`(Figma 예시 값)를 씁니다.
+- 처음 여는 달은 `defaultMonth`, 달 칩에서는 `months` 전체(이번 달 포함)를 고를 수 있습니다.
+- 카드 이름·이미지는 `cardId`로 보유카드 목록에서 찾고, 목록에 없는 카드는 뺍니다. 업종 이름은 앱의 11개 업종 이름을 씁니다. (Figma의 "외식"은 앱에서 "음식·배달")
+- 혜택이 `null`이면 받은 혜택은 "계산할 수 없어요", 카드별 혜택은 "계산 불가"로 보여 줍니다. `expectedBenefit`이 `null`이면 예상 혜택과 달성률 도넛을, `nextMonthAdjustments`가 비면 "다음 달에 반영할 내용"을 숨깁니다.
+- `inProgress`, `calculatedCount < totalCount`, `collectionIncomplete`이면 요약 위에 계산 범위 안내를 보여 줍니다.
+- 리포트 화면을 아래로 당기면 달 목록과 리포트를 다시 받습니다.
 
 ## 백엔드와 정할 것
 
