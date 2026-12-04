@@ -191,6 +191,17 @@ class CardSettingsApiTest {
     // ---- 카드 정보 조회 ----
 
     @Test
+    @DisplayName("카드 정보는 카드사 계정에 저장된 결제일을 준다")
+    void cardSettingsWithPaymentDay() throws Exception {
+        CodefOrgAccount account = connect(user, KB);
+        OwnedCard card = card(user, account, CardCompany.KB, "테스트 카드", "1111");
+        jdbc.update("update codef_org_accounts set payment_day = 14 where id = ?", account.getId());
+
+        call(get("/api/cards/" + card.getId() + "/settings"), token).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.paymentDay").value(14));
+    }
+
+    @Test
     @DisplayName("카드 정보는 연결된 계정의 가린 아이디·자동 동기화·전월 기간을 주고, 알 수 없는 결제일은 null이다")
     void cardSettings() throws Exception {
         CodefOrgAccount account = connect(user, KB);

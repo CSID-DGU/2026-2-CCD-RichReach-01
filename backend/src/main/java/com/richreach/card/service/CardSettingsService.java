@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
  * {@code CARD-001}이다.
  *
  * <ul>
- *   <li>결제일은 카드사에서 아직 가져오지 않아서 {@code null}이다. 임의의 값을 만들지 않는다.</li>
+ *   <li>결제일은 카드 동기화 때 청구내역에서 확인한 카드사 계정의 값이다. 모르면 {@code null}이고 임의의 값을 만들지 않는다.</li>
  *   <li>실적 이용기간은 전월 1일부터 말일까지로 계산한다. 카드사별로 다른 기준은 반영하지 않는다.</li>
  *   <li>연결 계정은 카드사 연동 도메인의 서비스로 읽는다.</li>
  * </ul>
@@ -48,7 +48,7 @@ public class CardSettingsService {
             card.getCardName(),
             OwnedCard.lastFourDigits(card.getMaskedNumber()),
             card.isAnalysisTarget(),
-            null,
+            accounts.findPaymentDay(userId, card.getOrgAccountId()).orElse(null),
             new CardSettingsResponse.Period(previous.atDay(1), previous.atEndOfMonth()),
             account);
     }
