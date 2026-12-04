@@ -15,7 +15,7 @@
 ## 확인한 테스트
 
 - Docker MySQL Testcontainers: `ReportApiTest`, `ReportInputLoaderTest`, `ReportDtoTest` 통과.
-- 로컬 OR-Tools: `ReallocationCalculatorTest`의 월 한도, 고정 거래, 업종 미확인, 단일 후보 카드 사례 통과.
+- 로컬 OR-Tools: `ReallocationCalculatorTest`의 월 한도, 고정 거래, 업종 미확인, 단일 후보 카드 사례와 기존 `SimpleBenefitCalculator`의 실제 규칙 재생 사례 통과.
 - 기존 `ForecastCpSatPlannerTest`, `CpSatPlanStrategyRunnerTest` 통과.
 - Flutter SDK가 이 PC에서 확인되지 않아 앱 테스트는 실행하지 못했다.
 
