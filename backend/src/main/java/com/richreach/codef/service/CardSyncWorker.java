@@ -15,6 +15,7 @@ import com.richreach.global.util.Times;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 작업을 읽는 단계부터 어떤 오류가 나도 작업이 진행 중으로 남지 않도록 실패로 기록한다.
  *
  * <p>카드 목록을 성공적으로 읽으면 보유카드로 먼저 저장하고, 이어서 승인내역을 수집한 뒤에 작업 결과를 기록한다.
+ * 승인내역 수집이 모두 성공하면 결제일도 확인한다. ({@link PaymentDayCollector}) 결제일 확인 결과는 작업 결과에 영향을 주지 않는다.
  * 다음 경우에는 <b>보유카드를 건드리지 않는다.</b>
  * <ul>
  *   <li>응답에 있는 카드 수와 읽어낸 카드 수가 다르면 응답 형식이 예상과 다른 것이다. 저장하면 카드가 잘못 사라질 수
@@ -50,6 +52,7 @@ public class CardSyncWorker {
     private final CodefCardClient cards;
     private final OwnedCardService ownedCards;
     private final ApprovalCollector collector;
+    private final PaymentDayCollector paymentDays;
     private final TransactionTemplate transaction;
     private final CodefSyncProperties properties;
     private final CodefProperties codefProperties;
@@ -84,7 +87,8 @@ public class CardSyncWorker {
                 synced = true;
                 if (!result.cards().isEmpty()) {
                     target = new CollectTarget(CardCompany.fromOrganizationCode(account.getOrganization()), connectedId,
-                        account.getOrganization(), previousRange(account), collectDeadline(job));
+                        account.getOrganization(), previousRange(account), account.getPaymentDay(),
+                        account.getPaymentDayCheckedAt(), collectDeadline(job));
                     toSave = new CardsToSave(account.getConnection().getUser().getId(), account.getId(),
                         CardCompany.fromOrganizationCode(account.getOrganization()), result.cards().stream()
                             .map(card -> new CollectedCard(card.name(), card.number(), card.type())).toList());
@@ -101,6 +105,7 @@ public class CardSyncWorker {
 
         try {
             ApprovalCollector.Result collection = null;
+            Set<Integer> days = null;
             if (toSave != null) {
                 // 카드를 먼저 저장해야 승인내역을 카드에 짝지을 수 있다. 작업은 수집이 끝날 때까지 진행 중으로 둔다.
                 if (!saveCards(jobId, toSave)) {
@@ -108,18 +113,23 @@ public class CardSyncWorker {
                 }
                 collection = collector.collect(toSave.userId(), target.company(), target.connectedId(),
                     target.organization(), target.previous(), target.deadline());
+                // 승인내역 수집이 실패했거나 일부만 됐으면 카드사에 호출을 더 보내지 않는다.
+                if (ApprovalCollector.SUCCESS.equals(collection.status())) {
+                    days = paymentDays.collect(target.company(), target.connectedId(), target.organization(),
+                        target.paymentDay(), target.paymentDayCheckedAt(), target.deadline());
+                }
             }
-            record(jobId, update, synced, collection);
+            record(jobId, update, synced, collection, days);
         } catch (RuntimeException e) {
             // 보유카드를 저장하다 실패하면 같은 트랜잭션의 작업 결과도 함께 되돌려진다. 진행 중으로 남지 않게 실패로 다시 기록한다.
             log.error("카드 동기화 결과를 저장하지 못했습니다: jobId={}, type={}", jobId, e.getClass().getSimpleName());
-            record(jobId, j -> j.markFailed(SyncFailure.RESULT_ERROR, true, now()), false, null);
+            record(jobId, j -> j.markFailed(SyncFailure.RESULT_ERROR, true, now()), false, null, null);
         }
     }
 
     /** 실행기가 작업을 받지 못했을 때(대기열이 가득 참) 진행 중으로 남기지 않고 실패로 기록한다. */
     public void markRejected(long jobId) {
-        record(jobId, job -> job.markFailed(SyncFailure.RESULT_ERROR, true, now()), false, null);
+        record(jobId, job -> job.markFailed(SyncFailure.RESULT_ERROR, true, now()), false, null, null);
     }
 
     /** 보유카드를 저장한다. 이미 끝났거나 제한 시간이 지난 작업이면 저장하지 않고 false를 돌려준다. */
@@ -136,7 +146,7 @@ public class CardSyncWorker {
     }
 
     private void record(long jobId, Consumer<CodefSyncJob> update, boolean synced,
-                        ApprovalCollector.Result collection) {
+                        ApprovalCollector.Result collection, Set<Integer> days) {
         // 계정을 읽기 전에 같은 사용자 잠금을 잡아 자동 동기화 설정 변경과 저장 순서를 직렬화한다.
         transaction.executeWithoutResult(status -> jobs.findUserIdById(jobId).ifPresent(userId -> {
             userLock.lock(userId);
@@ -154,6 +164,9 @@ public class CardSyncWorker {
                     ApprovalCollector.Range range = collection.range();
                     account.recordCollectedRange(range == null ? null : range.from(), range == null ? null : range.to(),
                         range == null ? null : range.cardIds());
+                }
+                if (days != null) {
+                    account.recordPaymentDays(days, now());
                 }
                 if (synced) {
                     account.markSynced(now());
@@ -188,7 +201,8 @@ public class CardSyncWorker {
 
     /** 승인내역을 수집할 대상. connectedId가 들어 있어서 로그에 남기지 않는다. */
     private record CollectTarget(CardCompany company, String connectedId, String organization,
-                                 ApprovalCollector.Range previous, LocalDateTime deadline) {
+                                 ApprovalCollector.Range previous, Integer paymentDay,
+                                 LocalDateTime paymentDayCheckedAt, LocalDateTime deadline) {
 
         @Override
         public String toString() {
