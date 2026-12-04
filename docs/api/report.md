@@ -2,7 +2,51 @@
 
 > 공통 형식(응답 감싸기, 금액·날짜·enum 표기, 인증)은 [공통 약속](common.md)을 따릅니다. 예시 JSON은 `ApiResponse`의 `data` 부분만 적었습니다.
 > 기준 디자인: Figma `05 Report UI` (REPORT-01 월간 요약, 02 놓친 혜택, 03 과거 비교)
-> 상태: **서버 API 없음.** 앱은 가짜 데이터로 화면을 만들었고(프론트 #418), 아래는 **프론트가 제안하는 형식**입니다. 이름과 구조는 편하게 바꿔 주세요.
+> 상태: **월간 요약까지 서버 API가 있습니다(#419).** 아래 "구현된 API"가 실제 형식이고, "제안 API"의 `missed`, `gap`은 아직 없습니다. 앱은 지금 가짜 데이터로 화면을 보여 줍니다(프론트 #418).
+
+## 구현된 API (#419)
+
+### `GET /api/reports/months`
+
+```json
+{ "months": ["2026-12", "2026-11", "2026-10"], "defaultMonth": "2026-11" }
+```
+
+- 전액 취소가 아닌 거래가 있는 달, 최근 달부터. **이번 달도 포함**합니다.
+- `defaultMonth`: 처음 보여줄 달. 가장 최근의 지난달이고, 지난달이 없으면 이번 달, 거래가 없으면 `null`.
+
+### `GET /api/reports?month=2026-11`
+
+```json
+{
+  "month": "2026-11",
+  "inProgress": false,
+  "aggregatedAt": "2026-12-04T10:00:00",
+  "dataStatus": { "partial": false, "totalCount": 42, "calculatedCount": 42, "unsupportedCardCount": 0,
+                  "unidentifiedCount": 0, "noRuleCount": 0, "collectionIncomplete": false,
+                  "collectedFrom": "2026-09-01" },
+  "confirmedOnly": true,
+  "summary": {
+    "receivedBenefit": 29800,
+    "expectedBenefit": null,
+    "bestCard": { "cardId": 3, "spendAmount": 410000, "transactionCount": 20, "benefit": 14200 },
+    "bestCategory": { "category": "DINING", "spendAmount": 230000, "transactionCount": 14, "benefit": 11800 },
+    "cards": [],
+    "categories": [],
+    "nextMonthAdjustments": []
+  }
+}
+```
+
+- `receivedBenefit`: 실제 사용한 카드 기준의 **예상** 혜택. 분석에서 뺀 카드의 거래도 넣습니다. 계산한 거래가 하나도 없으면 `null`이고, `0`은 확인된 0원입니다.
+- `expectedBenefit`: 같은 소비를 다시 배분한 혜택. **아직 계산하지 않아 `null`** 입니다. 앱은 보조 금액과 달성률 도넛을 숨겨야 합니다.
+- 계산할 수 있는 혜택 규칙이 없는 카드의 거래는 계산하지 않은 것으로 보고 `noRuleCount`에 셉니다. 그런 카드·업종의 `benefit`은 **`null`**이고(화면은 "계산할 수 없어요"), 규칙이 있는데 업종이나 실적이 맞지 않아 받지 못한 것은 `0`입니다. 판단은 카드 단위입니다.
+- `bestCard`, `bestCategory`: 혜택이 없으면 `null`. `cards`, `categories`는 거래가 있는 것 전부이고 혜택, 사용액이 큰 순서입니다.
+- `dataStatus.partial`: 진행 중인 달이거나, 수집 기간이 부족하거나, 계산하지 못한 거래가 있으면 `true`. 화면의 "42건 중 39건을 계산했어요"는 `calculatedCount`, `totalCount`로 만듭니다.
+- `nextMonthAdjustments`: 계산 규칙이 정해지기 전이라 항상 빈 목록입니다.
+- `missed`, `gap`은 **응답에 없습니다.** 앱은 두 값이 없을 때를 처리해야 합니다.
+- 유효한 거래가 없는 달은 `data`가 `null`. `month`가 없거나 형식이 틀리거나 아직 오지 않은 달이면 400 `COMMON-400`.
+- 보유카드는 **지금의** 활성 카드 기준입니다. 카드 상품을 알 수 없는 카드의 거래는 `unsupportedCardCount`로만 셉니다.
 
 지난달까지의 실제 거래로 "받은 혜택", "놓친 혜택", "플랜대로 썼다면 더 받았을 혜택"을 보여 주는 화면입니다. 금액은 모두 카드 혜택 규칙으로 계산한 **추정값**이고, 카드사가 지급한 금액이 아닙니다.
 

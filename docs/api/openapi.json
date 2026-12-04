@@ -17,6 +17,32 @@
     }
   ],
   "paths": {
+    "/api/reports/months": {
+      "get": {
+        "tags": ["report-controller"],
+        "summary": "리포트를 볼 수 있는 달. data: { months: [yyyy-MM], defaultMonth }",
+        "operationId": "reportMonths",
+        "responses": {
+          "200": { "description": "OK. 형식은 docs/api/report.md" },
+          "401": { "description": "AUTH-001" }
+        }
+      }
+    },
+    "/api/reports": {
+      "get": {
+        "tags": ["report-controller"],
+        "summary": "월간 리포트(월간 요약). 거래가 없는 달은 data가 null",
+        "operationId": "monthlyReport",
+        "parameters": [
+          { "name": "month", "in": "query", "required": true, "schema": { "type": "string", "example": "2026-11" } }
+        ],
+        "responses": {
+          "200": { "description": "OK. data: { month, inProgress, aggregatedAt, dataStatus, confirmedOnly, summary }. 형식은 docs/api/report.md" },
+          "400": { "description": "COMMON-400: 월 형식 오류 또는 아직 오지 않은 달" },
+          "401": { "description": "AUTH-001" }
+        }
+      }
+    },
     "/api/users/me/notification-settings": {
       "get": {
         "tags": ["notification-settings-controller"],

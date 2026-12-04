@@ -1,0 +1,288 @@
+package com.richreach.report;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+import com.richreach.TestcontainersConfiguration;
+import com.richreach.auth.repository.RefreshTokenRepository;
+import com.richreach.auth.service.AuthTokenService;
+import com.richreach.card.dto.CollectedCard;
+import com.richreach.card.repository.OwnedCardRepository;
+import com.richreach.card.service.OwnedCardService;
+import com.richreach.codef.entity.CardCompany;
+import com.richreach.codef.entity.CodefConnection;
+import com.richreach.codef.entity.CodefOrgAccount;
+import com.richreach.codef.repository.CodefConnectionRepository;
+import com.richreach.codef.repository.CodefOrgAccountRepository;
+import com.richreach.global.category.SpendingCategory;
+import com.richreach.transaction.SelectedCards;
+import com.richreach.transaction.dto.CollectedTransaction;
+import com.richreach.transaction.service.TransactionStoreService;
+import com.richreach.user.entity.User;
+import com.richreach.user.repository.UserRepository;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Base64;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/** 리포트 달 목록과 월간 요약을 보안 필터와 실제 MySQL로 확인한다. */
+@ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+class ReportApiTest {
+
+    @DynamicPropertySource
+    static void encryptionKey(DynamicPropertyRegistry registry) {
+        byte[] key = new byte[32];
+        new SecureRandom().nextBytes(key);
+        registry.add("app.encryption.key", () -> Base64.getEncoder().encodeToString(key));
+    }
+
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-10T03:00:00Z"), ZoneId.of("Asia/Seoul"));
+    private static final AtomicInteger SEQUENCE = new AtomicInteger();
+
+    @TestConfiguration
+    static class FixedClockConfig {
+
+        @Bean
+        @Primary
+        Clock fixedClock() {
+            return CLOCK;
+        }
+
+    }
+
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private TransactionStoreService store;
+    @Autowired
+    private OwnedCardService ownedCardService;
+    @Autowired
+    private OwnedCardRepository ownedCards;
+    @Autowired
+    private UserRepository users;
+    @Autowired
+    private CodefConnectionRepository connections;
+    @Autowired
+    private CodefOrgAccountRepository orgAccounts;
+    @Autowired
+    private RefreshTokenRepository refreshTokens;
+    @Autowired
+    private AuthTokenService authTokenService;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private User user;
+    private String token;
+    private long strong;
+    private long weak;
+
+    @BeforeEach
+    void setUp() {
+        user = newUser();
+        token = authTokenService.issue(user.getId()).accessToken();
+        List<Long> cards = newCards(user, 2);
+        strong = cards.get(0);
+        weak = cards.get(1);
+        // strong: 카페 10%(월 한도 1,500원), weak: 카페 1%
+        select(strong, 10, 1_500);
+        select(weak, 1, 100_000);
+    }
+
+    @AfterEach
+    void cleanUp() {
+        jdbc.update("delete from card_transactions");
+        jdbc.update("delete from user_cards");
+        jdbc.update("delete from benefit_rules where source_benefit_id like 'report-rule-%'");
+        SelectedCards.cleanUp(jdbc);
+        orgAccounts.deleteAll();
+        connections.deleteAll();
+        refreshTokens.deleteAll();
+        users.deleteAll();
+    }
+
+    private User newUser() {
+        int n = SEQUENCE.incrementAndGet();
+        return users.save(new User("reportapi" + n + "@example.com", "hash", "김리포트", "010%08d".formatted(5000000 + n),
+            "REAL", LocalDateTime.now(CLOCK)));
+    }
+
+    private List<Long> newCards(User owner, int count) {
+        LocalDateTime now = LocalDateTime.now(CLOCK).withNano(0);
+        CodefConnection connection = connections.save(
+            new CodefConnection(owner, "test-connected-id-" + owner.getId(), "DEMO", now, now, now, now));
+        CodefOrgAccount account = orgAccounts.save(CodefOrgAccount.connected(connection, "0301", now));
+        List<CollectedCard> collected = new java.util.ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            collected.add(new CollectedCard("리포트 API 카드" + i, "888800001111%04d".formatted(i), "check"));
+        }
+        ownedCardService.saveSynced(owner.getId(), account.getId(), CardCompany.KB, collected);
+        return ownedCards.findByOrgAccountId(account.getId()).stream().map(card -> card.getId()).sorted().toList();
+    }
+
+    private void select(long card, double rate, long monthlyLimit) {
+        SelectedCards.select(jdbc, card);
+        long productId = jdbc.queryForObject("select card_product_id from user_cards where id = ?", Long.class, card);
+        jdbc.update("INSERT INTO benefit_rules (card_product_id, source_benefit_id, benefit_type, category, "
+                + "category_name, merchants, target_raw, rate_percent, monthly_limit, monthly_limit_unit, "
+                + "monthly_limit_status, review_status, rule_engine_ready, source_scope_id, extraction_method) "
+                + "VALUES (?, ?, 'DISCOUNT', 'CAFE', '카페', NULL, '카페 전 가맹점', ?, ?, 'KRW', 'LIMITED', "
+                + "'SNAPSHOT_FIELDS_REVIEWED', true, 'scope-report', 'TABLE')", productId,
+            "report-rule-" + SEQUENCE.incrementAndGet(), rate, monthlyLimit);
+    }
+
+    private void save(long card, LocalDateTime at, long amount, long canceled) {
+        save(card, at, amount, canceled, SpendingCategory.CAFE);
+    }
+
+    private void save(long card, LocalDateTime at, long amount, long canceled, SpendingCategory category) {
+        store.saveCollected(user.getId(), card, List.of(new CollectedTransaction("AP-RA-" + SEQUENCE.incrementAndGet(),
+            at, "스타벅스", amount, canceled, 0, false, category.name())));
+    }
+
+    private ResultActions api(String jwt, String url) throws Exception {
+        return mockMvc.perform(jwt == null ? get(url) : get(url).header("Authorization", "Bearer " + jwt));
+    }
+
+    @Test
+    @DisplayName("실제 카드 기준 혜택을 월 한도까지 계산해 카드·업종별로 주고, 아직 없는 값은 null이다")
+    void summarizesTheActualBenefit() throws Exception {
+        save(strong, LocalDateTime.of(2026, 11, 3, 9, 0), 10_000, 0);
+        save(strong, LocalDateTime.of(2026, 11, 4, 9, 0), 10_000, 0);
+        save(weak, LocalDateTime.of(2026, 11, 5, 9, 0), 30_000, 10_000);
+
+        String body = api(token, "/api/reports?month=2026-11").andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.month").value("2026-11"))
+            .andExpect(jsonPath("$.data.inProgress").value(false))
+            .andExpect(jsonPath("$.data.aggregatedAt").isNotEmpty())
+            .andExpect(jsonPath("$.data.dataStatus.totalCount").value(3))
+            .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(3))
+            // 1,000 + 500(한도) + 200
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(1_700))
+            .andExpect(jsonPath("$.data.summary.expectedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.summary.bestCard.cardId").value(strong))
+            .andExpect(jsonPath("$.data.summary.bestCard.benefit").value(1_500))
+            .andExpect(jsonPath("$.data.summary.bestCategory.category").value("CAFE"))
+            .andExpect(jsonPath("$.data.summary.cards[1].cardId").value(weak))
+            .andExpect(jsonPath("$.data.summary.cards[1].spendAmount").value(20_000))
+            .andExpect(jsonPath("$.data.summary.categories[0].transactionCount").value(3))
+            .andExpect(jsonPath("$.data.summary.nextMonthAdjustments").isEmpty())
+            .andReturn().getResponse().getContentAsString();
+
+        // 거래 요약(모든 카드)의 그달 예상 혜택과 같아야 한다.
+        String summary = api(token, "/api/transactions/summary?month=2026-11&cardScope=ALL").andReturn()
+            .getResponse().getContentAsString();
+        assertThat(JsonPath.<Integer>read(summary, "$.data.benefitAmount"))
+            .isEqualTo(JsonPath.<Integer>read(body, "$.data.summary.receivedBenefit"));
+    }
+
+    @Test
+    @DisplayName("분석에서 뺀 카드의 혜택도 실제 사용 혜택에 넣고, 규칙이 있는데 받지 못한 것은 확인된 0원이다")
+    void includesExcludedCardsAndShowsConfirmedZero() throws Exception {
+        jdbc.update("update user_cards set selected = false where id = ?", weak);
+        save(weak, LocalDateTime.of(2026, 11, 5, 9, 0), 20_000, 0);
+        api(token, "/api/reports?month=2026-11").andExpect(jsonPath("$.data.summary.receivedBenefit").value(200));
+
+        // 카페 규칙만 있는 카드의 외식 결제는 확인된 0원이다.
+        save(strong, LocalDateTime.of(2026, 10, 5, 9, 0), 10_000, 0, SpendingCategory.DINING);
+        api(token, "/api/reports?month=2026-10").andExpect(jsonPath("$.data.summary.receivedBenefit").value(0))
+            .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.noRuleCount").value(0))
+            .andExpect(jsonPath("$.data.summary.cards[0].benefit").value(0))
+            .andExpect(jsonPath("$.data.summary.bestCard").doesNotExist())
+            .andExpect(jsonPath("$.data.summary.bestCategory").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("계산할 수 있는 규칙이 없는 카드의 혜택은 0원이 아니라 null이고, 그런 거래만 있으면 합계도 null이다")
+    void unknownBenefitIsNotZero() throws Exception {
+        save(strong, LocalDateTime.of(2026, 11, 3, 9, 0), 10_000, 0);
+        save(weak, LocalDateTime.of(2026, 11, 4, 9, 0), 50_000, 0);
+        // weak의 규칙을 확인 전으로 바꾼다. (기본 설정은 확인된 규칙만 쓴다)
+        jdbc.update("update benefit_rules set rule_engine_ready = false where card_product_id = "
+            + "(select card_product_id from user_cards where id = ?)", weak);
+
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(1_000))
+            .andExpect(jsonPath("$.data.dataStatus.totalCount").value(2))
+            .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.noRuleCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.partial").value(true))
+            .andExpect(jsonPath("$.data.summary.cards[0].cardId").value(strong))
+            .andExpect(jsonPath("$.data.summary.cards[1].cardId").value(weak))
+            .andExpect(jsonPath("$.data.summary.cards[1].benefit").doesNotExist());
+
+        jdbc.update("delete from benefit_rules where source_benefit_id like 'report-rule-%'");
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(0))
+            .andExpect(jsonPath("$.data.dataStatus.noRuleCount").value(2))
+            .andExpect(jsonPath("$.data.summary.categories[0].benefit").doesNotExist())
+            .andExpect(jsonPath("$.data.summary.bestCard").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("진행 중인 달은 일부 집계이고, 달 목록은 최근부터이며 처음 보여줄 달은 가장 최근 지난달이다")
+    void listsMonthsAndMarksTheCurrentMonth() throws Exception {
+        api(token, "/api/reports/months").andExpect(jsonPath("$.data.months").isEmpty())
+            .andExpect(jsonPath("$.data.defaultMonth").doesNotExist());
+
+        save(strong, LocalDateTime.of(2026, 12, 2, 9, 0), 10_000, 0);
+        api(token, "/api/reports/months").andExpect(jsonPath("$.data.defaultMonth").value("2026-12"));
+
+        save(strong, LocalDateTime.of(2026, 11, 30, 23, 59), 10_000, 0);
+        save(strong, LocalDateTime.of(2025, 12, 1, 0, 0), 10_000, 0);
+        save(strong, LocalDateTime.of(2026, 10, 1, 0, 0), 10_000, 10_000); // 전액 취소만 있는 달
+        api(token, "/api/reports/months")
+            .andExpect(jsonPath("$.data.months[0]").value("2026-12"))
+            .andExpect(jsonPath("$.data.months[1]").value("2026-11"))
+            .andExpect(jsonPath("$.data.months[2]").value("2025-12"))
+            .andExpect(jsonPath("$.data.months.length()").value(3))
+            .andExpect(jsonPath("$.data.defaultMonth").value("2026-11"));
+        api(token, "/api/reports?month=2026-12").andExpect(jsonPath("$.data.inProgress").value(true))
+            .andExpect(jsonPath("$.data.dataStatus.partial").value(true));
+    }
+
+    @Test
+    @DisplayName("거래가 없는 달은 data가 없고, 잘못된 달은 400, 비로그인은 401, 남의 거래는 보이지 않는다")
+    void handlesEmptyInvalidAndOtherUsers() throws Exception {
+        save(strong, LocalDateTime.of(2026, 11, 3, 9, 0), 10_000, 0);
+        String othersToken = authTokenService.issue(newUser().getId()).accessToken();
+
+        api(token, "/api/reports?month=2026-09").andExpect(status().isOk()).andExpect(jsonPath("$.data").doesNotExist());
+        api(othersToken, "/api/reports?month=2026-11").andExpect(jsonPath("$.data").doesNotExist());
+        api(othersToken, "/api/reports/months").andExpect(jsonPath("$.data.months").isEmpty());
+        for (String url : new String[] {"/api/reports?month=2027-01", "/api/reports?month=2026-13", "/api/reports"}) {
+            api(token, url).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("COMMON-400"));
+        }
+        api(null, "/api/reports/months").andExpect(status().isUnauthorized());
+        api(null, "/api/reports?month=2026-11").andExpect(status().isUnauthorized());
+    }
+
+}
