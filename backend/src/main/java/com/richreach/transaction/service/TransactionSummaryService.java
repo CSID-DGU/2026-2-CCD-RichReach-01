@@ -138,6 +138,13 @@ public class TransactionSummaryService {
             .collect(Collectors.toMap(CardTotal::userCardId, total -> valueOf(total.netAmount())));
     }
 
+    /** 전액 취소되지 않은 거래가 있는 승인월. 최근 달부터이다. 리포트를 볼 수 있는 달 목록에 쓴다. */
+    @Transactional(readOnly = true)
+    public List<YearMonth> transactionMonths(long userId) {
+        return transactions.findApprovedMonthKeys(userId).stream()
+            .map(key -> YearMonth.of(key / 100, key % 100)).toList();
+    }
+
     /**
      * 한 달(달력 기준, 승인일) 동안 보유카드별 거래 수. 전액 취소된 거래는 세지 않고, 그런 거래뿐인 카드는 0이다. 리포트가 계산에서
      * 뺀 거래 수를 알릴 때 쓴다.

@@ -103,4 +103,12 @@ public interface CardTransactionRepository extends JpaRepository<CardTransaction
     LocalDateTime findEarliestApprovedAt(@Param("userId") Long userId, @Param("allCards") boolean allCards,
                                          @Param("cardIds") Collection<Long> cardIds);
 
+    /** 전액 취소되지 않은 거래가 있는 승인월({@code 연도 * 100 + 월}). 최근 달부터이다. */
+    @Query("""
+        select distinct year(t.approvedAt) * 100 + month(t.approvedAt) from CardTransaction t
+        where t.userId = :userId and t.amount > t.canceledAmount
+        order by 1 desc
+        """)
+    List<Integer> findApprovedMonthKeys(@Param("userId") Long userId);
+
 }
