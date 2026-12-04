@@ -158,8 +158,12 @@ class ReportApiTest {
     }
 
     private void save(long card, LocalDateTime at, long amount, long canceled) {
+        save(card, at, amount, canceled, SpendingCategory.CAFE);
+    }
+
+    private void save(long card, LocalDateTime at, long amount, long canceled, SpendingCategory category) {
         store.saveCollected(user.getId(), card, List.of(new CollectedTransaction("AP-RA-" + SEQUENCE.incrementAndGet(),
-            at, "스타벅스", amount, canceled, 0, false, SpendingCategory.CAFE.name())));
+            at, "스타벅스", amount, canceled, 0, false, category.name())));
     }
 
     private ResultActions api(String jwt, String url) throws Exception {
@@ -199,17 +203,48 @@ class ReportApiTest {
     }
 
     @Test
-    @DisplayName("분석에서 뺀 카드의 혜택도 실제 사용 혜택에 넣고, 확인된 0원은 0이며 최고 카드는 없다")
-    void includesExcludedCardsAndSeparatesZero() throws Exception {
+    @DisplayName("분석에서 뺀 카드의 혜택도 실제 사용 혜택에 넣고, 규칙이 있는데 받지 못한 것은 확인된 0원이다")
+    void includesExcludedCardsAndShowsConfirmedZero() throws Exception {
         jdbc.update("update user_cards set selected = false where id = ?", weak);
         save(weak, LocalDateTime.of(2026, 11, 5, 9, 0), 20_000, 0);
         api(token, "/api/reports?month=2026-11").andExpect(jsonPath("$.data.summary.receivedBenefit").value(200));
 
-        save(strong, LocalDateTime.of(2026, 10, 5, 9, 0), 10_000, 0);
-        jdbc.update("delete from benefit_rules where source_benefit_id like 'report-rule-%'");
+        // 카페 규칙만 있는 카드의 외식 결제는 확인된 0원이다.
+        save(strong, LocalDateTime.of(2026, 10, 5, 9, 0), 10_000, 0, SpendingCategory.DINING);
         api(token, "/api/reports?month=2026-10").andExpect(jsonPath("$.data.summary.receivedBenefit").value(0))
+            .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.noRuleCount").value(0))
+            .andExpect(jsonPath("$.data.summary.cards[0].benefit").value(0))
             .andExpect(jsonPath("$.data.summary.bestCard").doesNotExist())
             .andExpect(jsonPath("$.data.summary.bestCategory").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("계산할 수 있는 규칙이 없는 카드의 혜택은 0원이 아니라 null이고, 그런 거래만 있으면 합계도 null이다")
+    void unknownBenefitIsNotZero() throws Exception {
+        save(strong, LocalDateTime.of(2026, 11, 3, 9, 0), 10_000, 0);
+        save(weak, LocalDateTime.of(2026, 11, 4, 9, 0), 50_000, 0);
+        // weak의 규칙을 확인 전으로 바꾼다. (기본 설정은 확인된 규칙만 쓴다)
+        jdbc.update("update benefit_rules set rule_engine_ready = false where card_product_id = "
+            + "(select card_product_id from user_cards where id = ?)", weak);
+
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(1_000))
+            .andExpect(jsonPath("$.data.dataStatus.totalCount").value(2))
+            .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.noRuleCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.partial").value(true))
+            .andExpect(jsonPath("$.data.summary.cards[0].cardId").value(strong))
+            .andExpect(jsonPath("$.data.summary.cards[1].cardId").value(weak))
+            .andExpect(jsonPath("$.data.summary.cards[1].benefit").doesNotExist());
+
+        jdbc.update("delete from benefit_rules where source_benefit_id like 'report-rule-%'");
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(0))
+            .andExpect(jsonPath("$.data.dataStatus.noRuleCount").value(2))
+            .andExpect(jsonPath("$.data.summary.categories[0].benefit").doesNotExist())
+            .andExpect(jsonPath("$.data.summary.bestCard").doesNotExist());
     }
 
     @Test
