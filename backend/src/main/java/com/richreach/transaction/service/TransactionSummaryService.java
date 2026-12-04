@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -141,8 +142,8 @@ public class TransactionSummaryService {
     /** 전액 취소되지 않은 거래가 있는 승인월. 최근 달부터이다. 리포트를 볼 수 있는 달 목록에 쓴다. */
     @Transactional(readOnly = true)
     public List<YearMonth> transactionMonths(long userId) {
-        return transactions.findApprovedMonthKeys(userId).stream()
-            .map(key -> YearMonth.of(key / 100, key % 100)).toList();
+        return transactions.findValidApprovedAts(userId).stream()
+            .map(YearMonth::from).distinct().sorted(Comparator.reverseOrder()).toList();
     }
 
     /**
