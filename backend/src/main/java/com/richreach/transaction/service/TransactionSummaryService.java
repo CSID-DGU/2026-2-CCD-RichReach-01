@@ -139,6 +139,18 @@ public class TransactionSummaryService {
     }
 
     /**
+     * 한 달(달력 기준, 승인일) 동안 보유카드별 거래 수. 전액 취소된 거래는 세지 않고, 그런 거래뿐인 카드는 0이다. 리포트가 계산에서
+     * 뺀 거래 수를 알릴 때 쓴다.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Long> cardTransactionCounts(long userId, YearMonth month) {
+        LocalDateTime start = month.atDay(1).atStartOfDay();
+        LocalDateTime end = month.plusMonths(1).atDay(1).atStartOfDay();
+        return transactions.sumByCard(userId, start, end).stream()
+            .collect(Collectors.toMap(CardTotal::userCardId, total -> valueOf(total.transactionCount())));
+    }
+
+    /**
      * 한 달(달력 기준, 승인일) 동안 보유카드와 업종별로 쓴 금액(원). 취소·환불을 뺀 값이고 업종은 사용자가 고친 값이 먼저다.
      * 11개 업종이 아니거나 분류 전인 거래는 기타({@code ETC})로 모은다. 소비가 없는 카드와 업종은 결과에 없다.
      */
