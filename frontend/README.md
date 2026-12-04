@@ -81,6 +81,8 @@ flutter run --dart-define=INITIAL_ROUTE=/onboarding/codef-consent
 | SETTINGS-03 | 카드 정보 및 연결 관리 (PLAN-02의 카드 설정 버튼) | `/plan/cards/:cardId/settings` | `cardSettings` |
 | RECOMMEND-01 | 카드 추천 (하단 탭) | `/recommendation` | `cardRecommendation` |
 | RECOMMEND-00 | 카드 추천 대화 기록 | `/recommendation/history` | `recommendationHistory` |
+| PLAN-02 | 카드별 플랜 상세 (홈의 카드별 목표 사용금액에서) | `/home/cards/:cardId` | `homeCardDetail` |
+| SETTINGS-03 | 카드 정보 및 연결 관리 (홈에서 연 PLAN-02의 카드 설정 버튼) | `/home/cards/:cardId/settings` | `homeCardSettings` |
 | PLAN-02 | 카드별 플랜 상세 (카드 추천의 "다른 카드와 비교"에서) | `/recommendation/cards/:cardId` | `recommendationCardDetail` |
 | SETTINGS-03 | 카드 정보 및 연결 관리 (카드 추천에서 연 PLAN-02의 카드 설정 버튼) | `/recommendation/cards/:cardId/settings` | `recommendationCardSettings` |
 | REPORT | 리포트 (하단 탭, 준비 중) | `/report` | `report` |

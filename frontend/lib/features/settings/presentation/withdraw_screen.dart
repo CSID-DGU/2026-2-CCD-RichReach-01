@@ -77,7 +77,7 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '계정과 개인 설정은 즉시 삭제되며, 법적 보관 기록은 분리 보관돼요.',
+                  '계정과 개인 설정은 즉시 삭제되며,\n법적 보관 기록은 분리 보관돼요.',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 11,
