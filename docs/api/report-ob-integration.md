@@ -1,6 +1,6 @@
 # 월간 리포트 O·B 계산 연결 메모
 
-이 코드는 `back/feature/419-report-summary`의 `ReportInput`, `AssignmentResult` 및 A 계산기 위에 추가한다. #419를 먼저 병합한다.
+이 코드는 PR #422 (`back/feature/419-report-summary`)의 `ReportInput`, `AssignmentResult` 및 A 계산기 위에 추가한다. PR #422를 먼저 병합한다.
 
 - O: `ReallocationCalculator.calculate(input, Duration.ofSeconds(3))`를 호출한다. 분석 대상 카드 사이에서 거래를 옮기되, `fixed` 또는 업종 미확인 거래는 실제 카드에 남긴다. CP-SAT은 탐색용 건별 점수를 사용하고 최종 금액은 기존 `BenefitCalculator.calculatePurchases`로 월 전체를 다시 계산한다. 복수 카드 결과는 `FEASIBLE`이며 **최적 보장 금액이 아니다**.
 - B: `HabitBenefitCalculator.calculate(input)`은 명세의 “실제로 쓴 카드 그대로”를 A 계산기와 같은 방식으로 돌려준다. 사용 전 습관을 별도 시점에서 추정하는 기능은 이 입력에 없으며, B를 다른 뜻으로 정의하면 이 클래스를 사용하면 안 된다.
