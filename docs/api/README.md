@@ -48,7 +48,7 @@
 | 설정 | SETTINGS-03 카드 정보 | `GET /api/cards/{cardId}/settings`, `PUT /api/connections/{connectionId}/auto-sync`, `PUT /api/cards/selection` | ✅ | ✅ (선택 변경 뒤 서버 재계산·변경 안내 11-30) |
 | 설정 | SETTINGS-04 내 정보 · 06 알림 설정 | `GET`·`PATCH /api/users/me`, `GET`·`PUT /api/users/me/notification-settings` | ✅ | ✅ (11-30) |
 | 설정 | 혜택 자료 기준일 | `GET /api/benefits/meta` | ✅ | ✅ (11-30) |
-| 리포트 | REPORT-01~03 월간 요약·놓친 혜택·과거 비교 | (제안) `GET /api/reports/months`, `GET /api/reports?month=` | 🟡 가짜 데이터 | - |
+| 리포트 | REPORT-01~03 월간 요약·놓친 혜택·과거 비교 | `GET /api/reports/months`, `GET /api/reports?month=` (월간 요약, #419. 놓친 혜택·과거 비교는 제안) | 🟡 가짜 데이터 | - |
 
 <details>
 <summary>실제 계정 확인 기록 (2026-11-15 ~ 16)</summary>
