@@ -73,6 +73,18 @@ final monthlyBudgetProvider =
       MonthlyBudgetNotifier.new,
     );
 
+/// 리포트에서 이번 달 예산 화면으로 이동할 때만 전달하는 읽기 전용 제안.
+final reportBudgetProposalProvider =
+    NotifierProvider<ReportBudgetProposal, MonthlyBudget?>(ReportBudgetProposal.new);
+
+class ReportBudgetProposal extends Notifier<MonthlyBudget?> {
+  @override
+  MonthlyBudget? build() => null;
+
+  void set(MonthlyBudget proposal) => state = proposal;
+  void clear() => state = null;
+}
+
 class MonthlyBudgetNotifier extends AsyncNotifier<MonthlyBudget> {
   @override
   Future<MonthlyBudget> build() async {
@@ -92,6 +104,8 @@ class MonthlyBudgetNotifier extends AsyncNotifier<MonthlyBudget> {
   /// 업종별 예산을 바꾸고 총액을 그 합으로 맞춘다.
   void changeCategoryBudgets(Map<SpendingCategory, int> amounts) =>
       _update((b) => b.withCategoryBudgets(amounts));
+
+  void useProposal(MonthlyBudget proposal) => state = AsyncData(proposal);
 }
 
 /// 생성된 월간 플랜.

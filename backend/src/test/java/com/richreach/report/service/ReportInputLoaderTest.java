@@ -122,6 +122,8 @@ class ReportInputLoaderTest {
         ReportInput input = loader.load(user.getId(), MONTH);
 
         assertThat(input.transactions()).extracting(ReportTransaction::netAmount).containsExactly(6_000L, 3_000L);
+        assertThat(input.transactions()).extracting(ReportTransaction::merchantName)
+            .containsExactly("스타벅스", "스타벅스");
         assertThat(input.transactions()).allMatch(item -> item.actualCardId() == card && !item.fixed()
             && item.category() == SpendingCategory.CAFE && item.merchantIdentified());
         assertThat(input.cards()).containsExactly(

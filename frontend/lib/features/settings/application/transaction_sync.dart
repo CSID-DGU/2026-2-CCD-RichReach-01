@@ -6,6 +6,7 @@ import '../../onboarding/application/card_connection_providers.dart';
 import '../../onboarding/application/onboarding_data_providers.dart';
 import '../../onboarding/domain/card_connection.dart';
 import '../../plan/application/monthly_plan_providers.dart';
+import '../../report/application/report_providers.dart';
 import 'settings_providers.dart';
 
 /// 서버가 이미 동기화하고 있음 (`POST /api/connections/sync`의 409).
@@ -81,7 +82,9 @@ Future<SyncOutcome> syncTransactionsNow(ProviderContainer container) async {
       ..invalidate(accountSummaryProvider)
       ..invalidate(connectionListProvider)
       ..invalidate(ownedCardsProvider)
-      ..invalidate(currentMonthSpendingProvider);
+      ..invalidate(currentMonthSpendingProvider)
+      ..invalidate(reportMonthsProvider)
+      ..invalidate(monthlyReportProvider);
     // 새 거래가 들어오면 서버가 이번 달 플랜을 다시 계산한다. 다시 불러와 계산이 끝나길 기다린다.
     refreshPlanAfterSelection(container);
   }

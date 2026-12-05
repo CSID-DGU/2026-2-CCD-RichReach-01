@@ -16,7 +16,14 @@ import java.time.LocalDateTime;
  * @param fixed              true면 실제 카드에 고정한다(분석에서 뺀 카드의 거래). 다른 카드로 옮기지 않는다.
  */
 public record ReportTransaction(long transactionId, LocalDateTime approvedAt, SpendingCategory category,
-                                long netAmount, long actualCardId, boolean merchantIdentified, boolean fixed) {
+                                long netAmount, long actualCardId, boolean merchantIdentified, boolean fixed,
+                                String merchantName) {
+
+    public ReportTransaction(long transactionId, LocalDateTime approvedAt, SpendingCategory category,
+                             long netAmount, long actualCardId, boolean merchantIdentified, boolean fixed) {
+        this(transactionId, approvedAt, category, netAmount, actualCardId,
+            merchantIdentified, fixed, null);
+    }
 
     public ReportTransaction {
         if (approvedAt == null || category == null || netAmount <= 0) {

@@ -1,15 +1,184 @@
+import '../../../core/network/api_client.dart';
+import '../../../core/network/api_config.dart';
 import '../../onboarding/data/card_repository.dart';
 import '../../onboarding/domain/card_company.dart';
+import '../../onboarding/domain/budget.dart';
+import '../../onboarding/domain/owned_card.dart';
 import '../../onboarding/domain/transaction.dart';
 import '../domain/monthly_report.dart';
 
-/// 월간 리포트 조회. 서버 API가 없어 지금은 가짜 데이터만 있다 (API 형식 제안: docs/api/report.md).
+/// 월간 리포트 조회.
 abstract interface class ReportRepository {
   /// 리포트를 볼 수 있는 달. 최근 달부터.
   Future<List<DateTime>> fetchMonths();
 
   /// [month]의 리포트. 그 달 거래가 없으면 null.
   Future<MonthlyReport?> fetchReport(DateTime month);
+}
+
+class ApiReportRepository implements ReportRepository {
+  const ApiReportRepository(this._api, this._cards);
+
+  final ApiClient _api;
+  final CardRepository _cards;
+
+  @override
+  Future<List<DateTime>> fetchMonths() => _api.get(
+    ApiPaths.reportMonths,
+    parse: (data) {
+      final json = Map<String, dynamic>.from(data as Map);
+      final months = [for (final value in json['months'] as List) DateTime.parse('$value-01')];
+      final preferred = json['defaultMonth'];
+      if (preferred != null) {
+        final defaultMonth = DateTime.parse('$preferred-01');
+        months.sort((a, b) {
+          if (a == defaultMonth) return -1;
+          if (b == defaultMonth) return 1;
+          return b.compareTo(a);
+        });
+      }
+      return months;
+    },
+  );
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final data = await _api.get(
+      ApiPaths.reports,
+      query: {'month': '${month.year}-${month.month.toString().padLeft(2, '0')}'},
+      parse: (value) => value,
+    );
+    if (data == null) return null;
+    final json = Map<String, dynamic>.from(data as Map);
+    final summary = Map<String, dynamic>.from(json['summary'] as Map);
+    final comparison = Map<String, dynamic>.from(json['comparison'] as Map);
+    final missed = Map<String, dynamic>.from(json['missedBenefit'] as Map);
+    final status = Map<String, dynamic>.from(json['dataStatus'] as Map);
+    final cards = {for (final card in await _cards.fetchCards(CardCompany.values)) card.id: card};
+    OwnedCard? cardById(Object? id) => cards['$id'];
+    SpendingCategory category(Object? code) => SpendingCategory.values.firstWhere(
+      (item) => item.code == code,
+      orElse: () => SpendingCategory.etc,
+    );
+    CardBenefit? cardBenefit(Object? value) {
+      if (value == null) return null;
+      final item = Map<String, dynamic>.from(value as Map);
+      final card = cardById(item['cardId']);
+      return card == null ? null : CardBenefit(card: card, benefit: item['benefit'] as int,
+        spendAmount: item['spendAmount'] as int?,
+        transactionCount: item['transactionCount'] as int?);
+    }
+    CategoryBenefit? categoryBenefit(Object? value) {
+      if (value == null) return null;
+      final item = Map<String, dynamic>.from(value as Map);
+      return CategoryBenefit(category: category(item['category']), benefit: item['benefit'] as int);
+    }
+    final transactions = [
+      for (final raw in missed['transactions'] as List)
+        Map<String, dynamic>.from(raw as Map),
+    ];
+    final increases = transactions.where((tx) => (tx['difference'] as int) > 0).toList()
+      ..sort((a, b) {
+        final byBenefit = (b['difference'] as int).compareTo(a['difference'] as int);
+        if (byBenefit != 0) return byBenefit;
+        final byTime = (b['approvedAt'] as String).compareTo(a['approvedAt'] as String);
+        if (byTime != 0) return byTime;
+        return (a['transactionId'] as int).compareTo(b['transactionId'] as int);
+      });
+    return MonthlyReport(
+      month: DateTime.parse('${json['month']}-01'),
+      partial: status['partial'] as bool? ?? false,
+      collectedFrom: status['collectedFrom'] == null
+          ? null : DateTime.parse(status['collectedFrom'] as String),
+      comparisonNote: comparison['note'] as String?,
+      sourceSnapshotDate: json['sourceSnapshotDate'] == null
+          ? null : DateTime.parse(json['sourceSnapshotDate'] as String),
+      nextMonthProposedBudget: switch (summary['nextMonthProposedBudget']) {
+        final Map proposed => MonthlyBudget(
+          month: DateTime(month.year, month.month + 1),
+          total: proposed['total'] as int,
+          byCategory: {
+            for (final c in SpendingCategory.values) c: 0,
+            for (final raw in proposed['byCategory'] as List)
+              category((raw as Map)['category']): raw['amount'] as int,
+          },
+        ),
+        _ => null,
+      },
+      summary: ReportSummary(
+        receivedBenefit: summary['receivedBenefit'] as int?,
+        expectedBenefit: summary['expectedBenefit'] as int?,
+        optimizationStatus: comparison['optimizationStatus'] as String? ?? 'FAILED',
+        bestCard: cardBenefit(summary['bestCard']),
+        bestCategory: categoryBenefit(summary['bestCategory']),
+        cardBenefits: [
+          for (final value in summary['cards'] as List)
+            if (cardBenefit(value) case final benefit?) benefit,
+        ],
+        nextMonthAdjustments: [
+          for (final value in summary['nextMonthAdjustments'] as List)
+            BudgetAdjustment(
+              category: category((value as Map)['category']),
+              amount: value['amount'] as int,
+            ),
+        ],
+      ),
+      missed: MissedBenefits(
+        total: missed['amount'] as int?,
+        offsettingLoss: missed['offsettingLoss'] as int? ?? 0,
+        eligibleCount: status['calculatedCount'] as int? ?? transactions.length,
+        missedCount: increases.length,
+        reasons: [
+          for (final raw in missed['reasons'] as List? ?? const [])
+            if (MissedReason.values.where((reason) => reason.code == (raw as Map)['reason']).firstOrNull case final reason?)
+              MissedReasonAmount(reason: reason, amount: raw['amount'] as int),
+        ],
+        transactions: [
+          for (final tx in increases)
+            MissedTransaction(
+              merchantName: tx['merchantName'] as String? ?? category(tx['category']).label,
+              category: category(tx['category']),
+              approvedAt: DateTime.parse(tx['approvedAt'] as String),
+              usedCard: cardById(tx['actualCardId']),
+              betterCard: cardById(tx['reallocatedCardId']),
+              missedBenefit: tx['difference'] as int,
+              spendAmount: tx['spendAmount'] as int?,
+              actualBenefit: tx['actualBenefit'] as int?,
+              reallocatedBenefit: tx['reallocatedBenefit'] as int?,
+              actualBenefitByRule: {
+                for (final entry in (tx['actualBenefitByRule'] as Map? ?? {}).entries)
+                  '${entry.key}': entry.value as int,
+              },
+              reallocatedBenefitByRule: {
+                for (final entry in (tx['reallocatedBenefitByRule'] as Map? ?? {}).entries)
+                  '${entry.key}': entry.value as int,
+              },
+            ),
+        ],
+      ),
+      gap: BenefitGap(
+        preJoin: comparison['mode'] == 'PRE_JOIN',
+        actualBenefit: comparison['actualBenefit'] as int?,
+        habitBenefit: comparison['habitBenefit'] as int?,
+        optimalBenefit: comparison['reallocatedBenefit'] as int?,
+        additionalBenefit: comparison['additionalBenefit'] as int?,
+        maximumProven: comparison['maximumProven'] as bool? ?? false,
+        optimizationStatus: comparison['optimizationStatus'] as String?,
+        cardBasis: comparison['cardBasis'] as String?,
+        changes: [
+          for (final raw in comparison['categories'] as List)
+            if ((raw as Map)['difference'] != 0)
+            CategoryCardChange(
+              category: category(raw['category']),
+              fromCard: cardById(raw['fromCardId']),
+              toCard: cardById(raw['toCardId']),
+              gain: raw['difference'] as int,
+              otherTransitionCount: raw['otherTransitionCount'] as int? ?? 0,
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// 가짜 데이터 (Figma REPORT-01~03 예시 값). [currentMonth] 이전 3개월을 보여준다.
@@ -61,15 +230,15 @@ class FakeReportRepository implements ReportRepository {
         ],
       ),
       missed: MissedBenefits(
-        total: 6200,
+        total: 2600,
         eligibleCount: 8,
         missedCount: 3,
         reasons: const [
-          MissedReasonAmount(reason: MissedReason.otherCard, amount: 3500),
-          MissedReasonAmount(reason: MissedReason.limitReached, amount: 1700),
+          MissedReasonAmount(reason: MissedReason.otherCard, amount: 1760),
+          MissedReasonAmount(reason: MissedReason.limitReached, amount: 420),
           MissedReasonAmount(
             reason: MissedReason.performanceShort,
-            amount: 1000,
+            amount: 420,
           ),
         ],
         transactions: [
@@ -79,7 +248,7 @@ class FakeReportRepository implements ReportRepository {
             approvedAt: DateTime(m.year, m.month, 17, 19, 30),
             usedCard: shinhan,
             betterCard: kb,
-            missedBenefit: 700,
+            missedBenefit: 1760,
           ),
           MissedTransaction(
             merchantName: 'GS25',
@@ -102,6 +271,9 @@ class FakeReportRepository implements ReportRepository {
       gap: BenefitGap(
         habitBenefit: 21600,
         optimalBenefit: 32400,
+        actualBenefit: 29800,
+        additionalBenefit: 10800,
+        maximumProven: true,
         changes: [
           CategoryCardChange(
             category: SpendingCategory.dining,

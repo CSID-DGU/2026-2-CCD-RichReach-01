@@ -69,7 +69,48 @@ class _LongCardNames extends FakeReportRepository {
   }
 }
 
+class _PreJoinReport extends FakeReportRepository {
+  _PreJoinReport() : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final report = (await super.fetchReport(month))!;
+    return MonthlyReport(
+      month: report.month,
+      summary: report.summary,
+      missed: report.missed,
+      gap: const BenefitGap(
+        preJoin: true,
+        actualBenefit: 29800,
+        habitBenefit: null,
+        optimalBenefit: 32400,
+        additionalBenefit: 2600,
+        maximumProven: true,
+        cardBasis: 'CURRENT_CONNECTED_CARDS',
+        changes: [],
+      ),
+    );
+  }
+}
+
 void main() {
+  testWidgets('가입 전 리포트는 A/O 두 칸과 O-A를 보여주고 Benefit Gap은 숨긴다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, report: _PreJoinReport());
+    await tester.tap(findText('과거 비교'));
+    await tester.pumpAndSettle();
+    expect(findText('가입 전 혜택 비교'), findsOneWidget);
+    expect(findText('Benefit Gap'), findsNothing);
+    expect(findText('기존 사용 방식'), findsNothing);
+    expect(findText('실제 사용 카드 기준'), findsOneWidget);
+    expect(findText('최적 배분 시'), findsOneWidget);
+    expect(findText('+2,600원'), findsOneWidget);
+    expect(find.textContaining('예상 개선율'), findsNothing);
+    expect(find.textContaining('2,600원 더 받을 수 있었어요'), findsOneWidget);
+    await tester.tap(findText('놓친 혜택'));
+    await tester.pumpAndSettle();
+    expect(findText('2,600원'), findsWidgets);
+  });
+
   testWidgets('REPORT-01 월간 요약: 지난달 받은 혜택·달성률·카드별 혜택', (tester) async {
     await pumpAppAt(tester, AppRoute.report);
 
@@ -78,12 +119,13 @@ void main() {
     expect(findText('9월 리포트'), findsOneWidget);
     expect(findText('9월 달 받은 혜택'), findsOneWidget);
     expect(findText('29,800원'), findsOneWidget);
-    expect(find.bySemanticsLabel('예상 혜택 달성률 92%'), findsOneWidget);
+    expect(find.bySemanticsLabel('혜택 실현률 92%'), findsOneWidget);
     expect(findText('카드별 혜택'), findsOneWidget);
-    expect(findText('쇼핑 예산 -20,000원 · 교통 예산 +15,000원'), findsOneWidget);
-    // 다음 달(이번 달) 플랜이 이미 있으면 버튼을 숨긴다.
+    expect(findText('쇼핑 예산 -20,000원\n교통 예산 +15,000원'), findsOneWidget);
+    // 다음 달(이번 달) 플랜이 이미 있으면 생성 대신 보기로 이동한다.
     expect(find.textContaining('플랜 만들기'), findsNothing);
-    expect(find.textContaining('플랜 보기'), findsNothing);
+    await tester.scrollUntilVisible(findText('10월 플랜 보기'), 200);
+    expect(findText('10월 플랜 보기'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -101,9 +143,10 @@ void main() {
 
     await tester.tap(findText('놓친 혜택'));
     await tester.pumpAndSettle();
-    expect(findText('6,200원'), findsWidgets);
-    expect(findText('혜택 대상 8건 중 3건에서 더 유리한 카드가 있었어요.'), findsOneWidget);
-    for (final reason in MissedReason.values) {
+    expect(findText('2,600원'), findsWidgets);
+    expect(findText('계산 거래 8건 중 3건에서 추가 혜택을 확인했어요.'), findsOneWidget);
+    for (final reason in [MissedReason.otherCard, MissedReason.limitReached,
+      MissedReason.performanceShort]) {
       expect(findText(reason.label), findsOneWidget);
     }
     expect(findText('아웃백'), findsOneWidget);
@@ -118,14 +161,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('놓친 거래의 카드 이름이 길어도 날짜와 "사용했을 시"는 보인다', (tester) async {
+  testWidgets('놓친 거래의 카드 이름이 길어도 날짜와 재배분 안내는 보인다', (tester) async {
     await pumpAppAt(tester, AppRoute.report, report: _LongCardNames());
     await tester.tap(findText('놓친 혜택'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(findText('아웃백'), 200);
 
     expect(findText('9월 17일'), findsOneWidget);
-    expect(findText(' 사용했을 시'), findsOneWidget);
+    expect(findText(' 같은 카드 재배분'), findsOneWidget);
     final names = tester.widgetList<Text>(
       findText('전남청년 문화복지카드(체크) 아주 아주 긴 카드 이름'),
     );
@@ -169,6 +212,7 @@ void main() {
     const gap = BenefitGap(
       habitBenefit: 21600,
       optimalBenefit: 32400,
+      additionalBenefit: 10800,
       changes: [],
     );
     expect(gap.gap, 10800);

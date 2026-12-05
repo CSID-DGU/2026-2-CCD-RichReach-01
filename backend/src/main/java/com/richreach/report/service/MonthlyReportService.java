@@ -3,6 +3,8 @@ package com.richreach.report.service;
 import com.richreach.global.category.SpendingCategory;
 import com.richreach.global.exception.BusinessException;
 import com.richreach.global.exception.ErrorCode;
+import com.richreach.card.service.BenefitRuleQueryService;
+import com.richreach.card.service.BenefitMetaService;
 import com.richreach.report.dto.AssignmentResult;
 import com.richreach.report.dto.MonthlyReportResponse;
 import com.richreach.report.dto.MonthlyReportResponse.CardBenefit;
@@ -13,11 +15,15 @@ import com.richreach.report.dto.ReportInput;
 import com.richreach.report.dto.ReportMonthsResponse;
 import com.richreach.report.dto.ReportTransaction;
 import com.richreach.report.dto.TransactionAssignment;
+import com.richreach.report.habit.HabitBenefitCalculator;
+import com.richreach.report.reallocation.ReallocationCalculator;
 import com.richreach.transaction.dto.CardScope;
 import com.richreach.transaction.dto.SummaryMonth;
 import com.richreach.transaction.dto.TransactionSummaryResponse;
 import com.richreach.transaction.service.TransactionSummaryService;
+import com.richreach.user.repository.UserRepository;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
@@ -34,13 +40,20 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 월간 리포트를 만든다. 지금은 실제 사용 기준 월간 요약까지 제공한다. 소비 금액은 로그에 남기지 않는다. */
+/** One report request calculates A/B/O once from the same transactions. No plan is created. */
 @Service
 @RequiredArgsConstructor
 public class MonthlyReportService {
 
     private final ReportInputLoader loader;
     private final ActualBenefitCalculator actual;
+    private final HabitBenefitCalculator habit;
+    private final ReallocationCalculator reallocation;
+    private final ReportHistoryLoader historyLoader;
+    private final UserRepository users;
+    private final BenefitRuleQueryService ruleQuery;
+    private final BenefitMetaService benefitMeta;
+    private final ReportBudgetAdjustmentService budgetAdjustments;
     private final TransactionSummaryService transactions;
     private final Clock clock;
 
@@ -70,21 +83,43 @@ public class MonthlyReportService {
             return Optional.empty();
         }
         AssignmentResult result = actual.calculate(input);
+        LocalDateTime joinedAt = users.findById(userId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "사용자를 찾지 못했습니다."))
+            .getCreatedAt();
+        boolean preJoin = month.isBefore(YearMonth.from(joinedAt));
+        AssignmentResult baseline = preJoin ? null : habit.calculate(input, historyLoader.load(input, joinedAt));
+        AssignmentResult optimized = reallocation.calculate(input, Duration.ofSeconds(3), baseline);
         TransactionSummaryResponse collected = transactions.summarize(userId, month, CardScope.ALL);
+        boolean performanceUnknown = (collected.collectedFrom() == null
+            || collected.collectedFrom().isAfter(month.minusMonths(1).atDay(1)))
+            && input.cards().stream().anyMatch(card -> ruleQuery.findForCalculation(card.cardProductId()).stream()
+                .anyMatch(rule -> rule.ruleEngineReady()
+                    && (rule.previousMonthMinKrw() != null
+                        || rule.previousMonthMaxExclusiveKrw() != null)));
 
         boolean inProgress = month.equals(current);
         int calculated = input.transactions().size() - input.unidentifiedCount();
         // 이번 달은 수집 기간이 월초부터인지를 요약과 같은 기준으로 본다.
         DataStatus status = new DataStatus(
-            inProgress || collected.partial() || calculated < input.validTransactionCount(),
+            inProgress || collected.partial() || calculated < input.validTransactionCount() || performanceUnknown,
             input.validTransactionCount(), calculated, input.unsupportedCardCount(), input.unidentifiedCount(),
             collected.partial(), collected.collectedFrom());
+        var budgetProposal = performanceUnknown ? null : budgetAdjustments.proposal(input);
         return Optional.of(new MonthlyReportResponse(month.toString(), inProgress,
-            LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS), status, result.confirmedOnly(),
-            summarize(input, result, calculated)));
+            LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS), status,
+            result.confirmedOnly() && optimized.confirmedOnly()
+                && (baseline == null || baseline.confirmedOnly()),
+            performanceUnknown ? new Summary(null, null, null, null, List.of(), List.of(), List.of(), null)
+                : summarize(input, result, optimized, calculated,
+                    budgetProposal),
+            ReportComparisonAssembler.comparison(input, preJoin, result, baseline, optimized, !performanceUnknown),
+            ReportComparisonAssembler.missed(input, result, optimized, !performanceUnknown),
+            benefitMeta.get().sourceSnapshotDate()));
     }
 
-    private static Summary summarize(ReportInput input, AssignmentResult result, int calculated) {
+    private static Summary summarize(ReportInput input, AssignmentResult result,
+                                     AssignmentResult optimized, int calculated,
+                                     ReportBudgetAdjustmentService.Proposal proposal) {
         Map<Long, Long> benefits = result.assignments().stream()
             .collect(Collectors.toMap(TransactionAssignment::transactionId, TransactionAssignment::benefit));
         Map<Long, long[]> byCard = new LinkedHashMap<>();
@@ -107,8 +142,10 @@ public class MonthlyReportService {
 
         // 계산한 거래가 하나도 없으면 0원이 아니라 계산 불가다.
         Long received = calculated == 0 ? null : result.totalBenefit();
-        return new Summary(received, null, first(cards, CardBenefit::benefit), first(categories, CategoryBenefit::benefit),
-            cards, categories, List.of());
+        Long expected = optimized.status().hasResult() && calculated > 0 ? optimized.totalBenefit() : null;
+        return new Summary(received, expected, first(cards, CardBenefit::benefit), first(categories, CategoryBenefit::benefit),
+            cards, categories, proposal == null ? List.of() : proposal.adjustments(),
+            proposal == null ? null : proposal.budget());
     }
 
     /** 값은 {사용액, 거래 수, 혜택}이다. */

@@ -1,4 +1,5 @@
 import '../../onboarding/domain/owned_card.dart';
+import '../../onboarding/domain/budget.dart';
 import '../../onboarding/domain/transaction.dart';
 
 /// 한 달 리포트 (REPORT-01~03). 금액은 모두 원 단위이고, 혜택은 카드 혜택 규칙으로 계산한 추정값이다.
@@ -8,6 +9,11 @@ class MonthlyReport {
     required this.summary,
     required this.missed,
     required this.gap,
+    this.partial = false,
+    this.collectedFrom,
+    this.comparisonNote,
+    this.sourceSnapshotDate,
+    this.nextMonthProposedBudget,
   });
 
   /// 리포트의 달 (1일)
@@ -15,6 +21,11 @@ class MonthlyReport {
   final ReportSummary summary;
   final MissedBenefits missed;
   final BenefitGap gap;
+  final bool partial;
+  final DateTime? collectedFrom;
+  final String? comparisonNote;
+  final DateTime? sourceSnapshotDate;
+  final MonthlyBudget? nextMonthProposedBudget;
 }
 
 /// REPORT-01 월간 요약.
@@ -26,10 +37,11 @@ class ReportSummary {
     required this.bestCategory,
     required this.cardBenefits,
     required this.nextMonthAdjustments,
+    this.optimizationStatus = 'OPTIMAL',
   });
 
   /// 그 달 실제 거래로 계산한 혜택 ("11월 달 받은 혜택")
-  final int receivedBenefit;
+  final int? receivedBenefit;
 
   /// 그 달 플랜의 예상 혜택. 플랜이 없었으면 null.
   final int? expectedBenefit;
@@ -43,19 +55,23 @@ class ReportSummary {
 
   /// 다음 달 예산에 반영할 내용 (업종별 증감). 없으면 빈 목록.
   final List<BudgetAdjustment> nextMonthAdjustments;
+  final String optimizationStatus;
 
   /// 예상 혜택 대비 받은 혜택 (0 이상). 예상 혜택을 모르면 null.
   double? get achievement => switch (expectedBenefit) {
-    final expected? when expected > 0 => receivedBenefit / expected,
+    final expected? when expected > 0 && receivedBenefit != null && optimizationStatus == 'OPTIMAL' => receivedBenefit! / expected,
     _ => null,
   };
 }
 
 class CardBenefit {
-  const CardBenefit({required this.card, required this.benefit});
+  const CardBenefit({required this.card, required this.benefit,
+    this.spendAmount, this.transactionCount});
 
   final OwnedCard card;
   final int benefit;
+  final int? spendAmount;
+  final int? transactionCount;
 }
 
 class CategoryBenefit {
@@ -83,10 +99,11 @@ class MissedBenefits {
     required this.missedCount,
     required this.reasons,
     required this.transactions,
+    this.offsettingLoss = 0,
   });
 
   /// 놓친 것으로 추정되는 혜택 합계
-  final int total;
+  final int? total;
 
   /// 혜택을 받을 수 있었던 거래 수와, 그중 더 유리한 카드가 있었던 거래 수
   final int eligibleCount;
@@ -97,6 +114,7 @@ class MissedBenefits {
 
   /// 놓친 거래. 놓친 금액이 큰 거래부터.
   final List<MissedTransaction> transactions;
+  final int offsettingLoss;
 }
 
 /// 놓친 원인.
@@ -108,7 +126,8 @@ enum MissedReason {
   limitReached('LIMIT_REACHED', '혜택 한도 소진'),
 
   /// 쓴 카드의 전월 실적 조건을 채우지 못함
-  performanceShort('PERFORMANCE_SHORT', '실적 미충족');
+  performanceShort('PERFORMANCE_SHORT', '실적 미충족'),
+  unknown('UNKNOWN', '원인 확인 어려움');
 
   const MissedReason(this.code, this.label);
 
@@ -132,6 +151,11 @@ class MissedTransaction {
     required this.usedCard,
     required this.betterCard,
     required this.missedBenefit,
+    this.spendAmount,
+    this.actualBenefit,
+    this.reallocatedBenefit,
+    this.actualBenefitByRule = const {},
+    this.reallocatedBenefitByRule = const {},
   });
 
   final String merchantName;
@@ -139,11 +163,16 @@ class MissedTransaction {
   final DateTime approvedAt;
 
   /// 실제로 쓴 카드와 더 유리했던 카드
-  final OwnedCard usedCard;
-  final OwnedCard betterCard;
+  final OwnedCard? usedCard;
+  final OwnedCard? betterCard;
 
   /// 더 유리한 카드로 결제했다면 더 받았을 혜택
   final int missedBenefit;
+  final int? spendAmount;
+  final int? actualBenefit;
+  final int? reallocatedBenefit;
+  final Map<String, int> actualBenefitByRule;
+  final Map<String, int> reallocatedBenefitByRule;
 }
 
 /// REPORT-03 과거 비교 (Benefit Gap): 같은 거래를 최적 플랜대로 결제했다면.
@@ -152,21 +181,37 @@ class BenefitGap {
     required this.habitBenefit,
     required this.optimalBenefit,
     required this.changes,
+    this.actualBenefit,
+    this.preJoin = false,
+    this.additionalBenefit,
+    this.maximumProven = false,
+    this.optimizationStatus,
+    this.cardBasis,
   });
 
   /// 실제로 쓴 카드 그대로의 혜택 ("기존 카드 사용 습관")
-  final int habitBenefit;
+  final int? habitBenefit;
 
   /// 같은 거래 금액과 업종을 최적 플랜대로 결제했을 때의 혜택 ("최적 플랜 적용 후")
-  final int optimalBenefit;
+  final int? optimalBenefit;
+
+  final int? actualBenefit;
+  final bool preJoin;
+  final int? additionalBenefit;
+  final bool maximumProven;
+  final String? optimizationStatus;
+  final String? cardBasis;
 
   /// 업종별 카드 변경과 늘어나는 혜택. 늘어나는 혜택이 큰 업종부터.
   final List<CategoryCardChange> changes;
 
-  int get gap => optimalBenefit - habitBenefit;
+  int? get gap => additionalBenefit;
 
   /// 기존 혜택 대비 늘어나는 비율 (0 이상). 기존 혜택이 0원이면 null.
-  double? get improvement => habitBenefit > 0 ? gap / habitBenefit : null;
+  double? get improvement => !preJoin && habitBenefit != null &&
+          habitBenefit! > 0 && gap != null
+      ? gap! / habitBenefit!
+      : null;
 }
 
 /// 업종 하나에서 카드를 바꾸면 늘어나는 혜택 (예: 외식 KB → 신한 +5,800원).
@@ -176,10 +221,12 @@ class CategoryCardChange {
     required this.fromCard,
     required this.toCard,
     required this.gain,
+    this.otherTransitionCount = 0,
   });
 
   final SpendingCategory category;
-  final OwnedCard fromCard;
-  final OwnedCard toCard;
+  final OwnedCard? fromCard;
+  final OwnedCard? toCard;
   final int gain;
+  final int otherTransitionCount;
 }

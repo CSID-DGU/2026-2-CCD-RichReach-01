@@ -14,6 +14,7 @@ import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/step_header.dart';
 import '../../../core/widgets/word_wrap_text.dart';
 import '../../plan/application/monthly_plan_providers.dart';
+import '../../report/application/report_providers.dart';
 import '../../settings/presentation/connection_management_screen.dart';
 import '../application/card_connection_providers.dart';
 import '../application/onboarding_data_providers.dart';
@@ -69,6 +70,8 @@ class _CardSelectScreenState extends ConsumerState<CardSelectScreen> {
         for (final card in saved)
           if (card.selected) card,
       ]);
+      ref.invalidate(reportMonthsProvider);
+      ref.invalidate(monthlyReportProvider);
       if (ref.read(addingCompanyProvider)) {
         // 설정에서 카드사를 추가했으면 거래내역·예산 대신 돌아간다. 바뀐 선택으로는 서버가 플랜을 다시 계산한다.
         refreshPlanAfterSelection(
