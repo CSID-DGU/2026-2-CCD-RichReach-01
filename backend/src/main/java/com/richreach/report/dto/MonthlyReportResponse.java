@@ -33,10 +33,11 @@ public record MonthlyReportResponse(String month, boolean inProgress, LocalDateT
      * @param collectionIncomplete    카드사에서 수집한 기간이 그 달 전체를 채우지 못했는지
      * @param collectedFrom           거래를 수집한 기간의 시작일. 알 수 없으면 {@code null}이다.
      * @param collectionState        COMPLETE, PARTIAL, FAILED, UNKNOWN
+     * @param collectedThrough       모든 활성 카드사에서 수집 완료한 공통 종료일
      */
     public record DataStatus(boolean partial, int totalCount, int calculatedCount, int unsupportedCardCount,
                              int unidentifiedCount, int noRuleCount, boolean collectionIncomplete,
-                             LocalDate collectedFrom, String collectionState) {
+                             LocalDate collectedFrom, String collectionState, LocalDate collectedThrough) {
 
     }
 
@@ -82,7 +83,8 @@ public record MonthlyReportResponse(String month, boolean inProgress, LocalDateT
 
     /** REPORT-02 always uses the same O-A result as REPORT-03's actual-card comparison. */
     public record MissedBenefit(Long amount, long offsettingLoss, List<ReasonAmount> reasons,
-                                List<TransactionComparison> transactions) {
+                                List<TransactionComparison> transactions,
+                                Integer comparedTransactionCount, Integer betterTransactionCount) {
     }
 
     public record ReasonAmount(String reason, long amount) {
