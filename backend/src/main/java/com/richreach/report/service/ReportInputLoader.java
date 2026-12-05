@@ -2,11 +2,14 @@ package com.richreach.report.service;
 
 import com.richreach.card.dto.OwnedCardResponse;
 import com.richreach.card.service.OwnedCardQueryService;
+import com.richreach.codef.service.CollectionRangeQueryService;
 import com.richreach.report.dto.ReportCard;
 import com.richreach.report.dto.ReportInput;
 import com.richreach.report.dto.ReportTransaction;
 import com.richreach.transaction.service.TransactionBenefitService;
 import com.richreach.transaction.service.TransactionSummaryService;
+import com.richreach.transaction.repository.CardTransactionRepository;
+import com.richreach.transaction.repository.TransactionNet;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,21 +41,30 @@ public class ReportInputLoader {
     private final OwnedCardQueryService ownedCards;
     private final TransactionBenefitService purchases;
     private final TransactionSummaryService transactions;
+    private final CollectionRangeQueryService collectionRanges;
+    private final CardTransactionRepository transactionRepository;
 
     @Transactional(readOnly = true)
     public ReportInput load(long userId, YearMonth month) {
         List<OwnedCardResponse> matched = ownedCards.list(userId).stream()
             .filter(card -> card.cardProductId() != null).toList();
         Map<Long, Long> previousSpend = transactions.cardSpend(userId, month.minusMonths(1));
+        boolean previousMonthKnown = collectionRanges.coverageForMonth(userId, month.minusMonths(1))
+            == CollectionRangeQueryService.MonthCoverage.COMPLETE;
 
         List<ReportTransaction> items = new ArrayList<>();
         List<ReportCard> cards = new ArrayList<>();
         for (OwnedCardResponse card : matched) {
             boolean candidate = card.selected();
+            Map<Long, String> merchants = transactionRepository.findNets(userId, card.cardId(),
+                    month.atDay(1).atStartOfDay(), month.plusMonths(1).atDay(1).atStartOfDay()).stream()
+                .filter(net -> net.merchantName() != null && !net.merchantName().isBlank())
+                .collect(Collectors.toMap(TransactionNet::id, TransactionNet::merchantName));
             List<ReportTransaction> own = purchases.cardPurchases(userId, card.cardId(), month).stream()
                 .filter(purchase -> purchase.amount() > 0)
                 .map(purchase -> new ReportTransaction(purchase.id(), purchase.approvedAt(), purchase.category(),
-                    purchase.amount(), card.cardId(), purchase.merchantIdentified(), !candidate))
+                    purchase.amount(), card.cardId(), purchase.merchantIdentified(), !candidate,
+                    merchants.get(purchase.id())))
                 .toList();
             // 분석 대상이 아니고 이 달에 쓴 것도 없는 카드는 리포트와 상관이 없다.
             if (!candidate && own.isEmpty()) {
@@ -60,7 +72,7 @@ public class ReportInputLoader {
             }
             items.addAll(own);
             cards.add(new ReportCard(card.cardId(), card.cardProductId(),
-                previousSpend.getOrDefault(card.cardId(), 0L), candidate));
+                previousSpend.getOrDefault(card.cardId(), 0L), candidate, previousMonthKnown));
         }
         items.sort(Comparator.comparing(ReportTransaction::approvedAt)
             .thenComparingLong(ReportTransaction::transactionId));

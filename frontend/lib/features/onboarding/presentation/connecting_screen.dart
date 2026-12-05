@@ -13,6 +13,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/onboarding_scaffold.dart';
 import '../../../core/widgets/step_header.dart';
 import '../application/card_connection_providers.dart';
+import '../../report/application/report_providers.dart';
 import '../data/card_connection_repository.dart';
 import '../domain/card_company.dart';
 import '../domain/card_connection.dart';
@@ -104,6 +105,9 @@ class _ConnectingScreenState extends ConsumerState<ConnectingScreen> {
 
     final results = progress.results;
     if (results == null) return;
+
+    ref.invalidate(reportMonthsProvider);
+    ref.invalidate(monthlyReportProvider);
 
     ref.read(cardConnectionResultsProvider.notifier).merge(results);
     final merged = ref.read(cardConnectionResultsProvider);

@@ -1,0 +1,51 @@
+# 월간 리포트 API: 2026-12-05 명세
+
+기존 `GET /api/reports/months`와 `GET /api/reports?month=yyyy-MM` 경로를 유지한다. 카드 동기화 및 분석 카드 선택 후 월 목록과 상세 캐시를 갱신한다. 12월 가입자가 11월 거래를 동기화하면 지난달이 `defaultMonth`이며, 과거 플랜은 필요 없다.
+
+상세 응답의 기존 `summary`는 유지하고 `comparison`, `missedBenefit`, `sourceSnapshotDate`를 추가한다. `sourceSnapshotDate`는 기존 카드 상품 원문 수집일 중 가장 오래된 날짜이며 현재 약관 버전이나 지급 확정일이 아니다. `summary.receivedBenefit`은 A(실제 사용 카드), `summary.expectedBenefit`은 O(재배분)다. REPORT-02 `missedBenefit.amount`는 O−A다. REPORT-03의 `comparison.mode=PRE_JOIN`이면 `additionalBenefit` 및 업종별 차액은 O−A이며, `POST_JOIN`이고 B를 계산할 수 있으면 O−B다. 세 화면은 같은 상세 응답을 공유한다.
+
+```json
+{
+  "summary": {"receivedBenefit": 200, "expectedBenefit": 1500,
+    "nextMonthAdjustments": [], "nextMonthProposedBudget": null},
+  "comparison": {
+    "mode": "PRE_JOIN", "basis": "ACTUAL",
+    "actualBenefit": 200, "habitBenefit": null,
+    "reallocatedBenefit": 1500, "additionalBenefit": 1300,
+    "improvementRate": null, "optimizationStatus": "FEASIBLE",
+    "maximumProven": false, "cardBasis": "CURRENT_CONNECTED_CARDS",
+    "categories": [{"category": "CAFE", "basisBenefit": 200,
+      "reallocatedBenefit": 1500, "difference": 1300,
+      "fromCardId": 1, "toCardId": 2}],
+    "cardTransitions": [{"fromCardId": 1, "toCardId": 2,
+      "transactionCount": 1, "spendAmount": 20000, "benefitDifference": 1300}],
+    "note": "현재 연결된 카드 기준 시뮬레이션"
+  },
+  "missedBenefit": {"amount": 1300, "offsettingLoss": 0,
+    "reasons": [{"reason": "OTHER_CARD", "amount": 1300}], "transactions": [{
+    "transactionId": 11, "approvedAt": "2026-11-17T09:00:00",
+    "merchantName": "스타벅스",
+    "category": "CAFE", "spendAmount": 20000,
+    "actualCardId": 1, "reallocatedCardId": 2,
+    "actualBenefit": 200, "reallocatedBenefit": 1500,
+    "difference": 1300,
+    "actualBenefitByRule": {}, "reallocatedBenefitByRule": {}
+  }]}
+}
+```
+
+`optimizationStatus=OPTIMAL`인 경우만 `maximumProven=true`다. `FEASIBLE`은 검산된 실행 가능 해이지만 최대 혜택이라고 부를 수 없다. 가입 전에는 Benefit Gap 및 개선율을 표시하지 않는다. 가입 후 B가 없으면 B 기반 차액과 개선율은 `null`이며 A·O만 표시한다. B가 0원이면 개선율은 `null`이다. 계산 불가 `null`을 0원으로 바꾸지 않는다.
+
+과거 보유 카드 이력이 없으면 `cardBasis=CURRENT_CONNECTED_CARDS`를 현재 연결된 카드 기준 시뮬레이션으로 표시한다. 전월실적 조건이 있으나 직전 월 수집 범위가 부족하면 비교 금액을 숨기고 `comparison.note`를 표시한다. `dataStatus.partial`과 `collectedFrom`도 표시한다. 분석 제외 카드 거래는 실제 카드에 고정한다. 리포트 조회는 플랜을 만들거나 변경하지 않는다. `summary.nextMonthAdjustments`는 최근 완료 월의 직전 3개월과 해당 월을 포함한 3개월의 업종별 소비 비중을 같은 새 달 기본 예산에 적용한 차액이다. 수집 범위가 부족하거나 새 달 플랜이 이미 있으면 빈 목록이다.
+
+카드사가 확정 지급한 혜택이 아닌 현재 승인 규칙으로 산출한 추정액이다. `missedBenefit.transactions`의 음수 차액은 월 한도 재배분 때문에 생길 수 있으며 합계 O−A에 포함한다.
+
+## 현재 연결 범위
+
+REPORT-02의 `reasons`는 양의 거래별 차액을 대표 원인 한 가지에 배정한다. 실제 카드에서 전월실적 차단이 기록되면 `PERFORMANCE_SHORT`, 다음으로 한도 차감이 기록되면 `LIMIT_REACHED`, 다음으로 다른 카드로 이동한 거래는 `OTHER_CARD`, 나머지는 `UNKNOWN`이다. 현재 월 계산기는 거래별 전월실적 차단 또는 한도 차감 플래그를 채우지 않으므로 실제 응답에서 그 두 원인을 추정해서 넣지 않는다. `reasons` 합계는 양의 거래별 차액 합계이고, `offsettingLoss`를 빼면 `amount`와 일치한다. `missedBenefit.transactions`에는 거래별 실제·재배분 혜택과 적용 규칙 ID별 금액이 담긴다.
+
+REPORT-01의 `summary.nextMonthAdjustments`는 표시용 차액이다. 같은 응답의 `summary.nextMonthProposedBudget`는 `POST /api/plans`의 `budget` 형식과 동일한 전체 업종 제안액이다. 새 달 플랜 화면은 기존 기본 초안을 유지하거나 리포트 제안을 선택할 수 있고, 적용 후에도 업종·총액을 수정할 수 있다. 선택 없이 자동으로 제안을 적용하지 않는다. 프론트 Flutter 실행 도구가 없는 환경에서는 위젯 테스트를 실행할 수 없으므로 배포 전에 앱 테스트가 필요하다.
+
+## 로컬 확인
+
+JDK 21과 Docker MySQL(Testcontainers)을 켜고 `cd backend && ./gradlew test --tests 'com.richreach.report.ReportApiTest' --tests 'com.richreach.report.service.ReportInputLoaderTest' --tests 'com.richreach.report.service.ReportComparisonAssemblerTest' --tests 'com.richreach.report.service.ReportBudgetAdjustmentServiceTest'`를 실행한다. 기존 플랜·수동 추천 회귀 테스트도 함께 확인한다. 앱은 Flutter SDK가 준비된 환경에서 `cd frontend && flutter analyze && flutter test test/features/report/report_screen_test.dart`를 실행한다. 현재 개발 PC에는 Flutter SDK가 없어 앱 테스트는 실행하지 못했다.

@@ -27,6 +27,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Base64;
 import java.util.List;
@@ -137,7 +138,9 @@ class ReportApiTest {
         LocalDateTime now = LocalDateTime.now(CLOCK).withNano(0);
         CodefConnection connection = connections.save(
             new CodefConnection(owner, "test-connected-id-" + owner.getId(), "DEMO", now, now, now, now));
-        CodefOrgAccount account = orgAccounts.save(CodefOrgAccount.connected(connection, "0301", now));
+        CodefOrgAccount account = CodefOrgAccount.connected(connection, "0301", now);
+        account.recordCollectedRange(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 12, 31), null);
+        account = orgAccounts.save(account);
         List<CollectedCard> collected = new java.util.ArrayList<>();
         for (int i = 0; i < count; i++) {
             collected.add(new CollectedCard("리포트 API 카드" + i, "888800001111%04d".formatted(i), "check"));
@@ -171,7 +174,7 @@ class ReportApiTest {
     }
 
     @Test
-    @DisplayName("실제 카드 기준 혜택을 월 한도까지 계산해 카드·업종별로 주고, 아직 없는 값은 null이다")
+    @DisplayName("실제 카드 기준 혜택과 같은 거래의 재배분을 계산한다")
     void summarizesTheActualBenefit() throws Exception {
         save(strong, LocalDateTime.of(2026, 11, 3, 9, 0), 10_000, 0);
         save(strong, LocalDateTime.of(2026, 11, 4, 9, 0), 10_000, 0);
@@ -185,7 +188,11 @@ class ReportApiTest {
             .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(3))
             // 1,000 + 500(한도) + 200
             .andExpect(jsonPath("$.data.summary.receivedBenefit").value(1_700))
-            .andExpect(jsonPath("$.data.summary.expectedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.summary.expectedBenefit").value(1_700))
+            .andExpect(jsonPath("$.data.comparison.mode").value("PRE_JOIN"))
+            .andExpect(jsonPath("$.data.comparison.basis").value("ACTUAL"))
+            .andExpect(jsonPath("$.data.comparison.improvementRate").doesNotExist())
+            .andExpect(jsonPath("$.data.missedBenefit.amount").value(0))
             .andExpect(jsonPath("$.data.summary.bestCard.cardId").value(strong))
             .andExpect(jsonPath("$.data.summary.bestCard.benefit").value(1_500))
             .andExpect(jsonPath("$.data.summary.bestCategory.category").value("CAFE"))
@@ -200,6 +207,85 @@ class ReportApiTest {
             .getResponse().getContentAsString();
         assertThat(JsonPath.<Integer>read(summary, "$.data.benefitAmount"))
             .isEqualTo(JsonPath.<Integer>read(body, "$.data.summary.receivedBenefit"));
+    }
+
+    @Test
+    void partialCollectionKeepsSummaryButHidesComparisons() throws Exception {
+        CodefOrgAccount account = orgAccounts.findActiveByUserId(user.getId()).get(0);
+        account.recordCollectedRange(LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 30), null);
+        orgAccounts.save(account);
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0);
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.dataStatus.collectionIncomplete").value(true))
+            .andExpect(jsonPath("$.data.dataStatus.collectionState").value("PARTIAL"))
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(200))
+            .andExpect(jsonPath("$.data.summary.expectedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.comparison.additionalBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.missedBenefit.amount").doesNotExist());
+    }
+
+    @Test
+    void failedCollectionIsDistinctFromPartialAndComplete() throws Exception {
+        CodefOrgAccount account = orgAccounts.findActiveByUserId(user.getId()).get(0);
+        account.recordCollectedRange(null, null, null);
+        account.recordSyncError("SYNC_FAILED");
+        orgAccounts.save(account);
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0);
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.dataStatus.collectionState").value("FAILED"))
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(200))
+            .andExpect(jsonPath("$.data.comparison.additionalBenefit").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("12월 가입자가 11월 플랜 없이 동기화한 거래로 O-A 리포트를 본다")
+    void comparesPreJoinMonthWithoutPlan() throws Exception {
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0);
+        api(token, "/api/reports/months")
+            .andExpect(jsonPath("$.data.defaultMonth").value("2026-11"));
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(200))
+            .andExpect(jsonPath("$.data.summary.expectedBenefit").value(1_500))
+            .andExpect(jsonPath("$.data.comparison.mode").value("PRE_JOIN"))
+            .andExpect(jsonPath("$.data.comparison.actualBenefit").value(200))
+            .andExpect(jsonPath("$.data.comparison.reallocatedBenefit").value(1_500))
+            .andExpect(jsonPath("$.data.comparison.additionalBenefit").value(1_300))
+            .andExpect(jsonPath("$.data.comparison.improvementRate").doesNotExist())
+            .andExpect(jsonPath("$.data.comparison.cardBasis").value("CURRENT_CONNECTED_CARDS"))
+            .andExpect(jsonPath("$.data.missedBenefit.amount").value(1_300))
+            .andExpect(jsonPath("$.data.comparison.categories[0].difference").value(1_300))
+            .andExpect(jsonPath("$.data.missedBenefit.transactions[0].difference").value(1_300));
+    }
+
+    @Test
+    @DisplayName("가입 후 같은 달 거래에는 가입 전 패턴 B를 별도로 적용하고 O-B를 보여준다")
+    void comparesPostJoinHabitFromPreJoinTransactions() throws Exception {
+        save(weak, LocalDateTime.of(2026, 11, 3, 9, 0), 10_000, 0);
+        save(weak, LocalDateTime.of(2026, 11, 4, 9, 0), 10_000, 0);
+        save(weak, LocalDateTime.of(2026, 11, 5, 9, 0), 10_000, 0);
+        save(strong, LocalDateTime.of(2026, 12, 8, 9, 0), 10_000, 0);
+        api(token, "/api/reports?month=2026-12")
+            .andExpect(jsonPath("$.data.comparison.mode").value("POST_JOIN"))
+            .andExpect(jsonPath("$.data.comparison.basis").value("HABIT"))
+            .andExpect(jsonPath("$.data.comparison.actualBenefit").value(1_000))
+            .andExpect(jsonPath("$.data.comparison.habitBenefit").value(100))
+            .andExpect(jsonPath("$.data.comparison.reallocatedBenefit").value(1_000))
+            .andExpect(jsonPath("$.data.comparison.additionalBenefit").value(900))
+            .andExpect(jsonPath("$.data.missedBenefit.amount").value(0));
+    }
+
+    @Test
+    @DisplayName("가입 전 패턴이 없으면 가입 후 B 지표는 숨기고 A/O는 유지한다")
+    void postJoinWithoutHabitDoesNotInventBaseline() throws Exception {
+        save(weak, LocalDateTime.of(2026, 12, 8, 9, 0), 20_000, 0);
+        api(token, "/api/reports?month=2026-12")
+            .andExpect(jsonPath("$.data.comparison.mode").value("POST_JOIN"))
+            .andExpect(jsonPath("$.data.comparison.actualBenefit").value(200))
+            .andExpect(jsonPath("$.data.comparison.reallocatedBenefit").value(1_500))
+            .andExpect(jsonPath("$.data.comparison.habitBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.comparison.additionalBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.comparison.improvementRate").doesNotExist())
+            .andExpect(jsonPath("$.data.missedBenefit.amount").value(1_300));
     }
 
     @Test

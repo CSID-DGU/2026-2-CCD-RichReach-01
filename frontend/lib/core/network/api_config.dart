@@ -64,6 +64,8 @@ abstract final class ApiPaths {
   // 거래 (#167, #168)
   static const transactions = '/api/transactions';
   static const transactionSummary = '/api/transactions/summary';
+  static const reports = '/api/reports';
+  static const reportMonths = '/api/reports/months';
   // 혜택 자료 기준일 (#388)
   static const benefitMeta = '/api/benefits/meta';
   // 시연용 결제 (백엔드 요청 중)
@@ -75,9 +77,6 @@ abstract final class ApiPaths {
   // 새 달 예산 초안 (#312)
   static const planMonthDraft = '/api/plans/month-draft';
   // 결제 전 카드 추천 (#278)
-  /// 월간 리포트 (백엔드 #422)
-  static const reportMonths = '/api/reports/months';
-  static const reports = '/api/reports';
   static const recommendationManual = '/api/recommendations/manual';
   static const recommendationChat = '/api/recommendations/chat';
   static const plannedExpenses = '/api/planned-expenses';

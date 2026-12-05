@@ -83,7 +83,6 @@ Future<SyncOutcome> syncTransactionsNow(ProviderContainer container) async {
       ..invalidate(connectionListProvider)
       ..invalidate(ownedCardsProvider)
       ..invalidate(currentMonthSpendingProvider)
-      // 새로 들어온 거래로 리포트 달 목록과 리포트를 다시 받는다.
       ..invalidate(reportMonthsProvider)
       ..invalidate(monthlyReportProvider);
     // 새 거래가 들어오면 서버가 이번 달 플랜을 다시 계산한다. 다시 불러와 계산이 끝나길 기다린다.

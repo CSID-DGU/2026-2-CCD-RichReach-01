@@ -7,7 +7,7 @@ import '../../plan/application/monthly_plan_providers.dart';
 import '../data/report_repository.dart';
 import '../domain/monthly_report.dart';
 
-/// 리포트 저장소. `USE_FAKE_API=false`면 백엔드 API를 쓴다.
+/// 실제 모드에서는 월간 리포트 API 한 응답을 세 탭이 공유한다.
 final reportRepositoryProvider = Provider<ReportRepository>(
   (ref) => ApiConfig.useFakeApi
       ? FakeReportRepository(currentMonth: ref.watch(currentMonthProvider))
@@ -17,12 +17,12 @@ final reportRepositoryProvider = Provider<ReportRepository>(
         ),
 );
 
-/// 리포트를 볼 수 있는 달(최근 달부터)과 처음 보여줄 달.
+/// 리포트를 볼 수 있는 달. 최근 달부터.
 final reportMonthsProvider = FutureProvider.autoDispose<ReportMonths>(
   (ref) => ref.watch(reportRepositoryProvider).fetchMonths(),
 );
 
-/// 사용자가 고른 달. null이면 서버가 정한 처음 보여줄 달.
+/// 사용자가 고른 달. null이면 볼 수 있는 가장 최근 달.
 final selectedReportMonthProvider =
     NotifierProvider<SelectedReportMonth, DateTime?>(SelectedReportMonth.new);
 

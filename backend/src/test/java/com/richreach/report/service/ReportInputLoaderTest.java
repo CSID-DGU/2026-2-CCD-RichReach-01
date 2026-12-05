@@ -22,6 +22,7 @@ import com.richreach.user.entity.User;
 import com.richreach.user.repository.UserRepository;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Base64;
 import java.util.List;
@@ -93,7 +94,9 @@ class ReportInputLoaderTest {
         LocalDateTime now = LocalDateTime.now().withNano(0);
         CodefConnection connection = connections.save(
             new CodefConnection(owner, "test-connected-id-" + owner.getId(), "DEMO", now, now, now, now));
-        CodefOrgAccount account = orgAccounts.save(CodefOrgAccount.connected(connection, "0301", now));
+        CodefOrgAccount account = CodefOrgAccount.connected(connection, "0301", now);
+        account.recordCollectedRange(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 12, 31), null);
+        account = orgAccounts.save(account);
         List<CollectedCard> collected = new java.util.ArrayList<>();
         for (int i = 0; i < count; i++) {
             collected.add(new CollectedCard("리포트 테스트 카드" + i, "999900001111%04d".formatted(i), "check"));
@@ -122,10 +125,12 @@ class ReportInputLoaderTest {
         ReportInput input = loader.load(user.getId(), MONTH);
 
         assertThat(input.transactions()).extracting(ReportTransaction::netAmount).containsExactly(6_000L, 3_000L);
+        assertThat(input.transactions()).extracting(ReportTransaction::merchantName)
+            .containsExactly("스타벅스", "스타벅스");
         assertThat(input.transactions()).allMatch(item -> item.actualCardId() == card && !item.fixed()
             && item.category() == SpendingCategory.CAFE && item.merchantIdentified());
         assertThat(input.cards()).containsExactly(
-            new ReportCard(card, input.cards().get(0).cardProductId(), 7_000, true));
+            new ReportCard(card, input.cards().get(0).cardProductId(), 7_000, true, true));
         assertThat(input.validTransactionCount()).isEqualTo(2);
     }
 

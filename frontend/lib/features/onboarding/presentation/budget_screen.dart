@@ -54,6 +54,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
     setState(() => _saving = true);
     try {
       await ref.read(budgetRepositoryProvider).saveBudget(budget);
+      ref.read(reportBudgetProposalProvider.notifier).clear();
       if (mounted) context.push(AppRoute.planGenerating.path);
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -64,6 +65,7 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
   Widget build(BuildContext context) {
     final analysisAsync = ref.watch(spendingAnalysisProvider);
     final budget = ref.watch(monthlyBudgetProvider).value;
+    final reportProposal = ref.watch(reportBudgetProposalProvider);
     final draft = ref.watch(monthDraftProvider).value;
     final newMonthDraft = draft != null && draft.continuesPreviousBudget
         ? draft
@@ -77,6 +79,13 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
           analysis: analysis,
           budget: budget,
           newMonthDraft: newMonthDraft,
+          reportProposal: reportProposal != null &&
+                  budget.month.year == reportProposal.month.year &&
+                  budget.month.month == reportProposal.month.month
+              ? reportProposal : null,
+          onUseProposal: reportProposal == null ? null : () =>
+              ref.read(monthlyBudgetProvider.notifier).useProposal(reportProposal),
+          onKeepDraft: () => ref.invalidate(monthlyBudgetProvider),
           onEditTotal: () => _editTotal(budget),
           onEditCategories: () => _editCategories(budget),
         ),
@@ -112,6 +121,9 @@ class _BudgetContent extends StatelessWidget {
     required this.onEditTotal,
     required this.onEditCategories,
     this.newMonthDraft,
+    this.reportProposal,
+    this.onUseProposal,
+    this.onKeepDraft,
   });
 
   final SpendingAnalysis analysis;
@@ -119,6 +131,9 @@ class _BudgetContent extends StatelessWidget {
 
   /// 지난달 예산을 이어 쓴 새 달 초안. 처음 온보딩이면 null.
   final MonthDraft? newMonthDraft;
+  final MonthlyBudget? reportProposal;
+  final VoidCallback? onUseProposal;
+  final VoidCallback? onKeepDraft;
   final VoidCallback onEditTotal;
   final VoidCallback onEditCategories;
 
@@ -169,6 +184,37 @@ class _BudgetContent extends StatelessWidget {
         ] else
           const _NoDataNotice(),
         const SizedBox(height: 26),
+        if (reportProposal != null) ...[
+          SummaryCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('리포트의 다음 달 예산 제안',
+                  style: AppTextStyles.sectionTitle.copyWith(color: AppColors.onPrimary)),
+                const SizedBox(height: 8),
+                Text('제안 총액 ${formatWon(reportProposal!.total)} · 업종별 금액을 아래에서 확인하고 수정할 수 있어요.'),
+                const SizedBox(height: 8),
+                for (final category in SpendingCategory.values)
+                  Text('${category.label} ${formatWon(reportProposal!.byCategory[category] ?? 0)}'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(foregroundColor: AppColors.onPrimary,
+                        side: const BorderSide(color: AppColors.onPrimary)),
+                      onPressed: onKeepDraft, child: const Text('기본 초안 유지')),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(foregroundColor: AppColors.onPrimary,
+                        side: const BorderSide(color: AppColors.onPrimary)),
+                      onPressed: onUseProposal, child: const Text('제안 예산 적용')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
         _TotalBudgetBox(total: budget.total, onEdit: onEditTotal),
         const SizedBox(height: 30),
         Row(

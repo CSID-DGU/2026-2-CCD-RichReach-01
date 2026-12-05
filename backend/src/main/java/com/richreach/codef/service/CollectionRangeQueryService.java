@@ -3,6 +3,7 @@ package com.richreach.codef.service;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefOrgAccountRepository;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CollectionRangeQueryService {
 
+    public enum MonthCoverage { COMPLETE, PARTIAL, FAILED, UNKNOWN }
+
     private final CodefOrgAccountRepository orgAccounts;
 
     /**
@@ -33,6 +36,24 @@ public class CollectionRangeQueryService {
             return Optional.empty();
         }
         return accounts.stream().map(CodefOrgAccount::getTxCollectedFrom).max(LocalDate::compareTo);
+    }
+
+    /** Distinguishes a fully collected month from partial coverage or a recorded sync failure. */
+    @Transactional(readOnly = true)
+    public MonthCoverage coverageForMonth(long userId, YearMonth month) {
+        List<CodefOrgAccount> accounts = orgAccounts.findActiveByUserId(userId);
+        if (accounts.isEmpty()) return MonthCoverage.UNKNOWN;
+        LocalDate from = month.atDay(1);
+        LocalDate to = month.atEndOfMonth();
+        if (accounts.stream().allMatch(account -> account.getTxCollectedFrom() != null
+            && account.getTxCollectedTo() != null
+            && !account.getTxCollectedFrom().isAfter(from)
+            && !account.getTxCollectedTo().isBefore(to))) return MonthCoverage.COMPLETE;
+        boolean anyCoverage = accounts.stream().anyMatch(account -> account.getTxCollectedFrom() != null
+            && account.getTxCollectedTo() != null);
+        if (anyCoverage) return MonthCoverage.PARTIAL;
+        return accounts.stream().anyMatch(account -> account.getLastErrorCode() != null)
+            ? MonthCoverage.FAILED : MonthCoverage.UNKNOWN;
     }
 
 }
