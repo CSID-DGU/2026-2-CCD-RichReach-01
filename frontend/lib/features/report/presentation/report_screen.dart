@@ -23,7 +23,7 @@ import '../domain/monthly_report.dart';
 enum ReportTab {
   summary('월간 요약'),
   missed('놓친 혜택'),
-  gap('과거 비교');
+  gap('사용 방식 비교');
 
   const ReportTab(this.label);
 
@@ -281,7 +281,7 @@ class _ReportBody extends ConsumerWidget {
     final s = report.summary;
     final maxBenefit = s.cardBenefits.fold(
       0,
-      (m, c) => c.benefit > m ? c.benefit : m,
+      (m, c) => (c.benefit ?? 0) > m ? c.benefit! : m,
     );
     return [
       SummaryCard(
@@ -321,7 +321,7 @@ class _ReportBody extends ConsumerWidget {
               label: '가장 잘 활용한 카드',
               value: s.bestCard?.card.name ?? '-',
               caption: switch (s.bestCard) {
-                final best? => '혜택 ${formatWon(best.benefit)}',
+                final best? => best.benefit == null ? '계산 불가' : '혜택 ${formatWon(best.benefit!)}',
                 null => null,
               },
             ),
@@ -332,7 +332,7 @@ class _ReportBody extends ConsumerWidget {
               label: '가장 잘 활용한 업종',
               value: s.bestCategory?.category.label ?? '-',
               caption: switch (s.bestCategory) {
-                final best? => '혜택 ${formatWon(best.benefit)}',
+                final best? => best.benefit == null ? '계산 불가' : '혜택 ${formatWon(best.benefit!)}',
                 null => null,
               },
             ),
@@ -347,8 +347,8 @@ class _ReportBody extends ConsumerWidget {
             for (final c in s.cardBenefits.take(3))
               _BarRow(
                 label: c.card.name,
-                fraction: maxBenefit == 0 ? 0 : c.benefit / maxBenefit,
-                amount: formatWon(c.benefit),
+                fraction: maxBenefit == 0 ? 0 : (c.benefit ?? 0) / maxBenefit,
+                amount: c.benefit == null ? '계산 불가' : formatWon(c.benefit!),
               ),
             if (s.cardBenefits.length > 3)
               TextButton(
@@ -367,7 +367,7 @@ class _ReportBody extends ConsumerWidget {
                               title: Text(c.card.name),
                               subtitle: c.spendAmount == null ? null :
                                   Text('결제 ${formatWon(c.spendAmount!)} · ${c.transactionCount ?? 0}건'),
-                              trailing: Text(formatWon(c.benefit)),
+                              trailing: Text(c.benefit == null ? '계산 불가' : formatWon(c.benefit!)),
                             ),
                         ],
                       ),

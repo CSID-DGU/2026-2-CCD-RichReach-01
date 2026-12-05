@@ -91,6 +91,8 @@ class ConnectionSyncApiTest {
     private CodefCardClient cards;
     @MockitoBean
     private CodefApprovalClient approvals;
+    @MockitoBean
+    private com.richreach.codef.client.CodefBillingClient billing;
     @Autowired
     private com.richreach.transaction.repository.CardTransactionRepository transactionRepository;
 
@@ -125,6 +127,10 @@ class ConnectionSyncApiTest {
         // 기본은 승인내역이 없는 성공 응답이다.
         when(approvals.fetchApprovals(anyString(), anyString(), any(), any()))
             .thenReturn(new ApprovalListResult(true, 0, "CF-00000", List.of()));
+        // 기본은 결제일이 없는 성공 응답이다.
+        when(billing.fetchPaymentDays(anyString(), anyString()))
+            .thenReturn(new com.richreach.codef.client.CodefBillingClient.BillingResult(true, "CF-00000",
+                java.util.Set.of()));
     }
 
     @AfterEach
@@ -568,6 +574,49 @@ class ConnectionSyncApiTest {
             .andExpect(jsonPath("$.data.results[0].transactions.status").value("FAILED"))
             .andExpect(jsonPath("$.data.results[0].transactions.savedCount").value(0))
             .andExpect(jsonPath("$.data.results[0].transactions.collectedFrom").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("동기화하면 청구내역의 결제일을 카드사 계정에 저장하고, 바로 다시 동기화하면 다시 조회하지 않는다")
+    void storesPaymentDay() throws Exception {
+        CodefOrgAccount kb = connect(KB);
+        stubResult(KB, cardsOf(1));
+        when(billing.fetchPaymentDays(anyString(), eq(KB)))
+            .thenReturn(new com.richreach.codef.client.CodefBillingClient.BillingResult(true, "CF-00000",
+                java.util.Set.of(14)));
+
+        awaitStatus(startAndGetJobId(), "SUCCESS");
+        awaitStatus(startAndGetJobId(), "SUCCESS");
+
+        assertThat(orgAccounts.findById(kb.getId()).orElseThrow().getPaymentDay()).isEqualTo(14);
+        verify(billing, org.mockito.Mockito.times(1)).fetchPaymentDays(anyString(), eq(KB));
+    }
+
+    @Test
+    @DisplayName("결제일 조회가 실패해도 카드·거래 동기화는 SUCCESS다")
+    void paymentDayFailureKeepsSyncSuccessful() throws Exception {
+        CodefOrgAccount kb = connect(KB);
+        stubResult(KB, cardsOf(1));
+        when(billing.fetchPaymentDays(anyString(), eq(KB))).thenThrow(new IllegalStateException("boom"));
+
+        String jobId = startAndGetJobId();
+        awaitStatus(jobId, "SUCCESS");
+
+        syncStatus(accessToken, jobId).andExpect(jsonPath("$.data.results[0].transactions.status").value("SUCCESS"));
+        assertThat(orgAccounts.findById(kb.getId()).orElseThrow().getPaymentDay()).isNull();
+    }
+
+    @Test
+    @DisplayName("승인내역 수집이 실패하면 결제일을 조회하지 않는다")
+    void noPaymentDayCallAfterCollectionFailure() throws Exception {
+        connect(KB);
+        stubResult(KB, cardsOf(1));
+        when(approvals.fetchApprovals(anyString(), eq(KB), any(), any()))
+            .thenReturn(ApprovalListResult.failure("CF-09999"));
+
+        awaitStatus(startAndGetJobId(), "SUCCESS");
+
+        verify(billing, never()).fetchPaymentDays(anyString(), anyString());
     }
 
     @Test

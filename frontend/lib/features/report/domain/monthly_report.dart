@@ -69,7 +69,7 @@ class CardBenefit {
     this.spendAmount, this.transactionCount});
 
   final OwnedCard card;
-  final int benefit;
+  final int? benefit;
   final int? spendAmount;
   final int? transactionCount;
 }
@@ -78,7 +78,7 @@ class CategoryBenefit {
   const CategoryBenefit({required this.category, required this.benefit});
 
   final SpendingCategory category;
-  final int benefit;
+  final int? benefit;
 }
 
 /// 다음 달 예산 조정 한 가지 (예: 쇼핑 -20,000원).

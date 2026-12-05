@@ -96,7 +96,7 @@ class _PreJoinReport extends FakeReportRepository {
 void main() {
   testWidgets('가입 전 리포트는 A/O 두 칸과 O-A를 보여주고 Benefit Gap은 숨긴다', (tester) async {
     await pumpAppAt(tester, AppRoute.report, report: _PreJoinReport());
-    await tester.tap(findText('과거 비교'));
+    await tester.tap(findText('사용 방식 비교'));
     await tester.pumpAndSettle();
     expect(findText('가입 전 혜택 비교'), findsOneWidget);
     expect(findText('Benefit Gap'), findsNothing);
@@ -152,7 +152,7 @@ void main() {
     expect(findText('아웃백'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(findText('과거 비교'));
+    await tester.tap(findText('사용 방식 비교'));
     await tester.pumpAndSettle();
     expect(findText('+10,800원'), findsOneWidget);
     expect(find.bySemanticsLabel('혜택 개선율 50%'), findsOneWidget);

@@ -44,7 +44,8 @@ class CardSyncWorkerLockTest {
         when(job.getOrgAccount()).thenReturn(account);
 
         CardSyncWorker worker = new CardSyncWorker(jobs, userLock, mock(CodefCardClient.class),
-            mock(OwnedCardService.class), mock(ApprovalCollector.class), transaction,
+            mock(OwnedCardService.class), mock(ApprovalCollector.class),
+            mock(PaymentDayCollector.class), transaction,
             new CodefSyncProperties(Duration.ofMinutes(5), Duration.ofHours(1)),
             mock(CodefProperties.class), Clock.systemUTC());
         worker.markRejected(91L);

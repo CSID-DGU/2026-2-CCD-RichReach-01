@@ -64,14 +64,14 @@ class ApiReportRepository implements ReportRepository {
       if (value == null) return null;
       final item = Map<String, dynamic>.from(value as Map);
       final card = cardById(item['cardId']);
-      return card == null ? null : CardBenefit(card: card, benefit: item['benefit'] as int,
+      return card == null ? null : CardBenefit(card: card, benefit: item['benefit'] as int?,
         spendAmount: item['spendAmount'] as int?,
         transactionCount: item['transactionCount'] as int?);
     }
     CategoryBenefit? categoryBenefit(Object? value) {
       if (value == null) return null;
       final item = Map<String, dynamic>.from(value as Map);
-      return CategoryBenefit(category: category(item['category']), benefit: item['benefit'] as int);
+      return CategoryBenefit(category: category(item['category']), benefit: item['benefit'] as int?);
     }
     final transactions = [
       for (final raw in missed['transactions'] as List)

@@ -47,6 +47,25 @@ class CodefOrgAccountTest {
     }
 
     @Test
+    @DisplayName("결제일은 하나일 때 저장하고, 값이 없으면 그대로 두며, 여러 개면 지운다. 해제하면 함께 지워진다")
+    void recordsPaymentDay() {
+        CodefOrgAccount account = CodefOrgAccount.connected(null, "0301", NOW);
+
+        account.recordPaymentDays(java.util.Set.of(14), NOW);
+        assertThat(account.getPaymentDay()).isEqualTo(14);
+        account.recordPaymentDays(java.util.Set.of(), NOW.plusDays(1));
+        assertThat(account.getPaymentDay()).isEqualTo(14);
+        assertThat(account.getPaymentDayCheckedAt()).isEqualTo(NOW.plusDays(1));
+        account.recordPaymentDays(java.util.Set.of(14, 25), NOW.plusDays(2));
+        assertThat(account.getPaymentDay()).isNull();
+
+        account.recordPaymentDays(java.util.Set.of(5), NOW.plusDays(3));
+        account.disconnect();
+        assertThat(account.getPaymentDay()).isNull();
+        assertThat(account.getPaymentDayCheckedAt()).isNull();
+    }
+
+    @Test
     @DisplayName("연결을 해제하면 DELETED가 되고 연결로 보지 않으며 수집 기록과 가린 아이디, 오류 코드가 지워진다")
     void disconnectClearsTheAccount() {
         CodefOrgAccount account = CodefOrgAccount.connected(null, "0301", NOW);

@@ -34,7 +34,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -54,6 +56,7 @@ public class MonthlyReportService {
     private final BenefitRuleQueryService ruleQuery;
     private final BenefitMetaService benefitMeta;
     private final ReportBudgetAdjustmentService budgetAdjustments;
+    private final ReportCoverage coverage;
     private final TransactionSummaryService transactions;
     private final Clock clock;
 
@@ -98,66 +101,94 @@ public class MonthlyReportService {
                         || rule.previousMonthMaxExclusiveKrw() != null)));
 
         boolean inProgress = month.equals(current);
-        int calculated = input.transactions().size() - input.unidentifiedCount();
+        Set<Long> calculableCards = coverage.calculableCardIds(input);
+        Predicate<ReportTransaction> calculable = transaction -> transaction.merchantIdentified()
+            && calculableCards.contains(transaction.actualCardId());
+        int calculated = (int) input.transactions().stream().filter(calculable).count();
+        int noRule = input.transactions().size() - input.unidentifiedCount() - calculated;
+        boolean comparisonReady = !performanceUnknown && noRule == 0
+            && input.unidentifiedCount() == 0 && input.unsupportedCardCount() == 0;
         // 이번 달은 수집 기간이 월초부터인지를 요약과 같은 기준으로 본다.
         DataStatus status = new DataStatus(
             inProgress || collected.partial() || calculated < input.validTransactionCount() || performanceUnknown,
             input.validTransactionCount(), calculated, input.unsupportedCardCount(), input.unidentifiedCount(),
-            collected.partial(), collected.collectedFrom());
+            noRule, collected.partial(), collected.collectedFrom());
         var budgetProposal = performanceUnknown ? null : budgetAdjustments.proposal(input);
         return Optional.of(new MonthlyReportResponse(month.toString(), inProgress,
             LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS), status,
             result.confirmedOnly() && optimized.confirmedOnly()
                 && (baseline == null || baseline.confirmedOnly()),
             performanceUnknown ? new Summary(null, null, null, null, List.of(), List.of(), List.of(), null)
-                : summarize(input, result, optimized, calculated,
+                : summarize(input, result, optimized, calculable, calculated, comparisonReady,
                     budgetProposal),
-            ReportComparisonAssembler.comparison(input, preJoin, result, baseline, optimized, !performanceUnknown),
-            ReportComparisonAssembler.missed(input, result, optimized, !performanceUnknown),
+            ReportComparisonAssembler.comparison(input, preJoin, result, baseline, optimized, comparisonReady),
+            ReportComparisonAssembler.missed(input, result, optimized, comparisonReady),
             benefitMeta.get().sourceSnapshotDate()));
     }
 
     private static Summary summarize(ReportInput input, AssignmentResult result,
-                                     AssignmentResult optimized, int calculated,
+                                     AssignmentResult optimized, Predicate<ReportTransaction> calculable, int calculated,
+                                     boolean comparisonReady,
                                      ReportBudgetAdjustmentService.Proposal proposal) {
         Map<Long, Long> benefits = result.assignments().stream()
             .collect(Collectors.toMap(TransactionAssignment::transactionId, TransactionAssignment::benefit));
-        Map<Long, long[]> byCard = new LinkedHashMap<>();
-        Map<SpendingCategory, long[]> byCategory = new EnumMap<>(SpendingCategory.class);
+        Map<Long, Totals> byCard = new LinkedHashMap<>();
+        Map<SpendingCategory, Totals> byCategory = new EnumMap<>(SpendingCategory.class);
         for (ReportTransaction transaction : input.transactions()) {
-            long benefit = benefits.getOrDefault(transaction.transactionId(), 0L);
-            add(byCard, transaction.actualCardId(), transaction.netAmount(), benefit);
-            add(byCategory, transaction.category(), transaction.netAmount(), benefit);
+            Long benefit = calculable.test(transaction) ? benefits.getOrDefault(transaction.transactionId(), 0L) : null;
+            byCard.computeIfAbsent(transaction.actualCardId(), ignored -> new Totals())
+                .add(transaction.netAmount(), benefit);
+            byCategory.computeIfAbsent(transaction.category(), ignored -> new Totals())
+                .add(transaction.netAmount(), benefit);
         }
         List<CardBenefit> cards = new ArrayList<>();
-        byCard.forEach((cardId, v) -> cards.add(new CardBenefit(cardId, v[0], (int) v[1], v[2])));
-        cards.sort(Comparator.comparingLong(CardBenefit::benefit).reversed()
+        byCard.forEach((cardId, t) -> cards.add(new CardBenefit(cardId, t.spend, t.count, t.benefit)));
+        cards.sort(byBenefit(CardBenefit::benefit)
             .thenComparing(Comparator.comparingLong(CardBenefit::spendAmount).reversed())
             .thenComparingLong(CardBenefit::cardId));
         List<CategoryBenefit> categories = new ArrayList<>();
-        byCategory.forEach((category, v) -> categories.add(new CategoryBenefit(category, v[0], (int) v[1], v[2])));
-        categories.sort(Comparator.comparingLong(CategoryBenefit::benefit).reversed()
+        byCategory.forEach((category, t) -> categories.add(new CategoryBenefit(category, t.spend, t.count, t.benefit)));
+        categories.sort(byBenefit(CategoryBenefit::benefit)
             .thenComparing(Comparator.comparingLong(CategoryBenefit::spendAmount).reversed())
             .thenComparing(CategoryBenefit::category));
 
         // 계산한 거래가 하나도 없으면 0원이 아니라 계산 불가다.
         Long received = calculated == 0 ? null : result.totalBenefit();
-        Long expected = optimized.status().hasResult() && calculated > 0 ? optimized.totalBenefit() : null;
+        Long expected = comparisonReady && optimized.status().hasResult() ? optimized.totalBenefit() : null;
         return new Summary(received, expected, first(cards, CardBenefit::benefit), first(categories, CategoryBenefit::benefit),
             cards, categories, proposal == null ? List.of() : proposal.adjustments(),
             proposal == null ? null : proposal.budget());
     }
 
-    /** 값은 {사용액, 거래 수, 혜택}이다. */
-    private static <K> void add(Map<K, long[]> totals, K key, long amount, long benefit) {
-        long[] v = totals.computeIfAbsent(key, ignored -> new long[3]);
-        v[0] = Math.addExact(v[0], amount);
-        v[1]++;
-        v[2] = Math.addExact(v[2], benefit);
+    /** 카드나 업종 하나의 합계. 계산한 거래가 하나도 없으면 혜택은 {@code null}이다. */
+    private static final class Totals {
+
+        private long spend;
+        private int count;
+        private Long benefit;
+
+        void add(long amount, Long value) {
+            spend = Math.addExact(spend, amount);
+            count++;
+            if (value != null) {
+                benefit = benefit == null ? value : Long.valueOf(Math.addExact(benefit, value));
+            }
+        }
+
+    }
+
+    /** 혜택이 큰 순서. 계산하지 못한 것은 0원보다 뒤다. */
+    private static <T> Comparator<T> byBenefit(Function<T, Long> benefit) {
+        Comparator<T> ascending = Comparator.comparing(benefit, Comparator.nullsFirst(Comparator.naturalOrder()));
+        return ascending.reversed();
     }
 
     private static <T> T first(List<T> sorted, Function<T, Long> benefit) {
-        return sorted.isEmpty() || benefit.apply(sorted.get(0)) <= 0 ? null : sorted.get(0);
+        if (sorted.isEmpty()) {
+            return null;
+        }
+        Long value = benefit.apply(sorted.get(0));
+        return value == null || value <= 0 ? null : sorted.get(0);
     }
 
 }

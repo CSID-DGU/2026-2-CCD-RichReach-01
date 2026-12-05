@@ -32,7 +32,7 @@
 | Q17 | 플랜 변경 안내, 예산 수정 후 재계산 | 변경 기록 `GET /api/plans/{planId}/changes`·확인 `PATCH .../confirm` (#271), 예산 수정 `PUT /api/plans/budget` (#272). [월간 플랜](plan.md) 참고 |
 | Q19 | 거래 목록 월 조회 | `GET /api/transactions?month=yyyy-MM`, 요약과 같은 규칙 (#269) |
 | Q21 | 예정지출(HOME-06~10) API와 플랜 반영 방식 | 백엔드 #274: `/api/planned-expenses`(추가·조회·수정·삭제). 추가·수정·삭제하면 이번 달 플랜의 남은 기간을 서버가 다시 계산한다. `예산 밖 추가 지출`은 업종 목표와 총예산에 더하고, `기존 예산 안에서 조정`은 총예산을 유지한 채 모든 업종 예산을 비율대로 줄여 그 업종에 더한다. 이번 달 예정지출만 고칠 수 있고 할부는 이번 달 금액(월 금액)만 반영한다 ([예정지출 API](home.md#예정지출-api-274) 참고) |
-| Q22 | 카드 정보(SETTINGS-03)의 결제일, 실적 이용기간, 연결 계정, 자동 동기화 설정, 연결 해제 | 백엔드 #275: `GET /api/cards/{cardId}/settings`(결제일은 아직 null, 실적 기간은 전월 1일~말일 기본값, 가린 아이디는 연결할 때 저장), `PUT /api/connections/{id}/auto-sync`(설정 값만 저장), `DELETE /api/connections/{id}`(CODEF 계정과 카드·거래 삭제, 플랜 재계산). 자동 동기화의 주기 실행은 #311(서버 설정으로 켬), 결제일 수집은 후속 ([상세](settings.md#카드-정보연결-관리-api-275)) |
+| Q22 | 카드 정보(SETTINGS-03)의 결제일, 실적 이용기간, 연결 계정, 자동 동기화 설정, 연결 해제 | 백엔드 #275: `GET /api/cards/{cardId}/settings`(결제일은 모르면 null(#426부터 청구내역에서 확인), 실적 기간은 전월 1일~말일 기본값, 가린 아이디는 연결할 때 저장), `PUT /api/connections/{id}/auto-sync`(설정 값만 저장), `DELETE /api/connections/{id}`(CODEF 계정과 카드·거래 삭제, 플랜 재계산). 자동 동기화의 주기 실행은 #311(서버 설정으로 켬), 결제일 수집은 #426 ([상세](settings.md#카드-정보연결-관리-api-275)) |
 
 ## 카드 추천 질문 (R1~R8)
 

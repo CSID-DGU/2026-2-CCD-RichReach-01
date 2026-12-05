@@ -42,7 +42,7 @@ final class ReportComparisonAssembler {
             ? additional * 100.0 / b : null;
         List<CategoryComparison> categories = additional != null ? categories(input, basis, optimized) : List.of();
         List<CardTransition> transitions = additional != null ? transitions(input, basis, optimized) : List.of();
-        String note = !performanceKnown ? "전월실적 수집 범위가 부족해 혜택 비교를 계산할 수 없습니다."
+        String note = !performanceKnown ? "비교에 필요한 거래·혜택 정보가 부족해 금액을 계산할 수 없습니다."
             : preJoin
             ? "현재 연결된 카드 기준 시뮬레이션"
             : hasResult(habit) ? null : "가입 전 카드 사용 패턴을 확인할 수 없어 실제 카드 기준으로 비교합니다.";

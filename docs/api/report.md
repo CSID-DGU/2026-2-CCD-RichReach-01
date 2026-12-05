@@ -25,7 +25,8 @@
   "inProgress": false,
   "aggregatedAt": "2026-12-04T10:00:00",
   "dataStatus": { "partial": false, "totalCount": 42, "calculatedCount": 42, "unsupportedCardCount": 0,
-                  "unidentifiedCount": 0, "collectionIncomplete": false, "collectedFrom": "2026-09-01" },
+                  "unidentifiedCount": 0, "noRuleCount": 0, "collectionIncomplete": false,
+                  "collectedFrom": "2026-09-01" },
   "confirmedOnly": true,
   "summary": {
     "receivedBenefit": 29800,
@@ -41,6 +42,7 @@
 
 - `receivedBenefit`: 실제 사용한 카드 기준의 **예상** 혜택. 분석에서 뺀 카드의 거래도 넣습니다. 계산한 거래가 하나도 없으면 `null`이고, `0`은 확인된 0원입니다.
 - `expectedBenefit`: 같은 소비를 다시 배분한 혜택. **아직 계산하지 않아 `null`** 입니다. 앱은 보조 금액과 달성률 도넛을 숨겨야 합니다.
+- 계산할 수 있는 혜택 규칙이 없는 카드의 거래는 계산하지 않은 것으로 보고 `noRuleCount`에 셉니다. 그런 카드·업종의 `benefit`은 **`null`**이고(화면은 "계산할 수 없어요"), 규칙이 있는데 업종이나 실적이 맞지 않아 받지 못한 것은 `0`입니다. 판단은 카드 단위입니다.
 - `bestCard`, `bestCategory`: 혜택이 없으면 `null`. `cards`, `categories`는 거래가 있는 것 전부이고 혜택, 사용액이 큰 순서입니다.
 - `dataStatus.partial`: 진행 중인 달이거나, 수집 기간이 부족하거나, 계산하지 못한 거래가 있으면 `true`. 화면의 "42건 중 39건을 계산했어요"는 `calculatedCount`, `totalCount`로 만듭니다.
 - `nextMonthAdjustments`: 계산 규칙이 정해지기 전이라 항상 빈 목록입니다.
