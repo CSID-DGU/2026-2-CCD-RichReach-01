@@ -32,10 +32,11 @@ public record MonthlyReportResponse(String month, boolean inProgress, LocalDateT
      * @param noRuleCount             업종은 확인했지만 카드에 계산할 수 있는 혜택 규칙이 없는 거래 수
      * @param collectionIncomplete    카드사에서 수집한 기간이 그 달 전체를 채우지 못했는지
      * @param collectedFrom           거래를 수집한 기간의 시작일. 알 수 없으면 {@code null}이다.
+     * @param collectionState        COMPLETE, PARTIAL, FAILED, UNKNOWN
      */
     public record DataStatus(boolean partial, int totalCount, int calculatedCount, int unsupportedCardCount,
                              int unidentifiedCount, int noRuleCount, boolean collectionIncomplete,
-                             LocalDate collectedFrom) {
+                             LocalDate collectedFrom, String collectionState) {
 
     }
 

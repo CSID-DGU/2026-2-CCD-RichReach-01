@@ -30,6 +30,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /** Assigns forecast purchase units without splitting a payment across cards. */
 final class ForecastCpSatPlanner {
@@ -40,6 +41,14 @@ final class ForecastCpSatPlanner {
     static PlanStrategyResult run(PlanStrategyInput input, Map<Long, Map<SpendingCategory, Long>> committed,
                                   Set<Long> futureEligible, BenefitRuleQueryService ruleQuery,
                                   BenefitCalculator calculator, BenefitProperties properties) {
+        return run(input, committed, futureEligible, ruleQuery, calculator, properties, null, ignored -> {});
+    }
+
+    static PlanStrategyResult run(PlanStrategyInput input, Map<Long, Map<SpendingCategory, Long>> committed,
+                                  Set<Long> futureEligible, BenefitRuleQueryService ruleQuery,
+                                  BenefitCalculator calculator, BenefitProperties properties,
+                                  Map<Long, List<CalculationRule>> preloadedRules,
+                                  Consumer<Map<Long, Long>> onAssignments) {
         long started = System.nanoTime();
         List<CardInput> cards = input.cards().stream().sorted(Comparator.comparingLong(CardInput::userCardId)).toList();
         if (cards.isEmpty() || futureEligible == null || futureEligible.isEmpty()) {
@@ -86,10 +95,15 @@ final class ForecastCpSatPlanner {
             Set<String> notes = new LinkedHashSet<>();
             notes.add("예상 거래의 금액은 지난 소비를 확정 예산에 맞춰 조정한 값입니다.");
             for (CardInput card : eligible) {
-                List<CalculationRule> allRules = ruleQuery.findForCalculation(card.cardProductId());
+                List<CalculationRule> allRules = preloadedRules == null
+                    ? ruleQuery.findForCalculation(card.cardProductId())
+                    : preloadedRules.get(card.cardProductId());
                 Map<String, Long> usedByRule = new HashMap<>();
-                calculator.calculatePurchases(card.cardProductId(), input.approvedPurchasesByCard()
-                    .getOrDefault(card.userCardId(), List.of()), card.previousMonthSpend()).values()
+                (preloadedRules == null
+                    ? calculator.calculatePurchases(card.cardProductId(), input.approvedPurchasesByCard()
+                        .getOrDefault(card.userCardId(), List.of()), card.previousMonthSpend())
+                    : calculator.calculatePurchases(card.cardProductId(), input.approvedPurchasesByCard()
+                        .getOrDefault(card.userCardId(), List.of()), card.previousMonthSpend(), allRules)).values()
                     .forEach(result -> result.benefitByRule().forEach((id, amount) ->
                         usedByRule.merge(id, amount, Math::addExact)));
                 Map<String, Long> usedByGroup = new HashMap<>();
@@ -197,7 +211,10 @@ final class ForecastCpSatPlanner {
                 assigned.forEach(purchase -> spend.merge(purchase.category(), purchase.amount(), Math::addExact));
                 if (spend.isEmpty()) continue;
                 Map<SpendingCategory, Long> benefit = new EnumMap<>(SpendingCategory.class);
-                calculator.calculatePurchases(card.cardProductId(), assigned, card.previousMonthSpend()).values()
+                (preloadedRules == null
+                    ? calculator.calculatePurchases(card.cardProductId(), assigned, card.previousMonthSpend())
+                    : calculator.calculatePurchases(card.cardProductId(), assigned, card.previousMonthSpend(),
+                        preloadedRules.get(card.cardProductId()))).values()
                     .forEach(value -> {
                         value.benefitByCategory().forEach((category, amount) ->
                             benefit.merge(category, amount, Math::addExact));
@@ -212,8 +229,20 @@ final class ForecastCpSatPlanner {
             PlanStrategyResult result = PlanStrategyResult.success(allocations,
                 status == CpSolverStatus.OPTIMAL ? SolverStatus.OPTIMAL : SolverStatus.FEASIBLE,
                 elapsed(started), confirmedOnly, new ArrayList<>(notes));
-            return result.violations(input).isEmpty() ? result
-                : PlanStrategyResult.failure(null, elapsed(started), "배분 결과가 확정 예산과 맞지 않습니다.");
+            if (!result.violations(input).isEmpty()) {
+                return PlanStrategyResult.failure(null, elapsed(started), "배분 결과가 확정 예산과 맞지 않습니다.");
+            }
+            Map<Long, Long> selectedCards = new HashMap<>();
+            for (BenefitPurchase purchase : input.forecastPurchases()) {
+                for (Map.Entry<Long, BoolVar> option : assignments.get(purchase.id()).entrySet()) {
+                    if (solver.value(option.getValue()) == 1) {
+                        selectedCards.put(purchase.id(), option.getKey());
+                        break;
+                    }
+                }
+            }
+            onAssignments.accept(Map.copyOf(selectedCards));
+            return result;
         } catch (ArithmeticException | IllegalArgumentException e) {
             return PlanStrategyResult.failure(null, elapsed(started), "혜택 수치로 모델을 만들 수 없습니다.");
         } catch (LinkageError e) {

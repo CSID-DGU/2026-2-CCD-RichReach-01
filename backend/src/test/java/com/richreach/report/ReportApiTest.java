@@ -27,6 +27,7 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Base64;
 import java.util.List;
@@ -137,7 +138,9 @@ class ReportApiTest {
         LocalDateTime now = LocalDateTime.now(CLOCK).withNano(0);
         CodefConnection connection = connections.save(
             new CodefConnection(owner, "test-connected-id-" + owner.getId(), "DEMO", now, now, now, now));
-        CodefOrgAccount account = orgAccounts.save(CodefOrgAccount.connected(connection, "0301", now));
+        CodefOrgAccount account = CodefOrgAccount.connected(connection, "0301", now);
+        account.recordCollectedRange(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 12, 31), null);
+        account = orgAccounts.save(account);
         List<CollectedCard> collected = new java.util.ArrayList<>();
         for (int i = 0; i < count; i++) {
             collected.add(new CollectedCard("리포트 API 카드" + i, "888800001111%04d".formatted(i), "check"));
@@ -204,6 +207,34 @@ class ReportApiTest {
             .getResponse().getContentAsString();
         assertThat(JsonPath.<Integer>read(summary, "$.data.benefitAmount"))
             .isEqualTo(JsonPath.<Integer>read(body, "$.data.summary.receivedBenefit"));
+    }
+
+    @Test
+    void partialCollectionKeepsSummaryButHidesComparisons() throws Exception {
+        CodefOrgAccount account = orgAccounts.findActiveByUserId(user.getId()).get(0);
+        account.recordCollectedRange(LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 30), null);
+        orgAccounts.save(account);
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0);
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.dataStatus.collectionIncomplete").value(true))
+            .andExpect(jsonPath("$.data.dataStatus.collectionState").value("PARTIAL"))
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(200))
+            .andExpect(jsonPath("$.data.summary.expectedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.comparison.additionalBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.missedBenefit.amount").doesNotExist());
+    }
+
+    @Test
+    void failedCollectionIsDistinctFromPartialAndComplete() throws Exception {
+        CodefOrgAccount account = orgAccounts.findActiveByUserId(user.getId()).get(0);
+        account.recordCollectedRange(null, null, null);
+        account.recordSyncError("SYNC_FAILED");
+        orgAccounts.save(account);
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0);
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.dataStatus.collectionState").value("FAILED"))
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(200))
+            .andExpect(jsonPath("$.data.comparison.additionalBenefit").doesNotExist());
     }
 
     @Test

@@ -261,6 +261,19 @@ public class CpSatPlanStrategyRunner implements PlanStrategyRunner {
         }
     }
 
+    /** Report-only adapter: exposes purchase assignments without changing the plan API. */
+    public ReportProposal runReportPurchases(PlanStrategyInput input,
+                                             Map<Long, Map<SpendingCategory, Long>> committed,
+                                             Set<Long> eligibleCardIds,
+                                             Map<Long, List<CalculationRule>> rulesByProduct) {
+        Map<Long, Long> selected = new HashMap<>();
+        PlanStrategyResult result = ForecastCpSatPlanner.run(input, committed, eligibleCardIds,
+            ruleQuery, benefitCalculator, benefitProperties, rulesByProduct, selected::putAll);
+        return new ReportProposal(result, Map.copyOf(selected));
+    }
+
+    public record ReportProposal(PlanStrategyResult result, Map<Long, Long> cardByPurchase) {}
+
     private static boolean supported(CalculationRule rule, long previousMonthSpend) {
         if (rule.merchantSpecific() || rule.ratePercent() == null || rule.ratePercent().signum() < 0
             || "MILE".equals(rule.rewardUnit()) || BenefitRuleSupport.hasUnmodelledLimits(rule)) {

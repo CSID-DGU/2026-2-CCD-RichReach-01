@@ -39,7 +39,7 @@ final class ReportComparisonAssembler {
             && o >= basis.totalBenefit();
         Long additional = comparable && (preJoin || hasResult(habit)) ? o - basis.totalBenefit() : null;
         Double rate = !preJoin && "HABIT".equals(basisName) && additional != null && b > 0
-            ? additional * 100.0 / b : null;
+            ? Math.round(additional * 1000.0 / b) / 10.0 : null;
         List<CategoryComparison> categories = additional != null ? categories(input, basis, optimized) : List.of();
         List<CardTransition> transitions = additional != null ? transitions(input, basis, optimized) : List.of();
         String note = !performanceKnown ? "비교에 필요한 거래·혜택 정보가 부족해 금액을 계산할 수 없습니다."

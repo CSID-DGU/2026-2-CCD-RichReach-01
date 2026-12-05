@@ -116,8 +116,8 @@ void main() {
 
     expect(find.byType(ReportScreen), findsOneWidget);
     // 테스트의 이번 달은 10월이라 가장 최근 리포트는 9월이다.
-    expect(findText('9월 리포트'), findsOneWidget);
-    expect(findText('9월 달 받은 혜택'), findsOneWidget);
+    expect(findText('2026년 9월 리포트'), findsOneWidget);
+    expect(findText('9월 실제 사용 카드 기준 예상 혜택'), findsOneWidget);
     expect(findText('29,800원'), findsOneWidget);
     expect(find.bySemanticsLabel('혜택 실현률 92%'), findsOneWidget);
     expect(findText('카드별 혜택'), findsOneWidget);
@@ -184,7 +184,7 @@ void main() {
     await tester.tap(findText('2026년 8월'));
     await tester.pumpAndSettle();
 
-    expect(findText('8월 리포트'), findsOneWidget);
+    expect(findText('2026년 8월 리포트'), findsOneWidget);
     expect(find.textContaining('플랜 만들기'), findsNothing);
   });
 
@@ -196,7 +196,7 @@ void main() {
     await tester.tap(findText('2026년 8월'));
     await tester.pumpAndSettle();
 
-    expect(findText('8월 리포트'), findsOneWidget);
+    expect(findText('2026년 8월 리포트'), findsOneWidget);
   });
 
   test('달성률과 개선율', () {

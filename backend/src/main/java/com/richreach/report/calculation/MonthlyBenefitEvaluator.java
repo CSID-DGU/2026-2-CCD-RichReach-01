@@ -36,6 +36,10 @@ public final class MonthlyBenefitEvaluator {
         return cardResults(card, List.of(transaction)).get(transaction.transactionId());
     }
 
+    public Map<Long, List<CalculationRule>> rulesByProduct() {
+        return Map.copyOf(rulesByProduct);
+    }
+
     public AssignmentResult replay(ReportInput input, Map<Long, Long> selected, AssignmentStatus status) {
         Map<Long, ReportCard> cards = new HashMap<>();
         input.cards().forEach(card -> cards.put(card.cardId(), card));
@@ -56,6 +60,7 @@ public final class MonthlyBenefitEvaluator {
                 .sorted(Comparator.comparing(ReportTransaction::approvedAt)
                     .thenComparingLong(ReportTransaction::transactionId)).toList();
             Map<Long, BenefitResult> calculated = cardResults(card, ordered);
+            Map<String, Long> priorByRule = new HashMap<>();
             for (ReportTransaction transaction : ordered) {
                 BenefitResult value = calculated.get(transaction.transactionId());
                 if (value == null) {
@@ -63,9 +68,13 @@ public final class MonthlyBenefitEvaluator {
                 }
                 confirmedOnly &= value.confirmedOnly();
                 notes.addAll(value.notes());
+                var flags = ReportBenefitDiagnostics.forPurchase(card, transaction, value,
+                    rulesByProduct.get(card.cardProductId()), priorByRule);
                 byTransaction.put(transaction.transactionId(), new TransactionAssignment(
                     transaction.transactionId(), card.cardId(), value.totalBenefit(),
-                    value.benefitByRule(), false, false));
+                    value.benefitByRule(), flags.performanceBlocked(), flags.limitReached()));
+                value.benefitByRule().forEach((id, amount) ->
+                    priorByRule.merge(id, amount, Math::addExact));
             }
         }
         return AssignmentResult.of(status, input.transactions().stream()

@@ -2,6 +2,7 @@ package com.richreach.report.service;
 
 import com.richreach.card.dto.OwnedCardResponse;
 import com.richreach.card.service.OwnedCardQueryService;
+import com.richreach.codef.service.CollectionRangeQueryService;
 import com.richreach.report.dto.ReportCard;
 import com.richreach.report.dto.ReportInput;
 import com.richreach.report.dto.ReportTransaction;
@@ -40,6 +41,7 @@ public class ReportInputLoader {
     private final OwnedCardQueryService ownedCards;
     private final TransactionBenefitService purchases;
     private final TransactionSummaryService transactions;
+    private final CollectionRangeQueryService collectionRanges;
     private final CardTransactionRepository transactionRepository;
 
     @Transactional(readOnly = true)
@@ -47,6 +49,8 @@ public class ReportInputLoader {
         List<OwnedCardResponse> matched = ownedCards.list(userId).stream()
             .filter(card -> card.cardProductId() != null).toList();
         Map<Long, Long> previousSpend = transactions.cardSpend(userId, month.minusMonths(1));
+        boolean previousMonthKnown = collectionRanges.coverageForMonth(userId, month.minusMonths(1))
+            == CollectionRangeQueryService.MonthCoverage.COMPLETE;
 
         List<ReportTransaction> items = new ArrayList<>();
         List<ReportCard> cards = new ArrayList<>();
@@ -68,7 +72,7 @@ public class ReportInputLoader {
             }
             items.addAll(own);
             cards.add(new ReportCard(card.cardId(), card.cardProductId(),
-                previousSpend.getOrDefault(card.cardId(), 0L), candidate));
+                previousSpend.getOrDefault(card.cardId(), 0L), candidate, previousMonthKnown));
         }
         items.sort(Comparator.comparing(ReportTransaction::approvedAt)
             .thenComparingLong(ReportTransaction::transactionId));

@@ -10,6 +10,9 @@ class MonthlyReport {
     required this.missed,
     required this.gap,
     this.partial = false,
+    this.inProgress = false,
+    this.collectionIncomplete = false,
+    this.collectionState = 'UNKNOWN',
     this.collectedFrom,
     this.comparisonNote,
     this.sourceSnapshotDate,
@@ -22,6 +25,9 @@ class MonthlyReport {
   final MissedBenefits missed;
   final BenefitGap gap;
   final bool partial;
+  final bool inProgress;
+  final bool collectionIncomplete;
+  final String collectionState;
   final DateTime? collectedFrom;
   final String? comparisonNote;
   final DateTime? sourceSnapshotDate;
@@ -187,6 +193,8 @@ class BenefitGap {
     this.maximumProven = false,
     this.optimizationStatus,
     this.cardBasis,
+    this.improvementRate,
+    this.cardTransitions = const [],
   });
 
   /// 실제로 쓴 카드 그대로의 혜택 ("기존 카드 사용 습관")
@@ -201,6 +209,8 @@ class BenefitGap {
   final bool maximumProven;
   final String? optimizationStatus;
   final String? cardBasis;
+  final double? improvementRate;
+  final List<CardTransition> cardTransitions;
 
   /// 업종별 카드 변경과 늘어나는 혜택. 늘어나는 혜택이 큰 업종부터.
   final List<CategoryCardChange> changes;
@@ -208,10 +218,21 @@ class BenefitGap {
   int? get gap => additionalBenefit;
 
   /// 기존 혜택 대비 늘어나는 비율 (0 이상). 기존 혜택이 0원이면 null.
-  double? get improvement => !preJoin && habitBenefit != null &&
-          habitBenefit! > 0 && gap != null
-      ? gap! / habitBenefit!
-      : null;
+  double? get improvement => improvementRate != null ? improvementRate! / 100
+      : !preJoin && habitBenefit != null && habitBenefit! > 0 && gap != null
+          ? gap! / habitBenefit! : null;
+}
+
+class CardTransition {
+  const CardTransition({required this.fromCard, required this.toCard,
+    required this.transactionCount, required this.spendAmount,
+    required this.benefitDifference});
+
+  final OwnedCard? fromCard;
+  final OwnedCard? toCard;
+  final int transactionCount;
+  final int spendAmount;
+  final int benefitDifference;
 }
 
 /// 업종 하나에서 카드를 바꾸면 늘어나는 혜택 (예: 외식 KB → 신한 +5,800원).

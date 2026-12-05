@@ -87,6 +87,9 @@ class ApiReportRepository implements ReportRepository {
       });
     return MonthlyReport(
       month: DateTime.parse('${json['month']}-01'),
+      inProgress: json['inProgress'] as bool? ?? false,
+      collectionIncomplete: status['collectionIncomplete'] as bool? ?? false,
+      collectionState: status['collectionState'] as String? ?? 'UNKNOWN',
       partial: status['partial'] as bool? ?? false,
       collectedFrom: status['collectedFrom'] == null
           ? null : DateTime.parse(status['collectedFrom'] as String),
@@ -165,6 +168,17 @@ class ApiReportRepository implements ReportRepository {
         maximumProven: comparison['maximumProven'] as bool? ?? false,
         optimizationStatus: comparison['optimizationStatus'] as String?,
         cardBasis: comparison['cardBasis'] as String?,
+        improvementRate: (comparison['improvementRate'] as num?)?.toDouble(),
+        cardTransitions: [
+          for (final raw in comparison['cardTransitions'] as List? ?? const [])
+            CardTransition(
+              fromCard: cardById((raw as Map)['fromCardId']),
+              toCard: cardById(raw['toCardId']),
+              transactionCount: raw['transactionCount'] as int,
+              spendAmount: raw['spendAmount'] as int,
+              benefitDifference: raw['benefitDifference'] as int,
+            ),
+        ],
         changes: [
           for (final raw in comparison['categories'] as List)
             if ((raw as Map)['difference'] != 0)

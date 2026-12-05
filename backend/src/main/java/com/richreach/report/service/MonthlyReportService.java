@@ -5,6 +5,7 @@ import com.richreach.global.exception.BusinessException;
 import com.richreach.global.exception.ErrorCode;
 import com.richreach.card.service.BenefitRuleQueryService;
 import com.richreach.card.service.BenefitMetaService;
+import com.richreach.codef.service.CollectionRangeQueryService;
 import com.richreach.report.dto.AssignmentResult;
 import com.richreach.report.dto.MonthlyReportResponse;
 import com.richreach.report.dto.MonthlyReportResponse.CardBenefit;
@@ -58,6 +59,7 @@ public class MonthlyReportService {
     private final ReportBudgetAdjustmentService budgetAdjustments;
     private final ReportCoverage coverage;
     private final TransactionSummaryService transactions;
+    private final CollectionRangeQueryService collectionRanges;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -93,9 +95,9 @@ public class MonthlyReportService {
         AssignmentResult baseline = preJoin ? null : habit.calculate(input, historyLoader.load(input, joinedAt));
         AssignmentResult optimized = reallocation.calculate(input, Duration.ofSeconds(3), baseline);
         TransactionSummaryResponse collected = transactions.summarize(userId, month, CardScope.ALL);
-        boolean performanceUnknown = (collected.collectedFrom() == null
-            || collected.collectedFrom().isAfter(month.minusMonths(1).atDay(1)))
-            && input.cards().stream().anyMatch(card -> ruleQuery.findForCalculation(card.cardProductId()).stream()
+        var collectionState = collectionRanges.coverageForMonth(userId, month);
+        boolean performanceUnknown = input.cards().stream().anyMatch(card ->
+            !card.previousMonthSpendKnown() && ruleQuery.findForCalculation(card.cardProductId()).stream()
                 .anyMatch(rule -> rule.ruleEngineReady()
                     && (rule.previousMonthMinKrw() != null
                         || rule.previousMonthMaxExclusiveKrw() != null)));
@@ -106,13 +108,16 @@ public class MonthlyReportService {
             && calculableCards.contains(transaction.actualCardId());
         int calculated = (int) input.transactions().stream().filter(calculable).count();
         int noRule = input.transactions().size() - input.unidentifiedCount() - calculated;
-        boolean comparisonReady = !performanceUnknown && noRule == 0
+        boolean comparisonReady = !performanceUnknown
+            && collectionState == CollectionRangeQueryService.MonthCoverage.COMPLETE && noRule == 0
             && input.unidentifiedCount() == 0 && input.unsupportedCardCount() == 0;
         // 이번 달은 수집 기간이 월초부터인지를 요약과 같은 기준으로 본다.
         DataStatus status = new DataStatus(
-            inProgress || collected.partial() || calculated < input.validTransactionCount() || performanceUnknown,
+            inProgress || collectionState != CollectionRangeQueryService.MonthCoverage.COMPLETE
+                || calculated < input.validTransactionCount() || performanceUnknown,
             input.validTransactionCount(), calculated, input.unsupportedCardCount(), input.unidentifiedCount(),
-            noRule, collected.partial(), collected.collectedFrom());
+            noRule, collectionState != CollectionRangeQueryService.MonthCoverage.COMPLETE,
+            collected.collectedFrom(), collectionState.name());
         var budgetProposal = performanceUnknown ? null : budgetAdjustments.proposal(input);
         return Optional.of(new MonthlyReportResponse(month.toString(), inProgress,
             LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS), status,

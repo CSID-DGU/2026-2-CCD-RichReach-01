@@ -126,22 +126,26 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 bool _sameMonth(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month;
 
-/// "11월 리포트"와 달 칩.
-class _ReportHeader extends StatelessWidget {
+/// 연도와 월을 함께 표시한다.
+class _ReportHeader extends ConsumerWidget {
   const _ReportHeader({required this.month, required this.onPickMonth});
 
   final DateTime month;
   final VoidCallback onPickMonth;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final inProgress = switch (ref.watch(monthlyReportProvider(month))) {
+      AsyncData(value: final report?) => report.inProgress,
+      _ => false,
+    };
     return Padding(
       padding: const EdgeInsets.fromLTRB(36, 8, 35, 0),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              '${month.month}월 리포트',
+              '${month.year}년 ${month.month}월 리포트${inProgress ? ' · 집계 중' : ''}',
               style: AppTextStyles.title.copyWith(
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
@@ -233,43 +237,67 @@ class _NoReport extends StatelessWidget {
   }
 }
 
-class _ReportBody extends ConsumerWidget {
+class _ReportBody extends ConsumerStatefulWidget {
   const _ReportBody({required this.month, required this.tab});
 
   final DateTime month;
   final ReportTab tab;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final report = ref.watch(monthlyReportProvider(month));
-    return report.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
-      error: (_, _) => LoadFailureView(
-        message: '리포트를 불러오지 못했어요.',
-        onRetry: () => ref.invalidate(monthlyReportProvider(month)),
-      ),
-      data: (report) => report == null
-          ? const Center(
-              child: Text(
-                '이 달에는 리포트를 만들 거래가 없어요.',
-                style: AppTextStyles.description,
-              ),
+  ConsumerState<_ReportBody> createState() => _ReportBodyState();
+}
+
+class _ReportBodyState extends ConsumerState<_ReportBody> {
+  MonthlyReport? _lastReport;
+
+  @override
+  void didUpdateWidget(covariant _ReportBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_sameMonth(oldWidget.month, widget.month)) _lastReport = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = ref.watch(monthlyReportProvider(widget.month));
+    if (current case AsyncData(value: final report?)) _lastReport = report;
+    return current.when(
+      loading: () => _lastReport == null
+          ? const Center(child: CircularProgressIndicator())
+          : _reportList(_lastReport!, stale: true),
+      error: (_, _) => _lastReport == null
+          ? LoadFailureView(
+              message: '리포트를 불러오지 못했어요.',
+              onRetry: () => ref.invalidate(monthlyReportProvider(widget.month)),
             )
-          : ListView(
+          : _reportList(_lastReport!, stale: true),
+      data: (report) => report == null
+          ? const Center(child: Text('이 달에는 리포트를 만들 거래가 없어요.',
+              style: AppTextStyles.description))
+          : _reportList(report),
+    );
+  }
+
+  Widget _reportList(MonthlyReport report, {bool stale = false}) => ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppDimens.screenPadding,
                 0,
                 AppDimens.screenPadding,
                 24,
               ),
-              children: switch (tab) {
+              children: [
+                if (stale) ...[
+                  const Text('새 데이터를 불러오지 못해 마지막으로 조회한 결과를 보여줍니다.',
+                      style: AppTextStyles.description),
+                  TextButton(onPressed: () => ref.invalidate(monthlyReportProvider(widget.month)),
+                      child: const Text('다시 시도')),
+                ],
+                ...(switch (widget.tab) {
                 ReportTab.summary => _summary(context, ref, report),
                 ReportTab.missed => _missed(context, report),
                 ReportTab.gap => _gap(report),
-              },
-            ),
-    );
-  }
+                }),
+              ],
+            );
 
   // ---- REPORT-01 월간 요약 ----
 
@@ -293,7 +321,7 @@ class _ReportBody extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${report.month.month}월 달 받은 혜택', style: _cardLabel),
+                  Text('${report.month.month}월 실제 사용 카드 기준 예상 혜택', style: _cardLabel),
                   const SizedBox(height: 40),
                   Text(s.receivedBenefit == null ? '계산 불가' : formatWon(s.receivedBenefit!), style: _cardAmount),
                   if (s.expectedBenefit case final expected?) ...[
@@ -305,7 +333,7 @@ class _ReportBody extends ConsumerWidget {
             ),
             if (s.achievement case final ratio?)
               UsageDonut(
-                ratio: ratio,
+                ratio: ratio < 1 && ratio >= 0.995 ? 0.99 : ratio,
                 topLabel: '혜택 실현률',
                 label: '실현',
                 semanticsLabel: '혜택 실현률',
@@ -313,6 +341,8 @@ class _ReportBody extends ConsumerWidget {
           ],
         ),
       ),
+      const SizedBox(height: 12),
+      _Box(title: '혜택 금액 기준', body: '카드 혜택 규칙으로 계산한 예상 금액입니다. 카드사가 확정 지급한 금액은 아닙니다.'),
       const SizedBox(height: 12),
       Row(
         children: [
@@ -393,10 +423,16 @@ class _ReportBody extends ConsumerWidget {
       ],
       if (report.partial) ...[
         const SizedBox(height: 12),
-        _Box(title: '수집된 거래 기준',
-          body: report.collectedFrom == null
-              ? '거래 수집 기간을 확인할 수 없어요.'
-              : '${report.collectedFrom!.year}년 ${report.collectedFrom!.month}월 ${report.collectedFrom!.day}일부터 수집한 거래 기준입니다.'),
+        _Box(title: report.collectionState == 'FAILED' ? '수집 실패'
+            : report.collectionIncomplete ? '부분 집계' : report.inProgress ? '집계 중' : '일부 계산 불가',
+          body: report.collectionState == 'FAILED'
+              ? '거래 수집이 실패해 비교 차액을 표시할 수 없습니다.'
+              : report.collectionIncomplete && report.collectionState == 'UNKNOWN'
+                  ? '거래 수집 범위를 확인할 수 없어 비교 차액을 표시하지 않습니다.'
+              : report.collectionIncomplete && report.collectedFrom != null
+                  ? '${report.collectedFrom!.year}년 ${report.collectedFrom!.month}월 ${report.collectedFrom!.day}일부터 수집한 거래 기준입니다. 비교 차액은 표시하지 않습니다.'
+                  : report.inProgress ? '이번 달 거래를 집계하고 있습니다.'
+                      : '일부 거래의 혜택을 계산할 수 없습니다.'),
       ],
       ..._nextPlanButton(context, ref, report),
     ];
@@ -638,6 +674,21 @@ class _ReportBody extends ConsumerWidget {
         _Section(
           title: '어떻게 달라지나요?',
           children: [for (final c in g.changes) _ChangeRow(change: c)],
+        ),
+      ],
+      if (g.cardTransitions.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        _Section(
+          title: '카드 전환 상세',
+          children: [
+            for (final transition in g.cardTransitions)
+              ListTile(
+                dense: true,
+                title: Text('${transition.fromCard?.name ?? '카드 확인 불가'} → ${transition.toCard?.name ?? '카드 확인 불가'}'),
+                subtitle: Text('${transition.transactionCount}건 · ${formatWon(transition.spendAmount)}'),
+                trailing: Text('${transition.benefitDifference >= 0 ? '+' : ''}${formatWon(transition.benefitDifference)}'),
+              ),
+          ],
         ),
       ],
       if (report.comparisonNote != null) ...[
