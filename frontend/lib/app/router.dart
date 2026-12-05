@@ -119,8 +119,11 @@ Widget _screenFor(AppRoute route, GoRouterState state) {
     AppRoute.planGenerating => const PlanGeneratingScreen(),
     AppRoute.planReady => const PlanReadyScreen(),
     AppRoute.monthlyPlan => const MonthlyPlanScreen(),
-    AppRoute.cardPlanDetail || AppRoute.recommendationCardDetail =>
-      CardPlanDetailScreen(cardId: state.pathParameters['cardId'] ?? ''),
+    AppRoute.cardPlanDetail ||
+    AppRoute.homeCardDetail ||
+    AppRoute.recommendationCardDetail => CardPlanDetailScreen(
+      cardId: state.pathParameters['cardId'] ?? '',
+    ),
     AppRoute.categoryPlanDetail => CategoryPlanDetailScreen(
       category: _categoryOf(state.pathParameters['category']),
     ),
@@ -134,6 +137,7 @@ Widget _screenFor(AppRoute route, GoRouterState state) {
       expenseId: state.pathParameters['expenseId'],
     ),
     AppRoute.cardSettings ||
+    AppRoute.homeCardSettings ||
     AppRoute.recommendationCardSettings ||
     AppRoute.settingsCardSettings => CardSettingsScreen(
       cardId: state.pathParameters['cardId'] ?? '',

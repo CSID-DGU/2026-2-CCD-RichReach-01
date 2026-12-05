@@ -72,6 +72,12 @@ enum AppRoute {
 
   // 홈 탭 안의 화면
   transactionHistory('/home/transactions', 'HOME-03', '거래내역'),
+  homeCardDetail('/home/cards/:cardId', 'PLAN-02', '카드별 플랜 상세 (홈에서)'),
+  homeCardSettings(
+    '/home/cards/:cardId/settings',
+    'SETTINGS-03',
+    '카드 정보 (홈에서)',
+  ),
 
   // 예정지출 (하단 네비게이션 없이 화면 전체를 쓴다)
   plannedExpenses('/planned-expenses', 'HOME-07', '예정지출 관리'),
@@ -109,7 +115,7 @@ enum AppRoute {
 
   /// 탭 안에서 여는 하위 화면. 하단 네비게이션이 그대로 보인다.
   static const tabChildren = {
-    home: [transactionHistory],
+    home: [transactionHistory, homeCardDetail, homeCardSettings],
     monthlyPlan: [cardPlanDetail, categoryPlanDetail, cardSettings],
     cardRecommendation: [
       recommendationHistory,

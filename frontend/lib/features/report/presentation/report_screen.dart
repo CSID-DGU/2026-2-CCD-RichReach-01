@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +18,9 @@ import '../../onboarding/presentation/load_failure_view.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
 import '../../plan/application/monthly_plan_providers.dart';
 import '../../plan/presentation/plan_dashboard_widgets.dart';
+import '../../settings/application/settings_providers.dart';
+import '../../settings/application/transaction_sync.dart';
+import '../../settings/data/connection_management_repository.dart';
 import '../application/report_providers.dart';
 import '../domain/monthly_report.dart';
 
@@ -46,7 +51,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Widget build(BuildContext context) {
     final months = ref.watch(reportMonthsProvider);
     final selected = ref.watch(selectedReportMonthProvider);
-    final month = selected ?? months.value?.firstOrNull;
+    final month = selected ?? months.value?.defaultMonth ?? months.value?.months.firstOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -66,7 +71,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             children: [
               _ReportHeader(
                 month: month,
-                onPickMonth: () => _pickMonth(months.value ?? const [], month),
+                onPickMonth: () => _pickMonth(months.value?.months ?? const [], month),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -226,15 +231,114 @@ class _TabChips extends StatelessWidget {
   }
 }
 
-class _NoReport extends StatelessWidget {
+class _NoReport extends ConsumerStatefulWidget {
   const _NoReport();
 
   @override
+  ConsumerState<_NoReport> createState() => _NoReportState();
+}
+
+class _NoReportState extends ConsumerState<_NoReport> {
+  /// 동기화 중일 때 상태를 다시 확인하는 간격
+  static const _pollInterval = Duration(seconds: 3);
+
+  Timer? _poll;
+  bool _retrying = false;
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  /// 동기화가 끝날 때까지 연결 상태와 달 목록을 다시 받는다.
+  void _pollWhileSyncing() {
+    if (_poll?.isActive ?? false) return;
+    _poll = Timer(_pollInterval, () {
+      if (!mounted) return;
+      ref
+        ..invalidate(connectionListProvider)
+        ..invalidate(reportMonthsProvider);
+    });
+  }
+
+  Future<void> _retry() async {
+    setState(() => _retrying = true);
+    final outcome = await syncTransactionsNow(
+      ProviderScope.containerOf(context),
+    );
+    if (!mounted) return;
+    setState(() => _retrying = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(outcome.message)));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('아직 볼 수 있는 리포트가 없어요.', style: AppTextStyles.description),
+    final connections = ref.watch(connectionListProvider);
+    final statuses = [
+      for (final c in connections.value ?? const <ConnectedCompany>[]) c.status,
+    ];
+    if (_retrying ||
+        connections.isLoading && !connections.hasValue ||
+        statuses.contains(ConnectionStatus.syncing)) {
+      if (!_retrying && connections.hasValue) _pollWhileSyncing();
+      return const _EmptyMessage(message: '지난달 거래를 불러오고 있어요', loading: true);
+    }
+    if (statuses.contains(ConnectionStatus.failed)) {
+      return _EmptyMessage(
+        message: '지난달 거래를 모두 불러오지 못했어요',
+        action: TextButton(onPressed: _retry, child: const Text('다시 불러오기')),
+      );
+    }
+    return const _EmptyMessage(message: '연결한 카드에서 지난달 거래를 찾지 못했어요');
+  }
+}
+
+class _EmptyMessage extends StatelessWidget {
+  const _EmptyMessage({
+    required this.message,
+    this.loading = false,
+    this.action,
+  });
+
+  final String message;
+  final bool loading;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (loading) ...[
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+          ],
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.description,
+          ),
+          if (action case final action?) ...[const SizedBox(height: 8), action],
+        ],
+      ),
     );
   }
+}
+
+class _Pending extends StatelessWidget {
+  const _Pending(this.message);
+  final String message;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(message, style: AppTextStyles.description),
+    ),
+  );
 }
 
 class _ReportBody extends ConsumerStatefulWidget {
@@ -277,7 +381,13 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
     );
   }
 
-  Widget _reportList(MonthlyReport report, {bool stale = false}) => ListView(
+  Widget _reportList(MonthlyReport report, {bool stale = false}) => RefreshIndicator(
+    onRefresh: () async {
+      ref.invalidate(reportMonthsProvider);
+      await ref.refresh(monthlyReportProvider(widget.month).future);
+    },
+    child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
                 AppDimens.screenPadding,
                 0,
@@ -293,11 +403,16 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                 ],
                 ...(switch (widget.tab) {
                 ReportTab.summary => _summary(context, ref, report),
-                ReportTab.missed => _missed(context, report),
-                ReportTab.gap => _gap(report),
+                ReportTab.missed => report.missed == null
+                    ? const [_Pending('놓친 혜택 분석은 준비 중이에요.')]
+                    : _missed(context, report),
+                ReportTab.gap => report.gap == null
+                    ? const [_Pending('같은 소비에서 받을 수 있는 추가 혜택을\n아직 계산하지 못했어요.')]
+                    : _gap(report),
                 }),
               ],
-            );
+            ),
+  );
 
   // ---- REPORT-01 월간 요약 ----
 
@@ -421,6 +536,11 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               .join('\n'),
         ),
       ],
+      if (report.dataStatus.hasUncalculated && !report.partial) ...[
+        const SizedBox(height: 12),
+        _Box(title: '일부 계산 불가',
+          body: '거래 ${report.dataStatus.totalCount}건 중 ${report.dataStatus.calculatedCount}건의 혜택을 계산했어요.'),
+      ],
       if (report.partial) ...[
         const SizedBox(height: 12),
         _Box(title: report.collectionState == 'FAILED' ? '수집 실패'
@@ -489,7 +609,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
   // ---- REPORT-02 놓친 혜택 ----
 
   List<Widget> _missed(BuildContext context, MonthlyReport report) {
-    final m = report.missed;
+    final m = report.missed!;
     final maxReason = m.reasons.fold(0, (x, r) => r.amount > x ? r.amount : x);
     return [
       SummaryCard(
@@ -583,7 +703,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
   // ---- REPORT-03 과거 비교 ----
 
   List<Widget> _gap(MonthlyReport report) {
-    final g = report.gap;
+    final g = report.gap!;
     return [
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),

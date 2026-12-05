@@ -6,7 +6,9 @@ import 'package:frontend/features/home/domain/spending_transaction.dart';
 import 'package:frontend/features/home/presentation/transaction_history_screen.dart';
 import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
 import 'package:frontend/features/plan/domain/monthly_plan.dart';
+import 'package:frontend/features/home/presentation/home_screen.dart';
 import 'package:frontend/features/plan/presentation/card_plan_detail_screen.dart';
+import 'package:frontend/features/plan/presentation/card_settings_screen.dart';
 import 'package:frontend/features/plan/presentation/monthly_plan_screen.dart';
 import 'package:frontend/features/recommendation/presentation/card_recommendation_screen.dart';
 
@@ -107,13 +109,34 @@ void main() {
     expect(find.byType(CardRecommendationScreen), findsOneWidget);
   });
 
-  testWidgets('카드를 누르면 월간 플랜 탭의 카드별 플랜 상세를 연다', (tester) async {
+  testWidgets('카드를 누르면 홈 탭 안에서 PLAN-02, SETTINGS-03을 열고 뒤로 가면 차례로 돌아온다', (
+    tester,
+  ) async {
     await pumpAppAt(tester, AppRoute.home);
+    bool homeSelected() => tester
+        .getSemantics(find.bySemanticsLabel('홈'))
+        .flagsCollection
+        .isSelected
+        .toBoolOrNull()!;
 
     await tester.tap(findText('KB My WE:SH').first);
     await tester.pumpAndSettle();
-
     expect(find.byType(CardPlanDetailScreen), findsOneWidget);
+    expect(homeSelected(), isTrue);
+
+    await tester.tap(find.byTooltip('카드 정보 및 연결 관리'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardSettingsScreen), findsOneWidget);
+    expect(homeSelected(), isTrue);
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CardPlanDetailScreen), findsOneWidget);
+
+    await tester.tap(find.byTooltip('뒤로가기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(homeSelected(), isTrue);
   });
 
   testWidgets('최근 사용 내역의 전체보기로 거래내역 화면을 연다', (tester) async {

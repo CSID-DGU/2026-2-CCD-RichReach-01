@@ -44,7 +44,7 @@ class _LongCardNames extends FakeReportRepository {
   @override
   Future<MonthlyReport?> fetchReport(DateTime month) async {
     final report = (await super.fetchReport(month))!;
-    final m = report.missed;
+    final m = report.missed!;
     return MonthlyReport(
       month: report.month,
       summary: report.summary,

@@ -10,7 +10,7 @@ import '../domain/monthly_report.dart';
 /// 월간 리포트 조회.
 abstract interface class ReportRepository {
   /// 리포트를 볼 수 있는 달. 최근 달부터.
-  Future<List<DateTime>> fetchMonths();
+  Future<ReportMonths> fetchMonths();
 
   /// [month]의 리포트. 그 달 거래가 없으면 null.
   Future<MonthlyReport?> fetchReport(DateTime month);
@@ -23,21 +23,16 @@ class ApiReportRepository implements ReportRepository {
   final CardRepository _cards;
 
   @override
-  Future<List<DateTime>> fetchMonths() => _api.get(
+  Future<ReportMonths> fetchMonths() => _api.get(
     ApiPaths.reportMonths,
     parse: (data) {
       final json = Map<String, dynamic>.from(data as Map);
-      final months = [for (final value in json['months'] as List) DateTime.parse('$value-01')];
-      final preferred = json['defaultMonth'];
-      if (preferred != null) {
-        final defaultMonth = DateTime.parse('$preferred-01');
-        months.sort((a, b) {
-          if (a == defaultMonth) return -1;
-          if (b == defaultMonth) return 1;
-          return b.compareTo(a);
-        });
-      }
-      return months;
+      return ReportMonths(
+        months: [for (final value in json['months'] as List? ?? const [])
+          DateTime.parse('$value-01')],
+        defaultMonth: json['defaultMonth'] == null
+            ? null : DateTime.parse("${json['defaultMonth']}-01"),
+      );
     },
   );
 
@@ -51,9 +46,11 @@ class ApiReportRepository implements ReportRepository {
     if (data == null) return null;
     final json = Map<String, dynamic>.from(data as Map);
     final summary = Map<String, dynamic>.from(json['summary'] as Map);
-    final comparison = Map<String, dynamic>.from(json['comparison'] as Map);
-    final missed = Map<String, dynamic>.from(json['missedBenefit'] as Map);
-    final status = Map<String, dynamic>.from(json['dataStatus'] as Map);
+    final comparison = json['comparison'] is Map
+        ? Map<String, dynamic>.from(json['comparison'] as Map) : null;
+    final missed = json['missedBenefit'] is Map
+        ? Map<String, dynamic>.from(json['missedBenefit'] as Map) : null;
+    final status = Map<String, dynamic>.from(json['dataStatus'] as Map? ?? const {});
     final cards = {for (final card in await _cards.fetchCards(CardCompany.values)) card.id: card};
     OwnedCard? cardById(Object? id) => cards['$id'];
     SpendingCategory category(Object? code) => SpendingCategory.values.firstWhere(
@@ -74,7 +71,7 @@ class ApiReportRepository implements ReportRepository {
       return CategoryBenefit(category: category(item['category']), benefit: item['benefit'] as int?);
     }
     final transactions = [
-      for (final raw in missed['transactions'] as List)
+      for (final raw in missed?['transactions'] as List? ?? const [])
         Map<String, dynamic>.from(raw as Map),
     ];
     final increases = transactions.where((tx) => (tx['difference'] as int) > 0).toList()
@@ -91,9 +88,14 @@ class ApiReportRepository implements ReportRepository {
       collectionIncomplete: status['collectionIncomplete'] as bool? ?? false,
       collectionState: status['collectionState'] as String? ?? 'UNKNOWN',
       partial: status['partial'] as bool? ?? false,
+      dataStatus: ReportDataStatus(
+        totalCount: status['totalCount'] as int? ?? 0,
+        calculatedCount: status['calculatedCount'] as int? ?? 0,
+        collectionIncomplete: status['collectionIncomplete'] == true,
+      ),
       collectedFrom: status['collectedFrom'] == null
           ? null : DateTime.parse(status['collectedFrom'] as String),
-      comparisonNote: comparison['note'] as String?,
+      comparisonNote: comparison?['note'] as String?,
       sourceSnapshotDate: json['sourceSnapshotDate'] == null
           ? null : DateTime.parse(json['sourceSnapshotDate'] as String),
       nextMonthProposedBudget: switch (summary['nextMonthProposedBudget']) {
@@ -111,22 +113,22 @@ class ApiReportRepository implements ReportRepository {
       summary: ReportSummary(
         receivedBenefit: summary['receivedBenefit'] as int?,
         expectedBenefit: summary['expectedBenefit'] as int?,
-        optimizationStatus: comparison['optimizationStatus'] as String? ?? 'FAILED',
+        optimizationStatus: comparison?['optimizationStatus'] as String? ?? 'FAILED',
         bestCard: cardBenefit(summary['bestCard']),
         bestCategory: categoryBenefit(summary['bestCategory']),
-        cardBenefits: (summary['cards'] as List)
+        cardBenefits: (summary['cards'] as List? ?? const [])
             .map(cardBenefit)
             .whereType<CardBenefit>()
             .toList(),
         nextMonthAdjustments: [
-          for (final value in summary['nextMonthAdjustments'] as List)
+          for (final value in summary['nextMonthAdjustments'] as List? ?? const [])
             BudgetAdjustment(
               category: category((value as Map)['category']),
               amount: value['amount'] as int,
             ),
         ],
       ),
-      missed: MissedBenefits(
+      missed: missed == null ? null : MissedBenefits(
         total: missed['amount'] as int?,
         offsettingLoss: missed['offsettingLoss'] as int? ?? 0,
         eligibleCount: status['calculatedCount'] as int? ?? transactions.length,
@@ -159,7 +161,7 @@ class ApiReportRepository implements ReportRepository {
             ),
         ],
       ),
-      gap: BenefitGap(
+      gap: comparison == null ? null : BenefitGap(
         preJoin: comparison['mode'] == 'PRE_JOIN',
         actualBenefit: comparison['actualBenefit'] as int?,
         habitBenefit: comparison['habitBenefit'] as int?,
@@ -180,7 +182,7 @@ class ApiReportRepository implements ReportRepository {
             ),
         ],
         changes: [
-          for (final raw in comparison['categories'] as List)
+          for (final raw in comparison['categories'] as List? ?? const [])
             if ((raw as Map)['difference'] != 0)
             CategoryCardChange(
               category: category(raw['category']),
@@ -206,12 +208,13 @@ class FakeReportRepository implements ReportRepository {
   final Duration delay;
 
   @override
-  Future<List<DateTime>> fetchMonths() async {
+  Future<ReportMonths> fetchMonths() async {
     await Future<void>.delayed(delay);
-    return [
+    final months = [
       for (var i = 1; i <= 3; i++)
         DateTime(currentMonth.year, currentMonth.month - i),
     ];
+    return ReportMonths(months: months, defaultMonth: months.first);
   }
 
   @override

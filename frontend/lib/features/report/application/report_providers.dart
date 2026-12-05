@@ -18,7 +18,7 @@ final reportRepositoryProvider = Provider<ReportRepository>(
 );
 
 /// 리포트를 볼 수 있는 달. 최근 달부터.
-final reportMonthsProvider = FutureProvider.autoDispose<List<DateTime>>(
+final reportMonthsProvider = FutureProvider.autoDispose<ReportMonths>(
   (ref) => ref.watch(reportRepositoryProvider).fetchMonths(),
 );
 

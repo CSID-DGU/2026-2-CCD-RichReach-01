@@ -2,13 +2,33 @@ import '../../onboarding/domain/owned_card.dart';
 import '../../onboarding/domain/budget.dart';
 import '../../onboarding/domain/transaction.dart';
 
+/// 리포트를 볼 수 있는 달과 서버가 정한 처음 보여줄 달.
+class ReportMonths {
+  const ReportMonths({required this.months, required this.defaultMonth});
+  final List<DateTime> months;
+  final DateTime? defaultMonth;
+}
+
+/// 실제 계산에 사용된 거래의 범위.
+class ReportDataStatus {
+  const ReportDataStatus({required this.totalCount, required this.calculatedCount,
+    required this.collectionIncomplete});
+  const ReportDataStatus.complete()
+    : totalCount = 0, calculatedCount = 0, collectionIncomplete = false;
+  final int totalCount;
+  final int calculatedCount;
+  final bool collectionIncomplete;
+  bool get hasUncalculated => calculatedCount < totalCount;
+}
+
 /// 한 달 리포트 (REPORT-01~03). 금액은 모두 원 단위이고, 혜택은 카드 혜택 규칙으로 계산한 추정값이다.
 class MonthlyReport {
   const MonthlyReport({
     required this.month,
     required this.summary,
-    required this.missed,
-    required this.gap,
+    this.missed,
+    this.gap,
+    this.dataStatus = const ReportDataStatus.complete(),
     this.partial = false,
     this.inProgress = false,
     this.collectionIncomplete = false,
@@ -22,8 +42,9 @@ class MonthlyReport {
   /// 리포트의 달 (1일)
   final DateTime month;
   final ReportSummary summary;
-  final MissedBenefits missed;
-  final BenefitGap gap;
+  final MissedBenefits? missed;
+  final BenefitGap? gap;
+  final ReportDataStatus dataStatus;
   final bool partial;
   final bool inProgress;
   final bool collectionIncomplete;
