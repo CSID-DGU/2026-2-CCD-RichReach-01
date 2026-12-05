@@ -226,9 +226,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(findText('2026년 8월'));
     await tester.pumpAndSettle();
-    expect(findText('가입 전 혜택 비교'), findsOneWidget);
-    expect(findText('Benefit Gap'), findsNothing);
-    expect(findText('실제 사용 대비 최대 예상 추가 혜택'), findsOneWidget);
+    // 가입 전에도 Figma와 같은 Benefit Gap 카드 (제목·서브 안내·예상 개선율)
+    expect(findText('Benefit Gap'), findsOneWidget);
+    expect(findText('기존 방식 대비 최대 예상 추가 혜택'), findsOneWidget);
     expect(findText('+2,600원'), findsOneWidget);
     expect(findText('기존 사용 방식'), findsNothing);
     expect(findText('실제 사용 카드 기준'), findsOneWidget);
@@ -237,8 +237,8 @@ void main() {
       findText('8월에 같은 소비를 카드루트 추천 방식으로 결제했다면, 혜택을 최대 2,600원 더 받을 수 있었어요.'),
       findsOneWidget,
     );
-    // 가입 전 비교는 개선율을 보여주지 않는다.
-    expect(find.textContaining('예상 개선율'), findsNothing);
+    // 2,600 ÷ 29,800 ≈ 9%
+    expect(find.bySemanticsLabel('예상 개선율 9%'), findsOneWidget);
     expect(find.textContaining('현재 연결된 카드 기준 시뮬레이션'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -274,7 +274,7 @@ void main() {
         changes: [],
       ),
     );
-    expect(findText('실제 사용 대비 예상 추가 혜택'), findsOneWidget);
+    expect(findText('기존 방식 대비 예상 추가 혜택'), findsOneWidget);
     expect(findText('추가 혜택을 확인하지 못했어요.'), findsOneWidget);
     expect(findText('재배분 시'), findsOneWidget);
   });
@@ -292,7 +292,7 @@ void main() {
       ),
     );
     expect(findText('같은 소비에서 받을 수 있는 추가 혜택을\n아직 계산하지 못했어요.'), findsOneWidget);
-    expect(findText('가입 전 혜택 비교'), findsNothing);
+    expect(findText('Benefit Gap'), findsNothing);
   });
 
   group('볼 수 있는 리포트 달이 없을 때', () {
@@ -419,8 +419,7 @@ void main() {
       changes: [],
     );
     expect(before.gap, 10800);
-    // 가입 전 비교의 비율은 보여주지 않는다 (MVP).
-    expect(before.improvement, isNull);
+    expect(before.improvement, 0.5);
     // 가입 후인데 B를 계산할 수 없으면 차액·개선율이 없다.
     const noHabit = BenefitGap(
       afterSignup: true,

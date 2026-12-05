@@ -213,7 +213,7 @@ enum GapSolution {
 ///
 /// - 가입 후 리포트: 기존 사용 방식(B) · 실제 사용 카드 기준(A) · 최적 배분 시(O) 3칸, 차액은 O − B
 /// - 가입 전 리포트(가입한 달보다 이전 달): 실제 사용 카드 기준(A) · 최적 배분 시(O) 2칸, 차액은 O − A.
-///   개선율은 보여주지 않는다. 같은 O − A를 놓친 혜택(REPORT-02)도 쓴다.
+///   같은 O − A를 놓친 혜택(REPORT-02)도 쓴다.
 ///
 /// 세 값 모두 카드 혜택 규칙으로 계산한 예상 혜택이고, 계산할 수 없으면 null이다.
 class BenefitGap {
@@ -261,9 +261,9 @@ class BenefitGap {
     _ => null,
   };
 
-  /// 예상 개선율 (O − B) ÷ B. 가입 후 리포트에만 있고, B가 없거나 0원이면 null. 1을 넘을 수 있다.
+  /// 예상 개선율 (O − 기준) ÷ 기준. 기준이 없거나 0원이면 null. 1을 넘을 수 있다.
   double? get improvement => switch ((gap, baseline)) {
-    (final g?, final b?) when afterSignup && b > 0 => g / b,
+    (final g?, final b?) when b > 0 => g / b,
     _ => null,
   };
 }

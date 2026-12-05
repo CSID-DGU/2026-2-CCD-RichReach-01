@@ -648,18 +648,11 @@ class _ReportBody extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // 가입 전 비교는 실제 사용이 기준이라 제안서 KPI명(Benefit Gap)을 쓰지 않는다.
-                      Text(
-                        beforeSignup ? '가입 전 혜택 비교' : 'Benefit Gap',
-                        style: _cardLabel,
-                      ),
+                      Text('Benefit Gap', style: _cardLabel),
                       // 비교 기준이 없으면 차액과 개선율을 숨긴다.
                       if (g.baseline != null) ...[
                         const SizedBox(height: 2),
-                        Text(
-                          '${beforeSignup ? '실제 사용' : '기존 방식'} 대비 $most예상 추가 혜택',
-                          style: _cardCaption,
-                        ),
+                        Text('기존 방식 대비 $most예상 추가 혜택', style: _cardCaption),
                         const SizedBox(height: 4),
                         Text(switch (g.gap) {
                           0 => '0원',
