@@ -77,9 +77,6 @@ abstract final class ApiPaths {
   // 새 달 예산 초안 (#312)
   static const planMonthDraft = '/api/plans/month-draft';
   // 결제 전 카드 추천 (#278)
-  /// 월간 리포트 (백엔드 #422)
-  static const reportMonths = '/api/reports/months';
-  static const reports = '/api/reports';
   static const recommendationManual = '/api/recommendations/manual';
   static const recommendationChat = '/api/recommendations/chat';
   static const plannedExpenses = '/api/planned-expenses';

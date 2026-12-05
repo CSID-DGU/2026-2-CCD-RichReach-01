@@ -384,7 +384,8 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
   Widget _reportList(MonthlyReport report, {bool stale = false}) => RefreshIndicator(
     onRefresh: () async {
       ref.invalidate(reportMonthsProvider);
-      await ref.refresh(monthlyReportProvider(widget.month).future);
+      final refreshed = ref.refresh(monthlyReportProvider(widget.month).future);
+      await refreshed;
     },
     child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
