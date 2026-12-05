@@ -239,7 +239,9 @@ void main() {
     );
     // 2,600 ÷ 29,800 ≈ 9%
     expect(find.bySemanticsLabel('예상 개선율 9%'), findsOneWidget);
-    expect(find.textContaining('현재 연결된 카드 기준 시뮬레이션'), findsOneWidget);
+    // 시뮬레이션 기준은 가입 전후 모두 Figma 문구 그대로
+    expect(find.textContaining('실제 과거 거래금액과 업종을 그대로 사용'), findsOneWidget);
+    expect(find.textContaining('현재 연결된 카드 기준'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
