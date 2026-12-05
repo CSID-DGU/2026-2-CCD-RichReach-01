@@ -30,15 +30,19 @@ public class ReportBudgetAdjustmentService {
     private final PlanMonthDraftService drafts;
     private final Clock clock;
 
-    @Transactional(readOnly = true)
     public record Proposal(List<BudgetAdjustment> adjustments, PlanCreateRequest.Budget budget) {
     }
 
+    @Transactional(readOnly = true)
     public Proposal proposal(ReportInput input) {
         YearMonth month = input.month();
         if (!month.equals(YearMonth.now(clock).minusMonths(1))) return null;
         var collectedFrom = collectionRanges.collectedFrom(input.userId()).orElse(null);
         if (collectedFrom == null || collectedFrom.isAfter(month.minusMonths(3).atDay(1))) return null;
+        for (int offset = -3; offset <= 0; offset++) {
+            if (collectionRanges.coverageForMonth(input.userId(), month.plusMonths(offset))
+                != CollectionRangeQueryService.MonthCoverage.COMPLETE) return null;
+        }
         PlanMonthDraftResponse draft = drafts.draft(input.userId());
         if (draft.planExists() || draft.budget() == null || draft.budget().total() <= 0) return null;
         Set<Long> selected = input.candidates().stream().map(card -> card.cardId()).collect(Collectors.toSet());

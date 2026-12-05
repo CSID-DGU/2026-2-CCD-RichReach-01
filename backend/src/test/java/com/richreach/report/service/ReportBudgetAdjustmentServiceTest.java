@@ -53,6 +53,10 @@ class ReportBudgetAdjustmentServiceTest {
         var input = new ReportInput(1, YearMonth.of(2026, 11), List.of(),
             List.of(new ReportCard(10, 100, 0, true)), 0);
         when(ranges.collectedFrom(1)).thenReturn(Optional.of(LocalDate.of(2026, 8, 1)));
+        for (int m = 8; m <= 11; m++) {
+            when(ranges.coverageForMonth(1, YearMonth.of(2026, m)))
+                .thenReturn(CollectionRangeQueryService.MonthCoverage.COMPLETE);
+        }
         var originalBudget = new PlanCreateRequest.Budget(900_000L, List.of());
         when(drafts.draft(1)).thenReturn(new PlanMonthDraftResponse("2026-12", false,
             PlanMonthDraftResponse.SOURCE_PREVIOUS_BUDGET, originalBudget, "2026-11", 0));
@@ -74,5 +78,22 @@ class ReportBudgetAdjustmentServiceTest {
             .isEqualTo(900_000);
         assertThat(proposal.budget().byCategory()).hasSize(SpendingCategory.values().length);
         assertThat(originalBudget.byCategory()).isEmpty();
+    }
+    @Test
+    void noProposalWhenOneSourceMonthWasOnlyPartlyCollected() {
+        var transactions = mock(TransactionSummaryService.class);
+        var ranges = mock(CollectionRangeQueryService.class);
+        var drafts = mock(PlanMonthDraftService.class);
+        var clock = Clock.fixed(Instant.parse("2026-12-05T00:00:00Z"), ZoneId.of("Asia/Seoul"));
+        var service = new ReportBudgetAdjustmentService(transactions, ranges, drafts, clock);
+        var input = new ReportInput(1, YearMonth.of(2026, 11), List.of(),
+            List.of(new ReportCard(10, 100, 0, true)), 0);
+        when(ranges.collectedFrom(1)).thenReturn(Optional.of(LocalDate.of(2026, 8, 1)));
+        for (int m = 8; m <= 11; m++) {
+            when(ranges.coverageForMonth(1, YearMonth.of(2026, m))).thenReturn(
+                m == 10 ? CollectionRangeQueryService.MonthCoverage.PARTIAL
+                    : CollectionRangeQueryService.MonthCoverage.COMPLETE);
+        }
+        assertThat(service.proposal(input)).isNull();
     }
 }

@@ -96,18 +96,24 @@ public class MonthlyReportService {
         AssignmentResult optimized = reallocation.calculate(input, Duration.ofSeconds(3), baseline);
         TransactionSummaryResponse collected = transactions.summarize(userId, month, CardScope.ALL);
         var collectionState = collectionRanges.coverageForMonth(userId, month);
-        boolean performanceUnknown = input.cards().stream().anyMatch(card ->
-            !card.previousMonthSpendKnown() && ruleQuery.findForCalculation(card.cardProductId()).stream()
+        Set<Long> uncertainCards = input.cards().stream()
+            .filter(card -> !card.previousMonthSpendKnown())
+            .filter(card -> input.transactions().stream().anyMatch(t -> t.actualCardId() == card.cardId()))
+            .filter(card -> ruleQuery.findForCalculation(card.cardProductId()).stream()
                 .anyMatch(rule -> rule.ruleEngineReady()
                     && (rule.previousMonthMinKrw() != null
-                        || rule.previousMonthMaxExclusiveKrw() != null)));
+                        || rule.previousMonthMaxExclusiveKrw() != null)))
+            .map(card -> card.cardId()).collect(Collectors.toSet());
+        boolean performanceUnknown = !uncertainCards.isEmpty();
 
         boolean inProgress = month.equals(current);
         Set<Long> calculableCards = coverage.calculableCardIds(input);
         Predicate<ReportTransaction> calculable = transaction -> transaction.merchantIdentified()
-            && calculableCards.contains(transaction.actualCardId());
+            && calculableCards.contains(transaction.actualCardId())
+            && !uncertainCards.contains(transaction.actualCardId());
         int calculated = (int) input.transactions().stream().filter(calculable).count();
-        int noRule = input.transactions().size() - input.unidentifiedCount() - calculated;
+        int noRule = (int) input.transactions().stream().filter(t -> t.merchantIdentified()
+            && !calculableCards.contains(t.actualCardId())).count();
         boolean comparisonReady = !performanceUnknown
             && collectionState == CollectionRangeQueryService.MonthCoverage.COMPLETE && noRule == 0
             && input.unidentifiedCount() == 0 && input.unsupportedCardCount() == 0;
@@ -117,16 +123,18 @@ public class MonthlyReportService {
                 || calculated < input.validTransactionCount() || performanceUnknown,
             input.validTransactionCount(), calculated, input.unsupportedCardCount(), input.unidentifiedCount(),
             noRule, collectionState != CollectionRangeQueryService.MonthCoverage.COMPLETE,
-            collected.collectedFrom(), collectionState.name());
+            collected.collectedFrom(), collectionState.name(),
+            collectionRanges.collectedThrough(userId).orElse(null));
         var budgetProposal = performanceUnknown ? null : budgetAdjustments.proposal(input);
+        Summary summary = summarize(input, result, optimized, calculable, calculated, comparisonReady,
+            budgetProposal);
         return Optional.of(new MonthlyReportResponse(month.toString(), inProgress,
             LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS), status,
             result.confirmedOnly() && optimized.confirmedOnly()
                 && (baseline == null || baseline.confirmedOnly()),
-            performanceUnknown ? new Summary(null, null, null, null, List.of(), List.of(), List.of(), null)
-                : summarize(input, result, optimized, calculable, calculated, comparisonReady,
-                    budgetProposal),
-            ReportComparisonAssembler.comparison(input, preJoin, result, baseline, optimized, comparisonReady),
+            summary,
+            ReportComparisonAssembler.comparison(input, preJoin, result, baseline, optimized,
+                comparisonReady, summary.receivedBenefit()),
             ReportComparisonAssembler.missed(input, result, optimized, comparisonReady),
             benefitMeta.get().sourceSnapshotDate()));
     }
@@ -158,7 +166,8 @@ public class MonthlyReportService {
             .thenComparing(CategoryBenefit::category));
 
         // 계산한 거래가 하나도 없으면 0원이 아니라 계산 불가다.
-        Long received = calculated == 0 ? null : result.totalBenefit();
+        Long received = calculated == 0 ? null : input.transactions().stream()
+            .filter(calculable).mapToLong(t -> benefits.getOrDefault(t.transactionId(), 0L)).sum();
         Long expected = comparisonReady && optimized.status().hasResult() ? optimized.totalBenefit() : null;
         return new Summary(received, expected, first(cards, CardBenefit::benefit), first(categories, CategoryBenefit::benefit),
             cards, categories, proposal == null ? List.of() : proposal.adjustments(),
