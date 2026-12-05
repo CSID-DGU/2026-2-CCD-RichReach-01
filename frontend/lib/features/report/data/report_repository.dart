@@ -169,16 +169,17 @@ class FakeReportRepository implements ReportRepository {
           BudgetAdjustment(category: SpendingCategory.transport, amount: 15000),
         ],
       ),
+      // 놓친 혜택 합계는 과거 비교의 O − A(32,400원 − 29,800원)와 같다.
       missed: MissedBenefits(
-        total: 6200,
+        total: 2600,
         eligibleCount: 8,
         missedCount: 3,
         reasons: const [
-          MissedReasonAmount(reason: MissedReason.otherCard, amount: 3500),
-          MissedReasonAmount(reason: MissedReason.limitReached, amount: 1700),
+          MissedReasonAmount(reason: MissedReason.otherCard, amount: 1400),
+          MissedReasonAmount(reason: MissedReason.limitReached, amount: 700),
           MissedReasonAmount(
             reason: MissedReason.performanceShort,
-            amount: 1000,
+            amount: 500,
           ),
         ],
         transactions: [
@@ -213,6 +214,7 @@ class FakeReportRepository implements ReportRepository {
   }
 
   /// 가장 최근 달은 가입한 달(3칸 비교), 그 전 달은 가입 전(2칸 비교)으로 둔다.
+  /// 업종별 차액의 합은 가입 후 O − B(10,800원), 가입 전 O − A(2,600원)와 같다.
   BenefitGap _fakeGap(
     DateTime month, {
     required OwnedCard shinhan,
@@ -225,26 +227,26 @@ class FakeReportRepository implements ReportRepository {
     return BenefitGap(
       afterSignup: afterSignup,
       habitBenefit: afterSignup ? 21600 : null,
-      actualBenefit: afterSignup ? 29800 : 21600,
+      actualBenefit: 29800,
       optimalBenefit: 32400,
       changes: [
         CategoryCardChange(
           category: SpendingCategory.dining,
           fromCard: kb,
           toCard: shinhan,
-          gain: 5800,
+          gain: afterSignup ? 5800 : 1400,
         ),
         CategoryCardChange(
           category: SpendingCategory.shopping,
           fromCard: woori,
           toCard: kb,
           otherCombinations: 1,
-          gain: 2900,
+          gain: afterSignup ? 2900 : 700,
         ),
-        const CategoryCardChange(
+        CategoryCardChange(
           category: SpendingCategory.convenienceStore,
           kind: CardChangeKind.sameCard,
-          gain: 2100,
+          gain: afterSignup ? 2100 : 500,
         ),
       ],
     );

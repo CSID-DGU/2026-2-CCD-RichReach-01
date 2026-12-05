@@ -10,6 +10,7 @@ import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
 import 'package:frontend/features/plan/domain/monthly_plan.dart';
 import 'package:frontend/features/report/domain/monthly_report.dart';
 import 'package:frontend/features/report/presentation/report_screen.dart';
+import 'package:frontend/features/settings/data/connection_management_repository.dart';
 
 import '../../helpers/finders.dart';
 import '../../helpers/pump_app.dart';
@@ -108,6 +109,52 @@ class _ServerLike extends FakeReportRepository {
   );
 }
 
+/// 과거 비교만 [gap]으로 바꾼 저장소.
+class _WithGap extends FakeReportRepository {
+  _WithGap(this.gap)
+    : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  final BenefitGap gap;
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final report = (await super.fetchReport(month))!;
+    return MonthlyReport(
+      month: report.month,
+      summary: report.summary,
+      missed: report.missed,
+      gap: gap,
+    );
+  }
+}
+
+/// 리포트를 볼 수 있는 달이 없는 저장소.
+class _NoMonths extends FakeReportRepository {
+  _NoMonths() : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  @override
+  Future<ReportMonths> fetchMonths() async =>
+      const ReportMonths(months: [], defaultMonth: null);
+}
+
+/// 카드사 하나가 [status]인 연결 목록.
+class _Connections implements ConnectionManagementRepository {
+  const _Connections(this.status);
+
+  final ConnectionStatus status;
+
+  @override
+  Future<List<ConnectedCompany>> fetchConnections() async => [
+    ConnectedCompany(
+      connectionId: 'c-1',
+      company: CardCompany.kb,
+      status: status,
+      lastSyncedAt: null,
+      cards: const [],
+    ),
+  ];
+}
+
 void main() {
   testWidgets('REPORT-01 월간 요약: 지난달 받은 혜택·달성률·카드별 혜택', (tester) async {
     await pumpAppAt(tester, AppRoute.report);
@@ -140,7 +187,8 @@ void main() {
 
     await tester.tap(findText('놓친 혜택'));
     await tester.pumpAndSettle();
-    expect(findText('6,200원'), findsWidgets);
+    // 놓친 혜택은 과거 비교의 O − A와 같은 금액
+    expect(findText('2,600원'), findsOneWidget);
     expect(findText('혜택 대상 8건 중 3건에서 더 유리한 카드가 있었어요.'), findsOneWidget);
     for (final reason in MissedReason.values) {
       expect(findText(reason.label), findsOneWidget);
@@ -178,15 +226,102 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(findText('2026년 8월'));
     await tester.pumpAndSettle();
+    expect(findText('가입 전 혜택 비교'), findsOneWidget);
+    expect(findText('Benefit Gap'), findsNothing);
+    expect(findText('실제 사용 대비 최대 예상 추가 혜택'), findsOneWidget);
+    expect(findText('+2,600원'), findsOneWidget);
     expect(findText('기존 사용 방식'), findsNothing);
     expect(findText('실제 사용 카드 기준'), findsOneWidget);
     expect(findText('최적 배분 시'), findsOneWidget);
     expect(
-      findText('8월에 같은 소비를 카드루트 추천 방식으로 결제했다면, 혜택을 최대 10,800원 더 받을 수 있었어요.'),
+      findText('8월에 같은 소비를 카드루트 추천 방식으로 결제했다면, 혜택을 최대 2,600원 더 받을 수 있었어요.'),
       findsOneWidget,
     );
-    expect(find.bySemanticsLabel('예상 개선율 50%'), findsOneWidget);
+    // 가입 전 비교는 개선율을 보여주지 않는다.
+    expect(find.textContaining('예상 개선율'), findsNothing);
+    expect(find.textContaining('현재 연결된 카드 기준 시뮬레이션'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  Future<void> openGap(WidgetTester tester, BenefitGap gap) async {
+    await pumpAppAt(tester, AppRoute.report, report: _WithGap(gap));
+    await tester.tap(findText('과거 비교'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('REPORT-03: 최적해 0원과 부분해 0원은 상태 문구', (tester) async {
+    await openGap(
+      tester,
+      const BenefitGap(
+        afterSignup: false,
+        habitBenefit: null,
+        actualBenefit: 29800,
+        optimalBenefit: 29800,
+        changes: [],
+      ),
+    );
+    expect(findText('0원'), findsOneWidget);
+    expect(findText('계산 범위에서 더 받을 수 있는 혜택이 없었어요.'), findsOneWidget);
+
+    await openGap(
+      tester,
+      const BenefitGap(
+        afterSignup: false,
+        habitBenefit: null,
+        actualBenefit: 29800,
+        optimalBenefit: 29800,
+        solution: GapSolution.feasible,
+        changes: [],
+      ),
+    );
+    expect(findText('실제 사용 대비 예상 추가 혜택'), findsOneWidget);
+    expect(findText('추가 혜택을 확인하지 못했어요.'), findsOneWidget);
+    expect(findText('재배분 시'), findsOneWidget);
+  });
+
+  testWidgets('REPORT-03: 재배분 결과가 없으면 비교 금액을 숨긴다', (tester) async {
+    await openGap(
+      tester,
+      const BenefitGap(
+        afterSignup: false,
+        habitBenefit: null,
+        actualBenefit: 29800,
+        optimalBenefit: null,
+        solution: GapSolution.failed,
+        changes: [],
+      ),
+    );
+    expect(findText('같은 소비에서 받을 수 있는 추가 혜택을\n아직 계산하지 못했어요.'), findsOneWidget);
+    expect(findText('가입 전 혜택 비교'), findsNothing);
+  });
+
+  group('볼 수 있는 리포트 달이 없을 때', () {
+    Future<void> pumpEmpty(WidgetTester tester, ConnectionStatus status) =>
+        pumpAppAt(
+          tester,
+          AppRoute.report,
+          report: _NoMonths(),
+          connections: _Connections(status),
+          settle: status != ConnectionStatus.syncing,
+        );
+
+    testWidgets('첫 동기화 중이면 불러오는 중 안내', (tester) async {
+      await pumpEmpty(tester, ConnectionStatus.syncing);
+      expect(findText('지난달 거래를 불러오고 있어요'), findsOneWidget);
+      // 다시 확인하는 타이머가 끝나게 둔다.
+      await tester.pump(const Duration(seconds: 3));
+    });
+
+    testWidgets('동기화에 실패하면 다시 불러오기', (tester) async {
+      await pumpEmpty(tester, ConnectionStatus.failed);
+      expect(findText('지난달 거래를 모두 불러오지 못했어요'), findsOneWidget);
+      expect(findText('다시 불러오기'), findsOneWidget);
+    });
+
+    testWidgets('동기화를 마쳤는데 거래가 없으면 빈 상태', (tester) async {
+      await pumpEmpty(tester, ConnectionStatus.connected);
+      expect(findText('연결한 카드에서 지난달 거래를 찾지 못했어요'), findsOneWidget);
+    });
   });
 
   testWidgets('놓친 거래의 카드 이름이 길어도 날짜와 "사용했을 시"는 보인다', (tester) async {
@@ -252,7 +387,7 @@ void main() {
     expect(findText('놓친 혜택 분석은 준비 중이에요.'), findsOneWidget);
     await tester.tap(findText('과거 비교'));
     await tester.pumpAndSettle();
-    expect(findText('과거 비교 분석은 준비 중이에요.'), findsOneWidget);
+    expect(findText('같은 소비에서 받을 수 있는 추가 혜택을\n아직 계산하지 못했어요.'), findsOneWidget);
   });
 
   test('달성률과 개선율', () {
@@ -284,7 +419,8 @@ void main() {
       changes: [],
     );
     expect(before.gap, 10800);
-    expect(before.improvement, 0.5);
+    // 가입 전 비교의 비율은 보여주지 않는다 (MVP).
+    expect(before.improvement, isNull);
     // 가입 후인데 B를 계산할 수 없으면 차액·개선율이 없다.
     const noHabit = BenefitGap(
       afterSignup: true,

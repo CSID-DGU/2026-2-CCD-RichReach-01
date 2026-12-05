@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +18,9 @@ import '../../onboarding/presentation/load_failure_view.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
 import '../../plan/application/monthly_plan_providers.dart';
 import '../../plan/presentation/plan_dashboard_widgets.dart';
+import '../../settings/application/settings_providers.dart';
+import '../../settings/application/transaction_sync.dart';
+import '../../settings/data/connection_management_repository.dart';
 import '../application/report_providers.dart';
 import '../domain/monthly_report.dart';
 
@@ -228,13 +233,104 @@ class _TabChips extends StatelessWidget {
   }
 }
 
-class _NoReport extends StatelessWidget {
+/// 볼 수 있는 리포트 달이 없을 때. 카드사 동기화 상태로 이유를 알려준다.
+/// - 첫 동기화 중: 로딩, 끝나면 달 목록을 다시 받는다.
+/// - 동기화 실패: "다시 불러오기"
+/// - 동기화를 마쳤는데 거래가 없음: 빈 상태
+class _NoReport extends ConsumerStatefulWidget {
   const _NoReport();
 
   @override
+  ConsumerState<_NoReport> createState() => _NoReportState();
+}
+
+class _NoReportState extends ConsumerState<_NoReport> {
+  /// 동기화 중일 때 상태를 다시 확인하는 간격
+  static const _pollInterval = Duration(seconds: 3);
+
+  Timer? _poll;
+  bool _retrying = false;
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  /// 동기화가 끝날 때까지 연결 상태와 달 목록을 다시 받는다.
+  void _pollWhileSyncing() {
+    if (_poll?.isActive ?? false) return;
+    _poll = Timer(_pollInterval, () {
+      if (!mounted) return;
+      ref
+        ..invalidate(connectionListProvider)
+        ..invalidate(reportMonthsProvider);
+    });
+  }
+
+  Future<void> _retry() async {
+    setState(() => _retrying = true);
+    final outcome = await syncTransactionsNow(
+      ProviderScope.containerOf(context),
+    );
+    if (!mounted) return;
+    setState(() => _retrying = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(outcome.message)));
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Text('아직 볼 수 있는 리포트가 없어요.', style: AppTextStyles.description),
+    final connections = ref.watch(connectionListProvider);
+    final statuses = [
+      for (final c in connections.value ?? const <ConnectedCompany>[]) c.status,
+    ];
+    if (_retrying ||
+        connections.isLoading && !connections.hasValue ||
+        statuses.contains(ConnectionStatus.syncing)) {
+      if (!_retrying && connections.hasValue) _pollWhileSyncing();
+      return const _EmptyMessage(message: '지난달 거래를 불러오고 있어요', loading: true);
+    }
+    if (statuses.contains(ConnectionStatus.failed)) {
+      return _EmptyMessage(
+        message: '지난달 거래를 모두 불러오지 못했어요',
+        action: TextButton(onPressed: _retry, child: const Text('다시 불러오기')),
+      );
+    }
+    return const _EmptyMessage(message: '연결한 카드에서 지난달 거래를 찾지 못했어요');
+  }
+}
+
+class _EmptyMessage extends StatelessWidget {
+  const _EmptyMessage({
+    required this.message,
+    this.loading = false,
+    this.action,
+  });
+
+  final String message;
+  final bool loading;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (loading) ...[
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+          ],
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.description,
+          ),
+          if (action case final action?) ...[const SizedBox(height: 8), action],
+        ],
+      ),
     );
   }
 }
@@ -283,7 +379,9 @@ class _ReportBody extends ConsumerWidget {
                   },
                   ReportTab.gap => switch (report.gap) {
                     final gap? => _gap(report.month, gap),
-                    null => const [_Pending('과거 비교 분석은 준비 중이에요.')],
+                    null => const [
+                      _Pending('같은 소비에서 받을 수 있는 추가 혜택을\n아직 계산하지 못했어요.'),
+                    ],
                   },
                 },
               ),
@@ -300,7 +398,7 @@ class _ReportBody extends ConsumerWidget {
       if (status.hasUncalculated)
         '거래 ${status.totalCount}건 중 ${status.calculatedCount}건의 혜택을 계산했어요.',
       if (status.collectionIncomplete && !report.inProgress)
-        '카드사에서 가져온 내역이 $m월 전체를 채우지 못했어요.',
+        '$m월 거래를 모두 불러오지 못했어요. 수집된 거래 기준으로 계산했어요.',
     ];
     return notes.isEmpty ? null : notes.join('\n');
   }
@@ -509,7 +607,13 @@ class _ReportBody extends ConsumerWidget {
   // ---- REPORT-03 과거 비교 ----
 
   List<Widget> _gap(DateTime month, BenefitGap g) {
+    // 재배분 결과가 없으면 비교 카드의 금액·그래프·업종별 예시를 숨긴다 (월간 요약은 그대로).
+    if (!g.calculated) {
+      return const [_Pending('같은 소비에서 받을 수 있는 추가 혜택을\n아직 계산하지 못했어요.')];
+    }
+    final beforeSignup = !g.afterSignup;
     final optimal = g.solution == GapSolution.optimal;
+    final most = optimal ? '최대 ' : '';
     final optimalLabel = optimal ? '최적 배분 시' : '재배분 시';
     // 가입 후에는 기존 사용 방식(B)까지 3칸, 가입 전이나 B를 계산할 수 없으면 2칸
     final threeColumns = g.afterSignup && g.habitBenefit != null;
@@ -522,6 +626,15 @@ class _ReportBody extends ConsumerWidget {
       for (final c in g.changes)
         if (c.gain > 0) c,
     ]..sort((a, b) => b.gain.compareTo(a.gain));
+    // 차액 아래 문장: 0원이면 상태 문구, 가입 전 리포트는 신규 가입자 안내 문장
+    final sentence = switch (g.gap) {
+      0 when optimal => '계산 범위에서 더 받을 수 있는 혜택이 없었어요.',
+      0 => '추가 혜택을 확인하지 못했어요.',
+      final gap? when beforeSignup =>
+        '${month.month}월에 같은 소비를 카드루트 추천 방식으로 결제했다면, '
+            '혜택을 $most${formatWon(gap)} 더 받을 수 있었어요.',
+      _ => null,
+    };
     return [
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -535,30 +648,28 @@ class _ReportBody extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Benefit Gap', style: _cardLabel),
+                      // 가입 전 비교는 실제 사용이 기준이라 제안서 KPI명(Benefit Gap)을 쓰지 않는다.
+                      Text(
+                        beforeSignup ? '가입 전 혜택 비교' : 'Benefit Gap',
+                        style: _cardLabel,
+                      ),
                       // 비교 기준이 없으면 차액과 개선율을 숨긴다.
                       if (g.baseline != null) ...[
                         const SizedBox(height: 2),
                         Text(
-                          optimal
-                              ? '기존 방식 대비 최대 예상 추가 혜택'
-                              : '기존 방식 대비 예상 추가 혜택',
+                          '${beforeSignup ? '실제 사용' : '기존 방식'} 대비 $most예상 추가 혜택',
                           style: _cardCaption,
                         ),
                         const SizedBox(height: 4),
                         Text(switch (g.gap) {
+                          0 => '0원',
                           final gap? => '+${formatWon(gap)}',
                           null => '비교할 수 없어요',
                         }, style: _cardAmount),
                       ],
-                      // 안내 문장은 가입 전 리포트에서만 보여준다.
-                      if (!g.afterSignup && g.gap != null) ...[
+                      if (sentence != null) ...[
                         const SizedBox(height: 10),
-                        Text(
-                          '${month.month}월에 같은 소비를 카드루트 추천 방식으로 결제했다면, '
-                          '혜택을 ${optimal ? '최대 ' : ''}${formatWon(g.gap!)} 더 받을 수 있었어요.',
-                          style: _cardCaption,
-                        ),
+                        Text(sentence, style: _cardCaption),
                       ],
                     ],
                   ),
@@ -599,12 +710,15 @@ class _ReportBody extends ConsumerWidget {
         ),
       ],
       const SizedBox(height: 12),
-      const _Box(
+      _Box(
         title: '시뮬레이션 기준',
-        body:
-            '• 거래 금액과 업종은 그대로 유지했어요\n'
-            '• 당시 사용할 수 있었던 카드의 계산 가능한 실적·한도를 반영했어요\n'
-            '• 원화로 비교하기 어려운 마일리지·라운지·바우처는 제외했어요',
+        body: [
+          // 가입 전에는 과거 카드 보유 이력이 없어 지금 연결된 카드로 계산한다.
+          if (beforeSignup) '• 현재 연결된 카드 기준 시뮬레이션이에요',
+          '• 거래 금액과 업종은 그대로 유지했어요',
+          '• 당시 사용할 수 있었던 카드의 계산 가능한 실적·한도를 반영했어요',
+          '• 원화로 비교하기 어려운 마일리지·라운지·바우처는 제외했어요',
+        ].join('\n'),
       ),
     ];
   }

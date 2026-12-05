@@ -204,12 +204,16 @@ enum GapSolution {
 
   /// 실행 가능한 해만 있음 ("예상 추가 혜택", "재배분 시")
   feasible,
+
+  /// 재배분 계산에 실패함 (비교 금액을 보여주지 않는다)
+  failed,
 }
 
 /// REPORT-03 과거 비교 (Benefit Gap): 같은 달의 같은 거래를 다른 방식으로 결제했다면.
 ///
 /// - 가입 후 리포트: 기존 사용 방식(B) · 실제 사용 카드 기준(A) · 최적 배분 시(O) 3칸, 차액은 O − B
-/// - 가입 전 리포트: 실제 사용 카드 기준(A) · 최적 배분 시(O) 2칸, 차액은 O − A
+/// - 가입 전 리포트(가입한 달보다 이전 달): 실제 사용 카드 기준(A) · 최적 배분 시(O) 2칸, 차액은 O − A.
+///   개선율은 보여주지 않는다. 같은 O − A를 놓친 혜택(REPORT-02)도 쓴다.
 ///
 /// 세 값 모두 카드 혜택 규칙으로 계산한 예상 혜택이고, 계산할 수 없으면 null이다.
 class BenefitGap {
@@ -238,6 +242,10 @@ class BenefitGap {
   /// 업종별 카드 변경과 늘어나는 혜택 (업종의 O − 비교 기준). 늘어나는 혜택이 큰 업종부터.
   final List<CategoryCardChange> changes;
 
+  /// 재배분 결과가 있는지. 없으면 비교 카드의 금액·그래프·업종별 예시를 숨긴다.
+  bool get calculated =>
+      solution != GapSolution.failed && optimalBenefit != null;
+
   /// 비교 기준: 가입 후는 B, 가입 전은 A. 계산할 수 없으면 null.
   int? get baseline => afterSignup ? habitBenefit : actualBenefit;
 
@@ -253,9 +261,9 @@ class BenefitGap {
     _ => null,
   };
 
-  /// 예상 개선율 (O − 기준) ÷ 기준. 기준이 없거나 0원이면 null. 1을 넘을 수 있다.
+  /// 예상 개선율 (O − B) ÷ B. 가입 후 리포트에만 있고, B가 없거나 0원이면 null. 1을 넘을 수 있다.
   double? get improvement => switch ((gap, baseline)) {
-    (final g?, final b?) when b > 0 => g / b,
+    (final g?, final b?) when afterSignup && b > 0 => g / b,
     _ => null,
   };
 }
