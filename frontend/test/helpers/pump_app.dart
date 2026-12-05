@@ -72,6 +72,10 @@ Future<void> pumpAppAt(
   AccountRepository? account,
   DeviceNotifications? deviceNotifications,
   ReportRepository? report,
+  ConnectionManagementRepository? connections,
+
+  /// false면 화면이 멈출 때까지 기다리지 않는다 (계속 도는 로딩 표시가 있는 화면).
+  bool settle = true,
 }) async {
   tester.view.physicalSize = const Size(414, 896);
   tester.view.devicePixelRatio = 1;
@@ -98,10 +102,11 @@ Future<void> pumpAppAt(
           deviceNotifications ?? FakeDeviceNotifications(),
         ),
         connectionManagementRepositoryProvider.overrideWithValue(
-          FakeConnectionManagementRepository(
-            delay: Duration.zero,
-            now: () => testNow,
-          ),
+          connections ??
+              FakeConnectionManagementRepository(
+                delay: Duration.zero,
+                now: () => testNow,
+              ),
         ),
         cardSettingsRepositoryProvider.overrideWithValue(
           cardSettings ?? FakeCardSettingsRepository(delay: Duration.zero),
@@ -165,5 +170,10 @@ Future<void> pumpAppAt(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump();
+  }
 }

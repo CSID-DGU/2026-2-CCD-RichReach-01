@@ -238,8 +238,8 @@ class UsageDonut extends StatelessWidget {
   /// 0 이상 (1을 넘으면 도넛은 가득 차고 글자는 실제 비율을 보여준다)
   final double ratio;
 
-  /// 비율 아래 글자
-  final String label;
+  /// 비율 아래 글자. 없으면 null.
+  final String? label;
 
   /// 비율 위 글자. 없으면 null.
   final String? topLabel;
@@ -274,7 +274,7 @@ class UsageDonut extends StatelessWidget {
                   color: AppColors.onPrimary,
                 ),
               ),
-              Text(label, style: _smallLabel),
+              if (label case final bottom?) Text(bottom, style: _smallLabel),
             ],
           ),
         ),

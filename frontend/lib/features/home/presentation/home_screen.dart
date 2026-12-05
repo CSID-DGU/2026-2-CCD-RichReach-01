@@ -129,8 +129,9 @@ class _HomeContent extends ConsumerWidget {
           for (final cardPlan in plan.cardPlans) ...[
             CardPlanRow(
               plan: cardPlan,
-              onTap: () => context.goNamed(
-                AppRoute.cardPlanDetail.name,
+              // 홈 탭 안에서 연다 (뒤로 가면 홈으로 돌아온다).
+              onTap: () => context.pushNamed(
+                AppRoute.homeCardDetail.name,
                 pathParameters: {'cardId': cardPlan.card.id},
               ),
             ),
