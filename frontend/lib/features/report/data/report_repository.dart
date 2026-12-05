@@ -2,6 +2,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_config.dart';
 import '../../onboarding/data/card_repository.dart';
 import '../../onboarding/domain/card_company.dart';
+import '../../onboarding/domain/owned_card.dart';
 import '../../onboarding/domain/transaction.dart';
 import '../domain/monthly_report.dart';
 
@@ -207,30 +208,45 @@ class FakeReportRepository implements ReportRepository {
           ),
         ],
       ),
-      gap: BenefitGap(
-        habitBenefit: 21600,
-        optimalBenefit: 32400,
-        changes: [
-          CategoryCardChange(
-            category: SpendingCategory.dining,
-            fromCard: kb,
-            toCard: shinhan,
-            gain: 5800,
-          ),
-          CategoryCardChange(
-            category: SpendingCategory.shopping,
-            fromCard: woori,
-            toCard: kb,
-            gain: 2900,
-          ),
-          CategoryCardChange(
-            category: SpendingCategory.convenienceStore,
-            fromCard: shinhan,
-            toCard: kb,
-            gain: 2100,
-          ),
-        ],
-      ),
+      gap: _fakeGap(m, shinhan: shinhan, kb: kb, woori: woori),
+    );
+  }
+
+  /// 가장 최근 달은 가입한 달(3칸 비교), 그 전 달은 가입 전(2칸 비교)으로 둔다.
+  BenefitGap _fakeGap(
+    DateTime month, {
+    required OwnedCard shinhan,
+    required OwnedCard kb,
+    required OwnedCard woori,
+  }) {
+    final afterSignup = !month.isBefore(
+      DateTime(currentMonth.year, currentMonth.month - 1),
+    );
+    return BenefitGap(
+      afterSignup: afterSignup,
+      habitBenefit: afterSignup ? 21600 : null,
+      actualBenefit: afterSignup ? 29800 : 21600,
+      optimalBenefit: 32400,
+      changes: [
+        CategoryCardChange(
+          category: SpendingCategory.dining,
+          fromCard: kb,
+          toCard: shinhan,
+          gain: 5800,
+        ),
+        CategoryCardChange(
+          category: SpendingCategory.shopping,
+          fromCard: woori,
+          toCard: kb,
+          otherCombinations: 1,
+          gain: 2900,
+        ),
+        const CategoryCardChange(
+          category: SpendingCategory.convenienceStore,
+          kind: CardChangeKind.sameCard,
+          gain: 2100,
+        ),
+      ],
     );
   }
 }

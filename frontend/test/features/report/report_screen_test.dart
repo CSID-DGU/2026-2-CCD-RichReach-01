@@ -151,9 +151,41 @@ void main() {
     await tester.tap(findText('과거 비교'));
     await tester.pumpAndSettle();
     expect(findText('+10,800원'), findsOneWidget);
-    expect(find.bySemanticsLabel('혜택 개선율 50%'), findsOneWidget);
+    expect(find.bySemanticsLabel('예상 개선율 50%'), findsOneWidget);
     expect(findText('KB → 신한'), findsOneWidget);
     expect(findText('시뮬레이션 기준'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('REPORT-03: 가입 후 리포트는 3칸, 가입 전 리포트는 2칸과 안내 문장', (tester) async {
+    await pumpAppAt(tester, AppRoute.report);
+    await tester.tap(findText('과거 비교'));
+    await tester.pumpAndSettle();
+
+    // 9월(가입한 달): 기존 사용 방식 · 실제 사용 카드 기준 · 최적 배분 시, 안내 문장 없음
+    expect(findText('기존 방식 대비 최대 예상 추가 혜택'), findsOneWidget);
+    for (final label in ['기존 사용 방식', '실제 사용 카드 기준', '최적 배분 시']) {
+      expect(findText(label), findsOneWidget);
+    }
+    expect(findText('29,800원'), findsOneWidget);
+    expect(find.textContaining('더 받을 수 있었어요'), findsNothing);
+    expect(findText('우리 → KB 외 1개 조합'), findsOneWidget);
+    expect(findText('같은 카드 · 한도 배분 조정'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 8월(가입 전): 실제 사용 카드 기준 · 최적 배분 시, 안내 문장
+    await tester.tap(findText('9월'));
+    await tester.pumpAndSettle();
+    await tester.tap(findText('2026년 8월'));
+    await tester.pumpAndSettle();
+    expect(findText('기존 사용 방식'), findsNothing);
+    expect(findText('실제 사용 카드 기준'), findsOneWidget);
+    expect(findText('최적 배분 시'), findsOneWidget);
+    expect(
+      findText('8월에 같은 소비를 카드루트 추천 방식으로 결제했다면, 혜택을 최대 10,800원 더 받을 수 있었어요.'),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('예상 개선율 50%'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -233,15 +265,55 @@ void main() {
       nextMonthAdjustments: [],
     );
     expect(summary.achievement, closeTo(0.92, 0.01));
-    const gap = BenefitGap(
+    // 가입 후: O − B
+    const after = BenefitGap(
+      afterSignup: true,
       habitBenefit: 21600,
+      actualBenefit: 29800,
       optimalBenefit: 32400,
       changes: [],
     );
-    expect(gap.gap, 10800);
-    expect(gap.improvement, 0.5);
-    const none = BenefitGap(habitBenefit: 0, optimalBenefit: 100, changes: []);
-    expect(none.improvement, isNull);
+    expect(after.gap, 10800);
+    expect(after.improvement, 0.5);
+    // 가입 전: O − A
+    const before = BenefitGap(
+      afterSignup: false,
+      habitBenefit: null,
+      actualBenefit: 21600,
+      optimalBenefit: 32400,
+      changes: [],
+    );
+    expect(before.gap, 10800);
+    expect(before.improvement, 0.5);
+    // 가입 후인데 B를 계산할 수 없으면 차액·개선율이 없다.
+    const noHabit = BenefitGap(
+      afterSignup: true,
+      habitBenefit: null,
+      actualBenefit: 29800,
+      optimalBenefit: 32400,
+      changes: [],
+    );
+    expect(noHabit.gap, isNull);
+    expect(noHabit.improvement, isNull);
+    // 기준이 0원이면 개선율은 없다. 최적이 기준보다 작으면 비정상.
+    const zero = BenefitGap(
+      afterSignup: false,
+      habitBenefit: null,
+      actualBenefit: 0,
+      optimalBenefit: 100,
+      changes: [],
+    );
+    expect(zero.gap, 100);
+    expect(zero.improvement, isNull);
+    const broken = BenefitGap(
+      afterSignup: false,
+      habitBenefit: null,
+      actualBenefit: 500,
+      optimalBenefit: 100,
+      changes: [],
+    );
+    expect(broken.invalid, isTrue);
+    expect(broken.gap, isNull);
     const unknown = ReportSummary(
       receivedBenefit: null,
       expectedBenefit: 32400,

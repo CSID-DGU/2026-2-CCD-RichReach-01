@@ -190,6 +190,8 @@ class _Chip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppTextStyles.caption.copyWith(
               fontSize: 11,
               height: 1.45,
@@ -280,7 +282,7 @@ class _ReportBody extends ConsumerWidget {
                     null => const [_Pending('놓친 혜택 분석은 준비 중이에요.')],
                   },
                   ReportTab.gap => switch (report.gap) {
-                    final gap? => _gap(gap),
+                    final gap? => _gap(report.month, gap),
                     null => const [_Pending('과거 비교 분석은 준비 중이에요.')],
                   },
                 },
@@ -506,7 +508,20 @@ class _ReportBody extends ConsumerWidget {
 
   // ---- REPORT-03 과거 비교 ----
 
-  List<Widget> _gap(BenefitGap g) {
+  List<Widget> _gap(DateTime month, BenefitGap g) {
+    final optimal = g.solution == GapSolution.optimal;
+    final optimalLabel = optimal ? '최적 배분 시' : '재배분 시';
+    // 가입 후에는 기존 사용 방식(B)까지 3칸, 가입 전이나 B를 계산할 수 없으면 2칸
+    final threeColumns = g.afterSignup && g.habitBenefit != null;
+    final columns = [
+      if (threeColumns) ('기존 사용 방식', g.habitBenefit),
+      ('실제 사용 카드 기준', g.actualBenefit),
+      (optimalLabel, g.optimalBenefit),
+    ];
+    final changes = [
+      for (final c in g.changes)
+        if (c.gain > 0) c,
+    ]..sort((a, b) => b.gain.compareTo(a.gain));
     return [
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -521,21 +536,42 @@ class _ReportBody extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Benefit Gap', style: _cardLabel),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${g.gap >= 0 ? '+' : '-'}${formatWon(g.gap.abs())}',
-                        style: _cardAmount,
-                      ),
+                      // 비교 기준이 없으면 차액과 개선율을 숨긴다.
+                      if (g.baseline != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          optimal
+                              ? '기존 방식 대비 최대 예상 추가 혜택'
+                              : '기존 방식 대비 예상 추가 혜택',
+                          style: _cardCaption,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(switch (g.gap) {
+                          final gap? => '+${formatWon(gap)}',
+                          null => '비교할 수 없어요',
+                        }, style: _cardAmount),
+                      ],
+                      // 안내 문장은 가입 전 리포트에서만 보여준다.
+                      if (!g.afterSignup && g.gap != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          '${month.month}월에 같은 소비를 카드루트 추천 방식으로 결제했다면, '
+                          '혜택을 ${optimal ? '최대 ' : ''}${formatWon(g.gap!)} 더 받을 수 있었어요.',
+                          style: _cardCaption,
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                if (g.improvement case final ratio?)
+                if (g.improvement case final ratio?) ...[
+                  const SizedBox(width: 8),
                   UsageDonut(
                     ratio: ratio,
-                    topLabel: '개선율',
-                    label: '달성',
-                    semanticsLabel: '혜택 개선율',
+                    topLabel: '예상 개선율',
+                    label: null,
+                    semanticsLabel: '예상 개선율',
                   ),
+                ],
               ],
             ),
             const SizedBox(height: 10),
@@ -543,38 +579,32 @@ class _ReportBody extends ConsumerWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                Expanded(
-                  child: _GapAmount(
-                    label: '기존 카드 사용 습관',
-                    amount: g.habitBenefit,
+                for (final (i, (label, amount)) in columns.indexed) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  Expanded(
+                    child: _GapAmount(label: label, amount: amount),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _GapAmount(
-                    label: '최적 플랜 적용 후',
-                    amount: g.optimalBenefit,
-                  ),
-                ),
+                ],
               ],
             ),
           ],
         ),
       ),
-      if (g.changes.isNotEmpty) ...[
+      // 비교 기준을 계산할 수 없으면 업종별 비교 목록을 숨긴다.
+      if (g.baseline != null && !g.invalid && changes.isNotEmpty) ...[
         const SizedBox(height: 12),
         _Section(
           title: '어떻게 달라지나요?',
-          children: [for (final c in g.changes) _ChangeRow(change: c)],
+          children: [for (final c in changes) _ChangeRow(change: c)],
         ),
       ],
       const SizedBox(height: 12),
       const _Box(
         title: '시뮬레이션 기준',
         body:
-            '• 실제 과거 거래금액과 업종을 그대로 사용\n'
-            '• 실적·월 한도와 정량화 가능한 혜택만 반영\n'
-            '• 마일리지·라운지·바우처는 계산에서 제외',
+            '• 거래 금액과 업종은 그대로 유지했어요\n'
+            '• 당시 사용할 수 있었던 카드의 계산 가능한 실적·한도를 반영했어요\n'
+            '• 원화로 비교하기 어려운 마일리지·라운지·바우처는 제외했어요',
       ),
     ];
   }
@@ -584,6 +614,12 @@ TextStyle get _cardLabel => AppTextStyles.bodyStrong.copyWith(
   fontSize: 13,
   height: 1.35,
   color: AppColors.onPrimary,
+);
+
+TextStyle get _cardCaption => AppTextStyles.caption.copyWith(
+  fontSize: 11,
+  height: 1.45,
+  color: SummaryCard.labelColor,
 );
 
 TextStyle get _cardAmount => AppTextStyles.title.copyWith(
@@ -931,26 +967,37 @@ class _GapAmount extends StatelessWidget {
   const _GapAmount({required this.label, required this.amount});
 
   final String label;
-  final int amount;
+
+  /// 계산할 수 없으면 null ("계산 불가")
+  final int? amount;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: AppTextStyles.caption.copyWith(
-              fontSize: 12,
-              height: 1.45,
-              color: SummaryCard.labelColor,
+          // 3칸일 때 좁은 화면에서는 줄을 바꾸지 않고 글자를 줄인다.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 12,
+                height: 1.45,
+                color: SummaryCard.labelColor,
+              ),
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            formatWon(amount),
+            switch (amount) {
+              final won? => formatWon(won),
+              null => '계산 불가',
+            },
             style: AppTextStyles.bodyStrong.copyWith(
               fontSize: 14,
               height: 1.45,
@@ -962,6 +1009,19 @@ class _GapAmount extends StatelessWidget {
     );
   }
 }
+
+/// 카드 전환 칩 글자 (예: "KB → 신한", "KB → 신한 외 1개 조합", "같은 카드 · 한도 배분 조정").
+String _changeLabel(CategoryCardChange c) => switch (c) {
+  CategoryCardChange(
+    kind: CardChangeKind.switchCard,
+    :final fromCard?,
+    :final toCard?,
+  ) =>
+    '${fromCard.company.shortName} → ${toCard.company.shortName}'
+        '${c.otherCombinations > 0 ? ' 외 ${c.otherCombinations}개 조합' : ''}',
+  CategoryCardChange(kind: CardChangeKind.sameCard) => '같은 카드 · 한도 배분 조정',
+  _ => '카드 배분 변경',
+};
 
 /// 업종 · "KB → 신한" · +늘어나는 혜택 한 줄.
 class _ChangeRow extends StatelessWidget {
@@ -976,7 +1036,9 @@ class _ChangeRow extends StatelessWidget {
       height: 52,
       child: Row(
         children: [
+          // 업종 글자와 카드 전환 칩의 너비를 4 : 6으로 나누고, 칩과 금액은 오른쪽에 붙인다.
           Expanded(
+            flex: 4,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -989,7 +1051,7 @@ class _ChangeRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '동일한 소비금액 기준',
+                  '같은 소비 금액 기준',
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 10,
                     height: 1.45,
@@ -998,9 +1060,12 @@ class _ChangeRow extends StatelessWidget {
               ],
             ),
           ),
-          _Chip(
-            label:
-                '${c.fromCard.company.shortName} → ${c.toCard.company.shortName}',
+          Expanded(
+            flex: 6,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _Chip(label: _changeLabel(c)),
+            ),
           ),
           const SizedBox(width: 8),
           SizedBox(

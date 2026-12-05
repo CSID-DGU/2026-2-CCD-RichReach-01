@@ -197,40 +197,102 @@ class MissedTransaction {
   final int missedBenefit;
 }
 
-/// REPORT-03 과거 비교 (Benefit Gap): 같은 거래를 최적 플랜대로 결제했다면.
-class BenefitGap {
-  const BenefitGap({
-    required this.habitBenefit,
-    required this.optimalBenefit,
-    required this.changes,
-  });
+/// 최적 배분 계산 결과.
+enum GapSolution {
+  /// 최적해를 확인함 ("최대 예상 추가 혜택", "최적 배분 시")
+  optimal,
 
-  /// 실제로 쓴 카드 그대로의 혜택 ("기존 카드 사용 습관")
-  final int habitBenefit;
-
-  /// 같은 거래 금액과 업종을 최적 플랜대로 결제했을 때의 혜택 ("최적 플랜 적용 후")
-  final int optimalBenefit;
-
-  /// 업종별 카드 변경과 늘어나는 혜택. 늘어나는 혜택이 큰 업종부터.
-  final List<CategoryCardChange> changes;
-
-  int get gap => optimalBenefit - habitBenefit;
-
-  /// 기존 혜택 대비 늘어나는 비율 (0 이상). 기존 혜택이 0원이면 null.
-  double? get improvement => habitBenefit > 0 ? gap / habitBenefit : null;
+  /// 실행 가능한 해만 있음 ("예상 추가 혜택", "재배분 시")
+  feasible,
 }
 
-/// 업종 하나에서 카드를 바꾸면 늘어나는 혜택 (예: 외식 KB → 신한 +5,800원).
+/// REPORT-03 과거 비교 (Benefit Gap): 같은 달의 같은 거래를 다른 방식으로 결제했다면.
+///
+/// - 가입 후 리포트: 기존 사용 방식(B) · 실제 사용 카드 기준(A) · 최적 배분 시(O) 3칸, 차액은 O − B
+/// - 가입 전 리포트: 실제 사용 카드 기준(A) · 최적 배분 시(O) 2칸, 차액은 O − A
+///
+/// 세 값 모두 카드 혜택 규칙으로 계산한 예상 혜택이고, 계산할 수 없으면 null이다.
+class BenefitGap {
+  const BenefitGap({
+    required this.afterSignup,
+    required this.habitBenefit,
+    required this.actualBenefit,
+    required this.optimalBenefit,
+    required this.changes,
+    this.solution = GapSolution.optimal,
+  });
+
+  /// 가입한 달 이후의 리포트인지 (기존 사용 방식과 비교한다)
+  final bool afterSignup;
+
+  /// B: 가입 전 카드 사용 방식대로 결제했을 때의 혜택. 가입 전 리포트는 null.
+  final int? habitBenefit;
+
+  /// A: 실제로 쓴 카드 기준의 혜택
+  final int? actualBenefit;
+
+  /// O: 최적(또는 실행 가능한) 배분의 혜택
+  final int? optimalBenefit;
+  final GapSolution solution;
+
+  /// 업종별 카드 변경과 늘어나는 혜택 (업종의 O − 비교 기준). 늘어나는 혜택이 큰 업종부터.
+  final List<CategoryCardChange> changes;
+
+  /// 비교 기준: 가입 후는 B, 가입 전은 A. 계산할 수 없으면 null.
+  int? get baseline => afterSignup ? habitBenefit : actualBenefit;
+
+  /// 최적 배분이 비교 기준보다 작은 비정상 값 (비교할 수 없음으로 보여준다)
+  bool get invalid => switch ((optimalBenefit, baseline)) {
+    (final o?, final b?) => o < b,
+    _ => false,
+  };
+
+  /// O − 비교 기준. 비교할 수 없으면 null.
+  int? get gap => switch ((optimalBenefit, baseline)) {
+    (final o?, final b?) when o >= b => o - b,
+    _ => null,
+  };
+
+  /// 예상 개선율 (O − 기준) ÷ 기준. 기준이 없거나 0원이면 null. 1을 넘을 수 있다.
+  double? get improvement => switch ((gap, baseline)) {
+    (final g?, final b?) when b > 0 => g / b,
+    _ => null,
+  };
+}
+
+/// 업종 하나의 카드 배분이 바뀌는 모양.
+enum CardChangeKind {
+  /// 한 카드에서 다른 카드로 (예: KB → 신한)
+  switchCard,
+
+  /// 같은 카드 안에서 한도 배분만 바뀜
+  sameCard,
+
+  /// 여러 카드로 배분이 바뀜
+  multipleCards,
+}
+
+/// 업종 하나에서 카드를 바꾸면 늘어나는 혜택 (예: 음식·배달 KB → 신한 +5,800원).
 class CategoryCardChange {
   const CategoryCardChange({
     required this.category,
-    required this.fromCard,
-    required this.toCard,
     required this.gain,
+    this.kind = CardChangeKind.switchCard,
+    this.fromCard,
+    this.toCard,
+    this.otherCombinations = 0,
   });
 
   final SpendingCategory category;
-  final OwnedCard fromCard;
-  final OwnedCard toCard;
+  final CardChangeKind kind;
+
+  /// 가장 많이 옮겨 간 카드 조합 ([CardChangeKind.switchCard]일 때)
+  final OwnedCard? fromCard;
+  final OwnedCard? toCard;
+
+  /// 그 밖의 카드 조합 수 ("외 1개 조합")
+  final int otherCombinations;
+
+  /// 늘어나는 혜택. 줄어드는 업종은 음수.
   final int gain;
 }
