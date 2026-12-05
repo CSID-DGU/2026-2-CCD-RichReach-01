@@ -111,10 +111,10 @@ class ApiReportRepository implements ReportRepository {
         optimizationStatus: comparison['optimizationStatus'] as String? ?? 'FAILED',
         bestCard: cardBenefit(summary['bestCard']),
         bestCategory: categoryBenefit(summary['bestCategory']),
-        cardBenefits: [
-          for (final value in summary['cards'] as List)
-            if (cardBenefit(value) case final benefit?) benefit,
-        ],
+        cardBenefits: (summary['cards'] as List)
+            .map(cardBenefit)
+            .whereType<CardBenefit>()
+            .toList(),
         nextMonthAdjustments: [
           for (final value in summary['nextMonthAdjustments'] as List)
             BudgetAdjustment(
