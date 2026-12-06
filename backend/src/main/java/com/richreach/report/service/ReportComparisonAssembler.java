@@ -28,9 +28,16 @@ final class ReportComparisonAssembler {
     static Comparison comparison(ReportInput input, boolean preJoin, AssignmentResult actual,
                                  AssignmentResult habit, AssignmentResult optimized,
                                  boolean performanceKnown) {
+        return comparison(input, preJoin, actual, habit, optimized, performanceKnown, null);
+    }
+
+    static Comparison comparison(ReportInput input, boolean preJoin, AssignmentResult actual,
+                                 AssignmentResult habit, AssignmentResult optimized,
+                                 boolean performanceKnown, Long knownActualBenefit) {
         AssignmentResult basis = !preJoin && hasResult(habit) ? habit : actual;
         String basisName = preJoin || !hasResult(habit) ? "ACTUAL" : "HABIT";
-        Long a = performanceKnown && hasResult(actual) ? actual.totalBenefit() : null;
+        Long a = knownActualBenefit != null ? knownActualBenefit
+            : performanceKnown && hasResult(actual) ? actual.totalBenefit() : null;
         Long b = performanceKnown && hasResult(habit) ? habit.totalBenefit() : null;
         Long o = performanceKnown && hasResult(optimized) ? optimized.totalBenefit() : null;
         boolean comparable = performanceKnown && !input.transactions().isEmpty()
@@ -56,7 +63,7 @@ final class ReportComparisonAssembler {
         if (!performanceKnown || input.transactions().isEmpty()
             || !hasResult(actual) || !hasResult(optimized) || !sameTransactions(input, actual)
             || !sameTransactions(input, optimized) || optimized.totalBenefit() < actual.totalBenefit()) {
-            return new MissedBenefit(null, 0, List.of(), List.of());
+            return new MissedBenefit(null, 0, List.of(), List.of(), null, null);
         }
         Map<Long, TransactionAssignment> a = byId(actual);
         Map<Long, TransactionAssignment> o = byId(optimized);
@@ -84,7 +91,8 @@ final class ReportComparisonAssembler {
             if (reasonTotals.containsKey(code)) reasons.add(new ReasonAmount(code, reasonTotals.get(code)));
         }
         return new MissedBenefit(optimized.totalBenefit() - actual.totalBenefit(), offsettingLoss,
-            reasons, transactions);
+            reasons, transactions, transactions.size(),
+            (int) transactions.stream().filter(t -> t.difference() > 0).count());
     }
 
     private static List<CategoryComparison> categories(ReportInput input, AssignmentResult basis,

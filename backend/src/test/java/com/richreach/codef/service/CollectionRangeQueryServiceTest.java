@@ -6,6 +6,10 @@ import static org.mockito.Mockito.when;
 
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefOrgAccountRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.YearMonth;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,7 +26,7 @@ class CollectionRangeQueryServiceTest {
     @BeforeEach
     void setUp() {
         repository = mock(CodefOrgAccountRepository.class);
-        service = new CollectionRangeQueryService(repository);
+        service = new CollectionRangeQueryService(repository, Clock.system(ZoneId.of("Asia/Seoul")));
     }
 
     private static CodefOrgAccount account(LocalDate collectedFrom) {
@@ -59,4 +63,26 @@ class CollectionRangeQueryServiceTest {
         assertThat(service.collectedFrom(1L)).isEmpty();
     }
 
+    @Test
+    void currentMonthCollectedThroughTodayIsComplete() {
+        var fixedClock = Clock.fixed(Instant.parse("2026-12-06T03:00:00Z"), ZoneId.of("Asia/Seoul"));
+        service = new CollectionRangeQueryService(repository, fixedClock);
+        var card = new CodefOrgAccount(null, null, "0301", "CD", "P", "1", "ACTIVE",
+            LocalDateTime.of(2026, 12, 1, 0, 0));
+        card.recordCollectedRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 6), "1");
+        when(repository.findActiveByUserId(1L)).thenReturn(List.of(card));
+        assertThat(service.coverageForMonth(1L, YearMonth.of(2026, 12)))
+            .isEqualTo(CollectionRangeQueryService.MonthCoverage.COMPLETE);
+    }
+    @Test
+    void collectedThroughUsesEarliestCompletedEndAcrossAccounts() {
+        var first = new CodefOrgAccount(null, null, "0301", "CD", "P", "1", "ACTIVE",
+            LocalDateTime.of(2026, 12, 1, 0, 0));
+        first.recordCollectedRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 6), "1");
+        var second = new CodefOrgAccount(null, null, "0302", "CD", "P", "1", "ACTIVE",
+            LocalDateTime.of(2026, 12, 1, 0, 0));
+        second.recordCollectedRange(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 5), "1");
+        when(repository.findActiveByUserId(1L)).thenReturn(List.of(first, second));
+        assertThat(service.collectedThrough(1L)).contains(LocalDate.of(2026, 12, 5));
+    }
 }

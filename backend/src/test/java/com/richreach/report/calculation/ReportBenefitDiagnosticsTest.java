@@ -38,6 +38,27 @@ class ReportBenefitDiagnosticsTest {
             List.of(rule, rule(200_000L, 2_000L)), Map.of("101", 1_000L)).limitReached()).isFalse();
     }
 
+    @Test
+    void tieredRulesCanProvePerformanceShortfall() {
+        var first = new CalculationRule(201L, Set.of(SpendingCategory.CAFE), false, false,
+            BigDecimal.TEN, "KRW", 1_000L, null, null, null, null, null, null, null,
+            "BASE", 100_000L, 200_000L, true);
+        var second = new CalculationRule(202L, Set.of(SpendingCategory.CAFE), false, false,
+            BigDecimal.TEN, "KRW", 2_000L, null, null, null, null, null, null, null,
+            "BASE", 200_000L, null, true);
+        var card = new ReportCard(11, 101, 50_000, true, true);
+        assertThat(ReportBenefitDiagnostics.forPurchase(card, PURCHASE, ZERO,
+            List.of(first, second), Map.of()).performanceBlocked()).isTrue();
+    }
+
+    @Test
+    void recognizesPartiallyConsumedMonthlyCap() {
+        var capped = rule(null, 1_500L);
+        var partial = new BenefitResult(500L, Map.of(SpendingCategory.CAFE, 500L),
+            true, List.of(), Map.of("101", 500L));
+        assertThat(ReportBenefitDiagnostics.forPurchase(new ReportCard(11, 101, 0, true),
+            PURCHASE, partial, List.of(capped), Map.of("101", 1_000L)).limitReached()).isTrue();
+    }
     private static CalculationRule rule(Long threshold, Long cap) {
         return new CalculationRule(threshold == null ? 101L : 102L,
             Set.of(SpendingCategory.CAFE), false, false, BigDecimal.TEN,

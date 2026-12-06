@@ -112,6 +112,8 @@ class ReportComparisonAssemblerTest {
         var missed = ReportComparisonAssembler.missed(input, actual, optimized, true);
         assertThat(missed.amount()).isEqualTo(100);
         assertThat(missed.offsettingLoss()).isEqualTo(50);
+        assertThat(missed.comparedTransactionCount()).isEqualTo(2);
+        assertThat(missed.betterTransactionCount()).isEqualTo(1);
         assertThat(missed.reasons()).singleElement().satisfies(reason ->
             assertThat(reason.amount()).isEqualTo(150));
         assertThat(missed.transactions()).extracting(t -> t.difference())

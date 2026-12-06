@@ -2,6 +2,7 @@ package com.richreach.codef.service;
 
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefOrgAccountRepository;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -25,6 +26,7 @@ public class CollectionRangeQueryService {
     public enum MonthCoverage { COMPLETE, PARTIAL, FAILED, UNKNOWN }
 
     private final CodefOrgAccountRepository orgAccounts;
+    private final Clock clock;
 
     /**
      * 모든 카드사 계정에서 거래 수집을 마친 가장 이른 날짜. 연결한 카드사가 없거나 하나라도 수집 기록이 없으면 비어 있다.
@@ -38,13 +40,23 @@ public class CollectionRangeQueryService {
         return accounts.stream().map(CodefOrgAccount::getTxCollectedFrom).max(LocalDate::compareTo);
     }
 
+    /** Earliest completed end date across active card-company accounts. Unknown if any lacks a range. */
+    @Transactional(readOnly = true)
+    public Optional<LocalDate> collectedThrough(long userId) {
+        List<CodefOrgAccount> accounts = orgAccounts.findActiveByUserId(userId);
+        if (accounts.isEmpty() || accounts.stream().anyMatch(account -> account.getTxCollectedTo() == null)) {
+            return Optional.empty();
+        }
+        return accounts.stream().map(CodefOrgAccount::getTxCollectedTo).min(LocalDate::compareTo);
+    }
     /** Distinguishes a fully collected month from partial coverage or a recorded sync failure. */
     @Transactional(readOnly = true)
     public MonthCoverage coverageForMonth(long userId, YearMonth month) {
         List<CodefOrgAccount> accounts = orgAccounts.findActiveByUserId(userId);
         if (accounts.isEmpty()) return MonthCoverage.UNKNOWN;
         LocalDate from = month.atDay(1);
-        LocalDate to = month.atEndOfMonth();
+        LocalDate today = LocalDate.now(clock);
+        LocalDate to = month.equals(YearMonth.from(today)) ? today : month.atEndOfMonth();
         if (accounts.stream().allMatch(account -> account.getTxCollectedFrom() != null
             && account.getTxCollectedTo() != null
             && !account.getTxCollectedFrom().isAfter(from)
