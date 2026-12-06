@@ -479,10 +479,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${report.month.month}월 달 받은 혜택',
-                    style: _cardLabel,
-                  ),
+                  Text('${report.month.month}월 달 받은 혜택', style: _cardLabel),
                   const SizedBox(height: 40),
                   Text(
                     s.receivedBenefit == null
@@ -492,9 +489,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                   ),
                   if (s.expectedBenefit case final expected?) ...[
                     const SizedBox(height: 6),
-                    _LightPill(
-                      '${s.optimizationStatus == 'OPTIMAL' ? '같은 소비의 최대 혜택' : '재배분 시 예상 혜택'}  ${formatWon(expected)}',
-                    ),
+                    _LightPill('예상 혜택  ${formatWon(expected)}'),
                   ],
                 ],
               ),
@@ -502,9 +497,9 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             if (s.achievement case final ratio?)
               UsageDonut(
                 ratio: ratio < 1 && ratio >= 0.995 ? 0.99 : ratio,
-                topLabel: '혜택 실현률',
-                label: '실현',
-                semanticsLabel: '혜택 실현률',
+                topLabel: '예상 혜택',
+                label: '달성',
+                semanticsLabel: '예상 혜택 달성률',
               ),
           ],
         ),
@@ -555,11 +550,12 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           ],
         ),
       ],
-      if (s.nextMonthAdjustments.isNotEmpty) ...[
+      if (s.topAdjustments() case final adjustments
+          when adjustments.isNotEmpty) ...[
         const SizedBox(height: 12),
         _Box(
           title: '다음 달 예산 조정 제안',
-          body: s.nextMonthAdjustments
+          body: adjustments
               .map(
                 (a) =>
                     '${a.category.label} 예산 ${a.amount > 0 ? '+' : '-'}${formatWon(a.amount.abs())}',

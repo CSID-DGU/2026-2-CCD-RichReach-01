@@ -174,7 +174,8 @@ class _MixedChanges extends FakeReportRepository {
 }
 
 class _InProgressReport extends FakeReportRepository {
-  _InProgressReport() : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+  _InProgressReport()
+    : super(currentMonth: testCurrentMonth, delay: Duration.zero);
 
   @override
   Future<MonthlyReport?> fetchReport(DateTime month) async {
@@ -264,9 +265,9 @@ void main() {
     expect(findText('2026년 9월 리포트'), findsOneWidget);
     expect(findText('9월 달 받은 혜택'), findsOneWidget);
     expect(findText('29,800원'), findsOneWidget);
-    expect(find.bySemanticsLabel('혜택 실현률 92%'), findsOneWidget);
+    expect(find.bySemanticsLabel('예상 혜택 달성률 92%'), findsOneWidget);
     expect(findText('카드별 혜택'), findsOneWidget);
-    expect(findText('쇼핑 예산 -20,000원\n교통 예산 +15,000원'), findsOneWidget);
+    expect(findText('쇼핑 예산 -20,000원\n교통 예산 +10,000원'), findsOneWidget);
     // 다음 달(이번 달) 플랜이 이미 있으면 플랜 버튼을 두지 않는다.
     expect(find.textContaining('플랜 만들기'), findsNothing);
     expect(find.textContaining('플랜 보기'), findsNothing);
@@ -382,27 +383,35 @@ void main() {
       changes: [],
     );
     expect(preJoin.improvement, 0.5);
-    // 실행 가능한 해(FEASIBLE)도 실현률을 보여 주고, 재배분 실패는 숨긴다.
-    const feasible = ReportSummary(
+    // 달성률은 플랜 예상 혜택 기준이라 재배분 계산 상태와 상관없이 보여 주고, 플랜이 없으면 숨긴다.
+    const withPlan = ReportSummary(
       receivedBenefit: 15000,
       expectedBenefit: 20000,
       bestCard: null,
       bestCategory: null,
       cardBenefits: [],
       nextMonthAdjustments: [],
-      optimizationStatus: 'FEASIBLE',
     );
-    expect(feasible.achievement, 0.75);
-    const failed = ReportSummary(
+    expect(withPlan.achievement, 0.75);
+    const noPlan = ReportSummary(
       receivedBenefit: 15000,
-      expectedBenefit: 20000,
+      expectedBenefit: null,
       bestCard: null,
       bestCategory: null,
       cardBenefits: [],
-      nextMonthAdjustments: [],
-      optimizationStatus: 'FAILED',
+      nextMonthAdjustments: [
+        BudgetAdjustment(category: SpendingCategory.dining, amount: 4000),
+        BudgetAdjustment(category: SpendingCategory.cafe, amount: -26000),
+        BudgetAdjustment(category: SpendingCategory.shopping, amount: 12000),
+        BudgetAdjustment(category: SpendingCategory.transport, amount: 9000),
+      ],
     );
-    expect(failed.achievement, isNull);
+    expect(noPlan.achievement, isNull);
+    // 예산 조정 제안은 1만 원 단위로 반올림해 변화가 큰 2개만 보여 준다.
+    expect(noPlan.topAdjustments().map((a) => (a.category, a.amount)), [
+      (SpendingCategory.cafe, -30000),
+      (SpendingCategory.shopping, 10000),
+    ]);
     const none = BenefitGap(habitBenefit: 0, optimalBenefit: 100, changes: []);
     expect(none.improvement, isNull);
   });
