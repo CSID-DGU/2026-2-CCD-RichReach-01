@@ -24,7 +24,9 @@ class MonthSelector extends StatelessWidget {
   });
 
   final DateTime month;
-  final VoidCallback onPrevious;
+
+  /// 이전 달로 갈 수 없으면 null (화살표가 흐려진다)
+  final VoidCallback? onPrevious;
 
   /// 다음 달로 갈 수 없으면 null (화살표가 흐려진다)
   final VoidCallback? onNext;
