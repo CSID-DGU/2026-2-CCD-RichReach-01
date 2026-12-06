@@ -116,28 +116,48 @@ final class ForecastCpSatPlanner {
                 Map<String, List<IntVar>> groups = new HashMap<>();
                 Map<String, Long> groupMaxima = new HashMap<>();
                 Map<String, Long> groupCaps = new HashMap<>();
+                // PREFER_HIGHER: 거래마다 기본 규칙 대신 이 우대 규칙을 쓸지 고른다. 쓰면 그 거래의 기본 규칙 혜택은 빠진다.
+                // 목적함수가 합계를 최대로 만들어서, 우대 혜택이 더 크거나 우대 규칙의 한도가 남았을 때만 고른다.
+                Map<Long, Map<Long, BoolVar>> preferred = new HashMap<>();
+                for (CalculationRule rule : allRules) {
+                    if (!"PREFER_HIGHER".equals(rule.ruleMode()) || (readyOnly && !rule.ruleEngineReady())
+                        || !supported(rule, card.previousMonthSpend())) continue;
+                    for (BenefitPurchase purchase : input.forecastPurchases()) {
+                        if (benefitValue(rule, purchase) == 0) continue;
+                        preferred.computeIfAbsent(purchase.id(), ignored -> new HashMap<>()).put(rule.id(),
+                            model.newBoolVar("prefer_" + purchase.id() + "_" + card.userCardId() + "_" + rule.id()));
+                    }
+                }
+                for (Map.Entry<Long, Map<Long, BoolVar>> entry : preferred.entrySet()) {
+                    // 한 거래에는 우대 규칙을 하나만 쓰고, 그 카드에 배정된 거래에만 쓴다.
+                    model.addLessOrEqual(LinearExpr.sum(entry.getValue().values().toArray(IntVar[]::new)),
+                        assignments.get(entry.getKey()).get(card.userCardId()));
+                }
                 for (CalculationRule rule : allRules) {
                     if (readyOnly && !rule.ruleEngineReady()) continue;
                     if (!supported(rule, card.previousMonthSpend())) {
                         notes.add("건별 금액으로 확정할 수 없는 혜택은 월간 최적화에서 제외했습니다.");
                         continue;
                     }
+                    boolean prefer = "PREFER_HIGHER".equals(rule.ruleMode());
+                    boolean base = rule.ruleMode() == null || "BASE".equals(rule.ruleMode());
                     List<LinearArgument> terms = new ArrayList<>();
                     long maximum = 0;
                     for (BenefitPurchase purchase : input.forecastPurchases()) {
-                        if (!purchase.merchantIdentified() || purchase.category() == SpendingCategory.ETC
-                            || purchase.amount() == 0
-                            || (!rule.allMerchants() && !rule.categories().contains(purchase.category()))
-                            || (rule.perTransactionMinKrw() != null
-                                && purchase.amount() < rule.perTransactionMinKrw())) continue;
-                        long value = rule.fixedAmount() != null ? rule.fixedAmount()
-                            : BigDecimal.valueOf(purchase.amount()).multiply(rule.ratePercent())
-                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.FLOOR).longValueExact();
-                        if (rule.perTransactionMaxKrw() != null) {
-                            value = Math.min(value, rule.perTransactionMaxKrw());
-                        }
+                        long value = benefitValue(rule, purchase);
                         if (value == 0) continue;
-                        terms.add(LinearExpr.term(assignments.get(purchase.id()).get(card.userCardId()), value));
+                        Map<Long, BoolVar> choices = preferred.getOrDefault(purchase.id(), Map.of());
+                        if (prefer) {
+                            terms.add(LinearExpr.term(choices.get(rule.id()), value));
+                        } else {
+                            terms.add(LinearExpr.term(assignments.get(purchase.id()).get(card.userCardId()), value));
+                            if (base) {
+                                // 우대 규칙을 쓰는 거래에서는 기본 규칙 혜택을 뺀다.
+                                for (BoolVar choice : choices.values()) {
+                                    terms.add(LinearExpr.term(choice, -value));
+                                }
+                            }
+                        }
                         maximum = Math.addExact(maximum, value);
                     }
                     if (terms.isEmpty()) continue;
@@ -250,6 +270,19 @@ final class ForecastCpSatPlanner {
         }
     }
 
+    /** 이 거래 한 건에 규칙을 적용했을 때의 혜택(원). 적용 대상이 아니거나 0원이면 0이다. */
+    private static long benefitValue(CalculationRule rule, BenefitPurchase purchase) {
+        if (!purchase.merchantIdentified() || purchase.category() == SpendingCategory.ETC || purchase.amount() == 0
+            || (!rule.allMerchants() && !rule.categories().contains(purchase.category()))
+            || (rule.perTransactionMinKrw() != null && purchase.amount() < rule.perTransactionMinKrw())) {
+            return 0;
+        }
+        long value = rule.fixedAmount() != null ? rule.fixedAmount()
+            : BigDecimal.valueOf(purchase.amount()).multiply(rule.ratePercent())
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.FLOOR).longValueExact();
+        return rule.perTransactionMaxKrw() == null ? value : Math.min(value, rule.perTransactionMaxKrw());
+    }
+
     private static boolean supported(CalculationRule rule, long previousMonthSpend) {
         String mode = rule.ruleMode();
         boolean percentage = rule.fixedAmount() == null && rule.ratePercent() != null
@@ -261,7 +294,7 @@ final class ForecastCpSatPlanner {
             && rule.dailyLimit() == null && rule.dailyCountLimit() == null
             && rule.monthlyCountLimit() == null && rule.annualCountLimit() == null
             && rule.eligibleSpendMonthlyLimit() == null
-            && !("REPLACES_BASE".equals(mode) || "PREFER_HIGHER".equals(mode) || "ANNUAL_BONUS".equals(mode))
+            && !("REPLACES_BASE".equals(mode) || "ANNUAL_BONUS".equals(mode))
             && (rule.previousMonthMinKrw() == null || previousMonthSpend >= rule.previousMonthMinKrw())
             && (rule.previousMonthMaxExclusiveKrw() == null
                 || previousMonthSpend < rule.previousMonthMaxExclusiveKrw());
