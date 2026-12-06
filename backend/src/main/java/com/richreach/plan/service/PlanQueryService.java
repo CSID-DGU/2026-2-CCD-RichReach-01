@@ -111,6 +111,19 @@ public class PlanQueryService {
     }
 
     /**
+     * 그 달에 보여줄 플랜의 예상 혜택(원). {@link #getMonthlyPlan}의 {@code expectedBenefit}과 같은 플랜(가장 최신 version)을 본다.
+     * 그 달의 플랜이 없으면 비어 있다. 읽기만 하며 플랜을 만들거나 바꾸지 않는다. 리포트가 쓴다.
+     */
+    @Transactional(readOnly = true)
+    public OptionalLong findExpectedBenefit(long userId, YearMonth month) {
+        Map<PlanStrategy, MonthlyPlan> latest = latestByStrategy(plans.findByUserIdAndPlanMonth(userId,
+            month.toString()));
+        return PlanPrimarySelector.select(latest.keySet())
+            .map(primary -> OptionalLong.of(latest.get(primary).getExpectedBenefit()))
+            .orElseGet(OptionalLong::empty);
+    }
+
+    /**
      * 그 달에 보여줄 플랜에서 한 업종에 배분한 카드별 목표 금액(원). {@link #findCardCategoryTarget}과 같은 플랜을 본다. 플랜이
      * 없거나 그 업종의 배분이 없으면 비어 있다. 플랜 중심 카드 추천이 쓴다.
      */

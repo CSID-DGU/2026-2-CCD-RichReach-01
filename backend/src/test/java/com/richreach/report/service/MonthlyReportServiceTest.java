@@ -12,6 +12,7 @@ import com.richreach.card.service.BenefitMetaService;
 import com.richreach.card.service.BenefitRuleQueryService;
 import com.richreach.codef.service.CollectionRangeQueryService;
 import com.richreach.global.category.SpendingCategory;
+import com.richreach.plan.service.PlanQueryService;
 import com.richreach.report.dto.AssignmentResult;
 import com.richreach.report.dto.AssignmentStatus;
 import com.richreach.report.dto.ReportCard;
@@ -55,7 +56,7 @@ class MonthlyReportServiceTest {
         var ranges = mock(CollectionRangeQueryService.class);
         var clock = Clock.fixed(Instant.parse("2026-12-06T03:00:00Z"), ZoneId.of("Asia/Seoul"));
         var service = new MonthlyReportService(loader, actual, habit, reallocation, history, users,
-            rules, meta, budgets, coverage, transactions, ranges, clock);
+            rules, meta, budgets, coverage, transactions, mock(PlanQueryService.class), ranges, clock);
         var month = YearMonth.of(2026, 11);
         var input = new ReportInput(1, month, List.of(
             new ReportTransaction(1, LocalDateTime.of(2026,11,3,12,0), SpendingCategory.CAFE, 10_000, 11, true, false),
