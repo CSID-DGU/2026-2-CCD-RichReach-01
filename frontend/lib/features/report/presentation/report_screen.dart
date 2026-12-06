@@ -135,26 +135,22 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
 bool _sameMonth(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month;
 
-/// 연도와 월을 함께 표시한다.
-class _ReportHeader extends ConsumerWidget {
+/// 연도와 월을 함께 표시한다. 진행 중인 달은 제목 대신 요약 위 계산 범위 안내로 알린다.
+class _ReportHeader extends StatelessWidget {
   const _ReportHeader({required this.month, required this.onPickMonth});
 
   final DateTime month;
   final VoidCallback onPickMonth;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final inProgress = switch (ref.watch(monthlyReportProvider(month))) {
-      AsyncData(value: final report?) => report.inProgress,
-      _ => false,
-    };
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(36, 8, 35, 0),
       child: Row(
         children: [
           Expanded(
             child: Text(
-              '${month.year}년 ${month.month}월 리포트${inProgress ? ' · 집계 중' : ''}',
+              '${month.year}년 ${month.month}월 리포트',
               style: AppTextStyles.title.copyWith(
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
@@ -586,19 +582,8 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
     final next = DateTime(report.month.year, report.month.month + 1);
     if (!_sameMonth(next, ref.watch(currentMonthProvider))) return const [];
     final plan = ref.watch(monthlyPlanProvider(next));
-    if (!plan.hasValue) return const [];
-    if (plan.value != null) {
-      return [
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: PrimaryButton(
-            label: '${next.month}월 플랜 보기',
-            onPressed: () => context.go(AppRoute.monthlyPlan.path),
-          ),
-        ),
-      ];
-    }
+    // 플랜이 이미 있으면 월간 플랜 탭에서 보면 되니 버튼을 두지 않는다.
+    if (!plan.hasValue || plan.value != null) return const [];
     return [
       const SizedBox(height: 12),
       Padding(

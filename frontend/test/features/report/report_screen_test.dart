@@ -173,7 +173,30 @@ class _MixedChanges extends FakeReportRepository {
   }
 }
 
+class _InProgressReport extends FakeReportRepository {
+  _InProgressReport() : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final report = (await super.fetchReport(month))!;
+    return MonthlyReport(
+      month: report.month,
+      summary: report.summary,
+      inProgress: true,
+    );
+  }
+}
+
 void main() {
+  testWidgets('진행 중인 달은 제목을 한 줄로 두고 계산 범위 안내로 알린다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, report: _InProgressReport());
+
+    expect(findText('2026년 9월 리포트'), findsOneWidget);
+    expect(find.textContaining('집계 중'), findsNothing);
+    expect(findText('9월은 아직 진행 중이라 오늘까지의 거래로 계산했어요.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('어떻게 달라지나요?: 늘어나는 업종만 큰 순, 카드 정보가 없으면 카드 배분 변경', (tester) async {
     await pumpAppAt(tester, AppRoute.report, report: _MixedChanges());
     await tester.tap(findText('과거 비교'));
@@ -244,10 +267,9 @@ void main() {
     expect(find.bySemanticsLabel('혜택 실현률 92%'), findsOneWidget);
     expect(findText('카드별 혜택'), findsOneWidget);
     expect(findText('쇼핑 예산 -20,000원\n교통 예산 +15,000원'), findsOneWidget);
-    // 다음 달(이번 달) 플랜이 이미 있으면 생성 대신 보기로 이동한다.
+    // 다음 달(이번 달) 플랜이 이미 있으면 플랜 버튼을 두지 않는다.
     expect(find.textContaining('플랜 만들기'), findsNothing);
-    await tester.scrollUntilVisible(findText('10월 플랜 보기'), 200);
-    expect(findText('10월 플랜 보기'), findsOneWidget);
+    expect(find.textContaining('플랜 보기'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
