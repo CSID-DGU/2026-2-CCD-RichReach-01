@@ -28,4 +28,37 @@ class ForecastPurchaseBuilderTest {
             .allMatch(p -> !p.merchantIdentified())).isTrue();
         assertThat(forecast).allMatch(BenefitPurchase::forecast);
     }
+
+    @Test
+    void remembersWhichCardEachForecastPurchaseCameFrom() {
+        List<BenefitPurchase> history = List.of(
+            new BenefitPurchase(1, LocalDateTime.of(2026, 10, 1, 12, 0), SpendingCategory.CAFE, 10_000, true),
+            new BenefitPurchase(2, LocalDateTime.of(2026, 10, 2, 12, 0), SpendingCategory.CAFE, 20_000, true));
+        ForecastPurchaseBuilder.Forecast forecast = ForecastPurchaseBuilder.build(YearMonth.of(2026, 11),
+            Map.of(SpendingCategory.CAFE, 30_000L, SpendingCategory.DINING, 5_000L), history,
+            LocalDateTime.of(2026, 11, 1, 0, 0), Map.of(1L, 11L, 2L, 22L), 11L);
+
+        List<BenefitPurchase> cafe = forecast.purchases().stream()
+            .filter(p -> p.category() == SpendingCategory.CAFE).toList();
+        // 직전 달에 그 카드로 쓴 거래는 그 카드가 원래 카드다.
+        assertThat(cafe).hasSize(2);
+        assertThat(cafe.stream().filter(p -> p.amount() == 10_000).findFirst().orElseThrow().id())
+            .matches(id -> forecast.preferredCardByPurchase().get(id) == 11L);
+        assertThat(cafe.stream().filter(p -> p.amount() == 20_000).findFirst().orElseThrow().id())
+            .matches(id -> forecast.preferredCardByPurchase().get(id) == 22L);
+        // 직전 달 거래가 없는 업종의 덩어리 거래는 대체 카드가 원래 카드다.
+        BenefitPurchase dining = forecast.purchases().stream()
+            .filter(p -> p.category() == SpendingCategory.DINING).findFirst().orElseThrow();
+        assertThat(forecast.preferredCardByPurchase().get(dining.id())).isEqualTo(11L);
+    }
+
+    @Test
+    void leavesTheCardUndecidedWhenNothingIsKnown() {
+        ForecastPurchaseBuilder.Forecast forecast = ForecastPurchaseBuilder.build(YearMonth.of(2026, 11),
+            Map.of(SpendingCategory.DINING, 5_000L), List.of(), LocalDateTime.of(2026, 11, 1, 0, 0),
+            Map.of(), null);
+
+        assertThat(forecast.purchases()).hasSize(1);
+        assertThat(forecast.preferredCardByPurchase()).isEmpty();
+    }
 }

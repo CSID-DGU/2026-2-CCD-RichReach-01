@@ -187,6 +187,91 @@ class ForecastCpSatPlannerTest {
             .satisfies(allocation -> assertThat(allocation.userCardId()).isEqualTo(22L));
     }
 
+    private PlanStrategyInput inputWithPreferred(Map<Long, Long> preferred, BenefitPurchase... purchases) {
+        long budget = java.util.Arrays.stream(purchases).mapToLong(BenefitPurchase::amount).sum();
+        return new PlanStrategyInput(1, MONTH, Map.of(SpendingCategory.CAFE, budget),
+            List.of(new CardInput(11, 101, 300_000), new CardInput(22, 202, 300_000)),
+            Duration.ofSeconds(5), List.of(purchases), Map.of(), preferred);
+    }
+
+    @Test
+    void spendWithoutBenefitStaysOnTheCardItCameFrom() {
+        // 어느 카드에도 혜택 규칙이 없다. 예상 거래는 원래 쓰던 카드 22에 있어야 한다. (임의로 번호가 낮은 카드로 몰리지 않는다)
+        rules.first = List.of();
+        rules.second = List.of();
+
+        PlanStrategyResult result = runner.run(inputWithPreferred(Map.of(-1L, 22L, -2L, 22L),
+            forecast(-1, 10_000, 1), forecast(-2, 5_000, 2)));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isZero();
+        assertThat(result.allocations()).singleElement().satisfies(allocation -> {
+            assertThat(allocation.userCardId()).isEqualTo(22L);
+            assertThat(allocation.targetAmount()).isEqualTo(15_000L);
+        });
+    }
+
+    @Test
+    void aBetterBenefitStillWinsOverTheCardItCameFrom() {
+        // 원래 카드(11)에는 혜택이 없고 카드 22는 5%다. 혜택이 우선이라 22로 간다.
+        rules.first = List.of();
+        rules.second = List.of(rule(2, 5, null, null));
+
+        PlanStrategyResult result = runner.run(inputWithPreferred(Map.of(-1L, 11L), forecast(-1, 10_000, 1)));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(500);
+        assertThat(result.allocations()).singleElement()
+            .satisfies(allocation -> assertThat(allocation.userCardId()).isEqualTo(22L));
+    }
+
+    @Test
+    void theCardItCameFromBreaksTiesBetweenEqualBenefits() {
+        // 두 카드가 같은 5%라 혜택이 같다. 각 거래는 원래 카드에 남는다.
+        rules.first = List.of(rule(1, 5, null, null));
+        rules.second = List.of(rule(2, 5, null, null));
+
+        PlanStrategyResult result = runner.run(inputWithPreferred(Map.of(-1L, 22L, -2L, 11L),
+            forecast(-1, 10_000, 1), forecast(-2, 20_000, 2)));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(1_500);
+        assertThat(result.allocations()).hasSize(2);
+        assertThat(result.allocations()).anySatisfy(a -> {
+            assertThat(a.userCardId()).isEqualTo(22L);
+            assertThat(a.targetAmount()).isEqualTo(10_000L);
+        });
+        assertThat(result.allocations()).anySatisfy(a -> {
+            assertThat(a.userCardId()).isEqualTo(11L);
+            assertThat(a.targetAmount()).isEqualTo(20_000L);
+        });
+    }
+
+    @Test
+    void preferenceIsOnlyUsedWhileTheObjectiveStaysInsideLongRange() {
+        // 보상 상한 합 10억, 예상 거래 10억: 약 1e18로 여유 안
+        assertThat(ForecastCpSatPlanner.preferenceFits(1_000_000_000L, 1_000_000_000L)).isTrue();
+        // 예상 거래 20억에 보상 상한 합 60억(100% 규칙 3장): 약 1.2e19로 long을 넘는다
+        assertThat(ForecastCpSatPlanner.preferenceFits(6_000_000_000L, 2_000_000_000L)).isFalse();
+        // 여유(1/4)를 넘는 경계: 곱이 long 안이어도 솔버 여유가 없으면 쓰지 않는다
+        assertThat(ForecastCpSatPlanner.preferenceFits(3_000_000_000L, 1_000_000_000L)).isFalse();
+        // 곱셈 자체가 넘치는 값도 예외 없이 false
+        assertThat(ForecastCpSatPlanner.preferenceFits(Long.MAX_VALUE, 5L)).isFalse();
+    }
+
+    @Test
+    void hugeBudgetStillProducesAPlanWithoutThePreference() {
+        // 금액이 커서 보조 기준을 끄더라도 혜택 최대화 결과는 그대로 나와야 한다.
+        rules.first = List.of(rule(1, 100, null, null));
+        rules.second = List.of(rule(2, 100, null, null));
+
+        PlanStrategyResult result = runner.run(inputWithPreferred(Map.of(-1L, 22L),
+            forecast(-1, 1_900_000_000L, 1)));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(1_900_000_000L);
+    }
+
     private static final class Rules extends BenefitRuleQueryService {
         private List<CalculationRule> first = List.of();
         private List<CalculationRule> second = List.of();

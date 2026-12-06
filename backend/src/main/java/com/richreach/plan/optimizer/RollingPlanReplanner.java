@@ -75,7 +75,8 @@ public class RollingPlanReplanner {
         }
 
         PlanStrategyInput strategyInput = new PlanStrategyInput(input.userId(), input.month(), effective,
-            cards, input.timeLimit(), input.forecastPurchases(), input.approvedPurchasesByCard());
+            cards, input.timeLimit(), input.forecastPurchases(), input.approvedPurchasesByCard(),
+            input.preferredCardByForecast());
         PlanStrategyResult result = cpSat.runWithCommitted(strategyInput, fixed, eligibleForFuture);
         if (!result.success()) {
             return new RollingPlanResult(false, approved, remaining, List.of(), approvedBenefit, 0,
