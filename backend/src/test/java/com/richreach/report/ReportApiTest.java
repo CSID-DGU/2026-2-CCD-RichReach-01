@@ -245,6 +245,43 @@ class ReportApiTest {
     }
 
     @Test
+    @DisplayName("가맹점을 확인하지 못한 거래는 빼고 나머지로 비교한다")
+    void comparesConfirmedTransactionsAndExcludesUnidentifiedOnes() throws Exception {
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0);
+        save(weak, LocalDateTime.of(2026, 11, 18, 9, 0), 50_000, 0, SpendingCategory.ETC);
+
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.dataStatus.totalCount").value(2))
+            .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.unidentifiedCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.unidentifiedAmount").value(50_000))
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(200))
+            // 확인된 거래(20,000원)만 비교한다. 미확인 거래는 실제 카드에 고정되고 혜택 0이다.
+            .andExpect(jsonPath("$.data.comparison.actualBenefit").value(200))
+            .andExpect(jsonPath("$.data.comparison.reallocatedBenefit").value(1_500))
+            .andExpect(jsonPath("$.data.comparison.additionalBenefit").value(1_300))
+            .andExpect(jsonPath("$.data.missedBenefit.amount").value(1_300))
+            .andExpect(jsonPath("$.data.missedBenefit.comparedTransactionCount").value(1))
+            .andExpect(jsonPath("$.data.missedBenefit.transactions.length()").value(1))
+            .andExpect(jsonPath("$.data.comparison.categories.length()").value(1))
+            .andExpect(jsonPath("$.data.comparison.categories[0].category").value("CAFE"));
+    }
+
+    @Test
+    @DisplayName("확인된 거래가 하나도 없으면 비교는 계산 불가다")
+    void doesNotCompareWhenEveryTransactionIsUnidentified() throws Exception {
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0, SpendingCategory.ETC);
+
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(0))
+            .andExpect(jsonPath("$.data.dataStatus.unidentifiedCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.unidentifiedAmount").value(20_000))
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.comparison.additionalBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.missedBenefit.amount").doesNotExist());
+    }
+
+    @Test
     void partialCollectionKeepsSummaryButHidesComparisons() throws Exception {
         CodefOrgAccount account = orgAccounts.findActiveByUserId(user.getId()).get(0);
         account.recordCollectedRange(LocalDate.of(2026, 11, 15), LocalDate.of(2026, 11, 30), null);

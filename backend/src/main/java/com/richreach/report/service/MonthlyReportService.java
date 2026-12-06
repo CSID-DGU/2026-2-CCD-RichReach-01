@@ -122,15 +122,17 @@ public class MonthlyReportService {
         int calculated = (int) input.transactions().stream().filter(calculable).count();
         int noRule = (int) input.transactions().stream().filter(t -> t.merchantIdentified()
             && !calculableCards.contains(t.actualCardId())).count();
+        // 업종을 확인하지 못한 거래는 실제 카드에 고정되고 혜택 0으로 계산되므로, 그 거래만 빼고 나머지로 비교한다.
+        // 비교할 확인된 거래가 하나도 없으면 계산 불가다.
         boolean comparisonReady = !performanceUnknown
             && collectionState == CollectionRangeQueryService.MonthCoverage.COMPLETE && noRule == 0
-            && input.unidentifiedCount() == 0 && input.unsupportedCardCount() == 0;
+            && calculated > 0 && input.unsupportedCardCount() == 0;
         // 이번 달은 수집 기간이 월초부터인지를 요약과 같은 기준으로 본다.
         DataStatus status = new DataStatus(
             inProgress || collectionState != CollectionRangeQueryService.MonthCoverage.COMPLETE
                 || calculated < input.validTransactionCount() || performanceUnknown,
             input.validTransactionCount(), calculated, input.unsupportedCardCount(), input.unidentifiedCount(),
-            noRule, collectionState != CollectionRangeQueryService.MonthCoverage.COMPLETE,
+            input.unidentifiedAmount(), noRule, collectionState != CollectionRangeQueryService.MonthCoverage.COMPLETE,
             collected.collectedFrom(), collectionState.name(),
             collectionRanges.collectedThrough(userId).orElse(null));
         var budgetProposal = performanceUnknown ? null : budgetAdjustments.proposal(input);

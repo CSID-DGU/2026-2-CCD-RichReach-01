@@ -11,6 +11,7 @@ import com.richreach.report.dto.MonthlyReportResponse.MissedBenefit;
 import com.richreach.report.dto.MonthlyReportResponse.ReasonAmount;
 import com.richreach.report.dto.MonthlyReportResponse.TransactionComparison;
 import com.richreach.report.dto.ReportInput;
+import com.richreach.report.dto.ReportTransaction;
 import com.richreach.report.dto.TransactionAssignment;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -67,7 +68,9 @@ final class ReportComparisonAssembler {
         }
         Map<Long, TransactionAssignment> a = byId(actual);
         Map<Long, TransactionAssignment> o = byId(optimized);
-        List<TransactionComparison> transactions = input.transactions().stream().map(t -> {
+        // 업종을 확인하지 못한 거래는 혜택 차이가 없고 비교 대상이 아니므로 목록과 건수에서 뺀다.
+        List<TransactionComparison> transactions = input.transactions().stream()
+            .filter(ReportTransaction::merchantIdentified).map(t -> {
             TransactionAssignment before = a.get(t.transactionId());
             TransactionAssignment after = o.get(t.transactionId());
             return new TransactionComparison(t.transactionId(), t.approvedAt(), t.merchantName(),
@@ -101,7 +104,7 @@ final class ReportComparisonAssembler {
         Map<Long, TransactionAssignment> after = byId(optimized);
         Map<SpendingCategory, long[]> totals = new EnumMap<>(SpendingCategory.class);
         Map<SpendingCategory, Map<CardPair, Long>> moves = new EnumMap<>(SpendingCategory.class);
-        input.transactions().forEach(t -> {
+        input.transactions().stream().filter(ReportTransaction::merchantIdentified).forEach(t -> {
             long[] values = totals.computeIfAbsent(t.category(), ignored -> new long[2]);
             TransactionAssignment left = before.get(t.transactionId());
             TransactionAssignment right = after.get(t.transactionId());

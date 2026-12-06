@@ -28,7 +28,8 @@ public record MonthlyReportResponse(String month, boolean inProgress, LocalDateT
      * @param totalCount              그 달의 유효 거래 수(전액 취소 제외)
      * @param calculatedCount         혜택을 계산한 거래 수
      * @param unsupportedCardCount    카드 상품을 알 수 없어 뺀 거래 수
-     * @param unidentifiedCount       업종을 확인하지 못해 계산하지 않은 거래 수
+     * @param unidentifiedCount       업종을 확인하지 못해 계산하지 않은 거래 수. 비교(재배분·놓친 혜택)에서도 빠진다.
+     * @param unidentifiedAmount      그 거래들의 순사용액 합계(원)
      * @param noRuleCount             업종은 확인했지만 카드에 계산할 수 있는 혜택 규칙이 없는 거래 수
      * @param collectionIncomplete    카드사에서 수집한 기간이 그 달 전체를 채우지 못했는지
      * @param collectedFrom           거래를 수집한 기간의 시작일. 알 수 없으면 {@code null}이다.
@@ -36,7 +37,8 @@ public record MonthlyReportResponse(String month, boolean inProgress, LocalDateT
      * @param collectedThrough       모든 활성 카드사에서 수집 완료한 공통 종료일
      */
     public record DataStatus(boolean partial, int totalCount, int calculatedCount, int unsupportedCardCount,
-                             int unidentifiedCount, int noRuleCount, boolean collectionIncomplete,
+                             int unidentifiedCount, long unidentifiedAmount, int noRuleCount,
+                             boolean collectionIncomplete,
                              LocalDate collectedFrom, String collectionState, LocalDate collectedThrough) {
 
     }
