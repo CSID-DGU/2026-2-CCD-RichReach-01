@@ -15,7 +15,11 @@ abstract final class RecommendationQuestion {
       // 버튼에는 없지만 알아보는 카페 브랜드
       '컴포즈', '이디야', '빽다방', '할리스', '폴바셋', '커피빈', '파스쿠찌',
     ],
-    SpendingCategory.convenienceStore: ['편의점', '마트'],
+    SpendingCategory.convenienceStore: [
+      '편의점', '대형마트', '마트', '슈퍼', //
+      // 버튼에는 없지만 알아보는 마트 (가맹점으로 보고 되묻지 않는다)
+      '하나로마트', '트레이더스', '노브랜드',
+    ],
     SpendingCategory.dining: ['외식', '식당', '아웃백', '맛집', '레스토랑', '배달', '치킨'],
     SpendingCategory.shopping: ['쇼핑', '쿠팡', '무신사', '온라인', '백화점', '옷'],
     SpendingCategory.transport: ['교통', '택시', '버스', '지하철', 'KTX'],
@@ -25,7 +29,7 @@ abstract final class RecommendationQuestion {
 
   /// 업종 이름이라 가맹점으로 보지 않는 단어
   static const _generic = {
-    '카페', '커피', '빵집', '베이커리', '제과점', '제과', '편의점', '마트', //
+    '카페', '커피', '빵집', '베이커리', '제과점', '제과', '편의점', '대형마트', '마트', '슈퍼', //
     '외식', '식당', '맛집', '레스토랑', '배달', '치킨', '쇼핑', '온라인', '백화점', //
     '옷', '교통', '택시', '버스', '지하철', '주유', '충전소', '세차', '영화', '극장',
   };
@@ -44,6 +48,19 @@ abstract final class RecommendationQuestion {
         (name: 'CU', words: ['CU', '씨유']),
         (name: '세븐일레븐', words: ['세븐일레븐', '7-ELEVEN', '7일레븐']),
         (name: '이마트24', words: ['이마트24', 'EMART24']),
+      ],
+    ),
+    // 편의점 묶음 뒤에 두어 "이마트24"가 이마트보다 먼저 걸리게 한다.
+    (
+      category: SpendingCategory.convenienceStore,
+      subject: '마트',
+      words: ['대형마트', '마트', '슈퍼'],
+      fallback: false,
+      brands: [
+        (name: '이마트', words: ['이마트', 'EMART']),
+        (name: '홈플러스', words: ['홈플러스']),
+        (name: '롯데마트', words: ['롯데마트']),
+        (name: '코스트코', words: ['코스트코']),
       ],
     ),
     (

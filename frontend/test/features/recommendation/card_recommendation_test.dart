@@ -187,6 +187,28 @@ void main() {
       expect(_answer('CU 3천원'), isA<CardRecommendation>());
     });
 
+    test('마트만 말하면 마트 브랜드를 되묻는다 (#432)', () {
+      final r = _answer('마트 갈 건데 카드 뭐 써?') as FollowUpQuestion;
+
+      expect(r.message, '어느 마트에 가시나요? 마트 브랜드마다 카드 혜택이 달라요.');
+      expect(r.category, SpendingCategory.convenienceStore);
+      expect(r.options.map((o) => o.label), ['이마트', '홈플러스', '롯데마트', '코스트코']);
+      expect(r.options.first.question, '이마트 갈 건데 카드 뭐 써?');
+      expect(
+        (_answer('대형마트에서 장 볼 거야') as FollowUpQuestion).options.first.question,
+        '이마트에서 장 볼 거야',
+      );
+      // 브랜드나 버튼에 없는 마트 이름을 말하면 되묻지 않는다.
+      expect(_answer('이마트에서 5만원'), isA<CardRecommendation>());
+      expect(_answer('하나로마트 3만원'), isA<CardRecommendation>());
+      // 이마트24는 마트가 아니라 편의점 브랜드로 읽는다.
+      expect(RecommendationQuestion.merchantOf('이마트24 3천원'), '이마트24');
+      expect(
+        (_answer('편의점 갈 건데') as FollowUpQuestion).subject,
+        '편의점',
+      );
+    });
+
     test('업종을 모르면 다시 물어본다', () {
       expect(_answer('뭐 쓰지?'), isA<TextReply>());
     });
