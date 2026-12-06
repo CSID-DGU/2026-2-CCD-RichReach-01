@@ -659,7 +659,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             _LightPill(
               m.total == null
                   ? '같은 소비에서 받을 수 있는 추가 혜택을 아직 계산하지 못했어요.'
-                  : '계산 거래 ${m.eligibleCount}건 중 ${m.missedCount}건에서 추가 혜택을 확인했어요.',
+                  : '혜택 대상 ${m.eligibleCount}건 중 ${m.missedCount}건에서 더 유리한 카드가 있었어요.',
             ),
           ],
         ),

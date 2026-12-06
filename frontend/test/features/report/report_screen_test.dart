@@ -268,7 +268,7 @@ void main() {
     await tester.tap(findText('놓친 혜택'));
     await tester.pumpAndSettle();
     expect(findText('2,600원'), findsWidgets);
-    expect(findText('계산 거래 8건 중 3건에서 추가 혜택을 확인했어요.'), findsOneWidget);
+    expect(findText('혜택 대상 8건 중 3건에서 더 유리한 카드가 있었어요.'), findsOneWidget);
     for (final reason in [
       MissedReason.otherCard,
       MissedReason.limitReached,

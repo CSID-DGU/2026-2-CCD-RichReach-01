@@ -224,6 +224,50 @@ void main() {
     expect(changes[1].toCard!.id, '3');
   });
 
+  test('놓친 혜택: 혜택 대상은 실제·재배분 카드 중 하나라도 혜택이 있는 거래, 놓친 거래 수는 서버 값', () async {
+    Map<String, Object?> tx(int id, int actual, int reallocated) => {
+      'transactionId': id,
+      'approvedAt': '2026-11-0${id}T12:00:00',
+      'merchantName': '가맹점$id',
+      'category': 'DINING',
+      'spendAmount': 10000,
+      'actualCardId': 3,
+      'reallocatedCardId': 4,
+      'actualBenefit': actual,
+      'reallocatedBenefit': reallocated,
+      'difference': reallocated - actual,
+    };
+    final server = _FakeServer(
+      (_) => {
+        ..._report,
+        'missedBenefit': {
+          'amount': 900,
+          'offsettingLoss': 100,
+          'reasons': [
+            {'reason': 'OTHER_CARD', 'amount': 1000},
+          ],
+          'transactions': [
+            tx(1, 0, 0), // 어느 카드로도 혜택 없음
+            tx(2, 100, 600), // 더 유리한 카드가 있음
+            tx(3, 200, 200), // 같은 혜택
+            tx(4, 300, 200), // 월 한도 재배분으로 줄어듦
+            tx(5, 0, 500), // 더 유리한 카드가 있음
+          ],
+          'comparedTransactionCount': 5,
+          'betterTransactionCount': 2,
+        },
+      },
+    );
+
+    final missed = (await _repository(server).fetchReport(DateTime(2026, 11)))!
+        .missed!;
+
+    expect(missed.eligibleCount, 4);
+    expect(missed.missedCount, 2);
+    expect(missed.total, 900);
+    expect([for (final t in missed.transactions) t.missedBenefit], [600 - 100, 500]);
+  });
+
   test('그 달 거래가 없으면 null', () async {
     final report = await _repository(_FakeServer((_) => null))
         .fetchReport(DateTime(2026, 11));
