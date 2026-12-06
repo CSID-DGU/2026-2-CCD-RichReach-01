@@ -48,7 +48,7 @@ class RecommendationChatServiceTest {
 
         assertThat(actual.needsClarification()).isFalse();
         assertThat(actual.recommendation()).isSameAs(result);
-        verify(manual).recommend(9L, new ManualRecommendationRequest("SHOPPING", 30_000L));
+        verify(manual).recommend(9L, new ManualRecommendationRequest("SHOPPING", 30_000L, "다이소"));
         verify(ai, never()).explain(any());
     }
 
@@ -79,7 +79,7 @@ class RecommendationChatServiceTest {
         var confirmed = service.recommend(9L,
             new RecommendationChatRequest(request.message(), List.of(), "DINING"));
         assertThat(confirmed.needsClarification()).isFalse();
-        verify(manual).recommend(9L, new ManualRecommendationRequest("DINING", 10_000L));
+        verify(manual).recommend(9L, new ManualRecommendationRequest("DINING", 10_000L, "동국대학교"));
     }
 
     @Test

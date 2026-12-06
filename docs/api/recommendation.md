@@ -23,13 +23,15 @@
 ### 요청
 
 ```json
-{ "category": "CAFE", "amount": 10000 }
+{ "category": "CONVENIENCE_STORE", "amount": 100000, "merchantName": "이마트", "inStoreDirect": true }
 ```
 
 | 필드 | 형식 | 조건 |
 |---|---|---|
 | `category` | 문자열 | 필수. `DINING`, `CAFE`, `CONVENIENCE_STORE`, `SHOPPING`, `TRANSPORT`, `FUEL_VEHICLE`, `LIFE_HEALTH`, `TELECOM_SUBSCRIPTION`, `CULTURE_TRAVEL`, `EDUCATION`, `ETC` 중 하나 (대소문자 무시) |
 | `amount` | 정수 | 1 ~ 100,000,000 (원). **금액을 모르면 보내지 않습니다.** 그러면 금액 구간별 추천(`type=RANGE`)을 줍니다. |
+| `merchantName` | 문자열 | 선택. 100자 이하. 지정 가맹점 또는 허용된 지점명이 확인될 때만 해당 혜택을 계산합니다. 이마트 에브리데이 등 다른 업태는 제외합니다. |
+| `inStoreDirect` | 불리언 | 선택. 사용자가 매장 방문·직접 카드 결제를 명시했을 때만 `true`. 없으면 `false`로 처리하며 매장 직접 결제 전용 혜택은 계산하지 않습니다. |
 
 ### 응답
 
@@ -48,6 +50,7 @@
     "cardName": "KB국민카드 노리 체크카드",
     "imageUrl": null,
     "expectedBenefit": 1000,
+    "rewardUnit": "KRW",
     "benefitRatePercent": 10.0,
     "performance": { "monthSpendKrw": 260000, "nextTierKrw": 300000, "remainingKrw": 40000 },
     "planImpact": { "category": "CAFE", "targetKrw": 130000, "remainingBeforeKrw": 80000,
@@ -124,10 +127,10 @@
 ### 공통 필드
 
 - `cardId`는 보유카드 ID(`GET /api/cards`의 `cardId`)이고 `cardProductId`는 카드 상품 ID입니다. 혜택 상세(`GET /api/cards/{cardId}/benefits`)에는 상품 ID를 씁니다. `imageUrl`은 모르면 `null`입니다.
-- `expectedBenefit`: **이번 결제 1건으로 늘어나는 예상 혜택**(원)입니다. `계산(이번 달 지금까지 쓴 금액 + 이번 결제) - 계산(지금까지 쓴 금액)`이라서 월 한도와 전월 실적 조건이 반영됩니다. 한도가 이미 찬 카드는 0이라 추천에서 빠집니다. 혜택이 같으면 보유카드 ID가 작은 카드가 먼저입니다.
+- `expectedBenefit`: **이번 결제 1건으로 늘어나는 예상 혜택**입니다. `rewardUnit=KRW`면 원, `POINT`면 P로 표시합니다. `MIXED`면 원화와 포인트를 합친 숫자를 표시하지 않습니다. 현재 카드 간 정렬은 원과 포인트의 명목 숫자를 비교하는 시연용 정책이며 포인트의 현금 환산율을 뜻하지 않습니다. 월 한도와 전월 실적 조건이 반영됩니다.
 - `confirmedOnly`: 사람이 원문과 대조해 확인한 규칙만 썼는지. `false`이면 확인 전 규칙이 섞여 있어 **참고용**이고 `calculationScope`와 `reasons`에 그 안내가 붙습니다. `notes`는 계산에서 빼거나 단순화한 내용입니다.
 - `ruleEvidence`: 추천 전후 계산값이 달라진 규칙을 같은 카드의 `source_scope_id`로 찾아 수집 원문과 연결합니다. `SOURCE_FOUND`는 원문 블록을 찾았다는 뜻이며 현재 유효한 약관 조항임을 보증하지 않습니다. `sourceSnapshotDate`는 수집일이고 문서 버전이 확인되지 않으면 `documentVersion=null`입니다. `SOURCE_NOT_FOUND`는 원문 누락입니다. 상세 구조는 [추천 AI 연결 문서](recommendation-chat.md)를 참고하세요.
-- 이번 달 사용액은 승인일 기준으로 취소·환불을 뺀 값이고, 전월 실적은 수집한 지난달 거래로 계산한 **추정값**입니다. 일별·횟수·할인대상금액 한도, 가맹점 지정 혜택 등 업종과 월간 사용액만으로 계산할 수 없는 규칙은 제외합니다.
+- 이번 달 사용액은 승인일 기준으로 취소·환불을 뺀 값이고, 전월 실적은 수집한 지난달 거래로 계산한 **추정값**입니다. 가맹점명과 매장 직접 결제가 확인된 경우 지정 대형마트 혜택을 계산합니다. 거래에서 결제 경로가 확인되지 않으면 매장 전용 혜택은 확정하지 않습니다.
 
 ### 후보 카드와 오류
 
@@ -140,7 +143,7 @@
 ## 앱 구현
 
 팀 결정으로 **앱이 질문에서 업종을 읽으면 `/manual`, 못 읽으면 `/chat`**을 씁니다(`ApiRecommendationRepository`).
-- 업종을 읽음 → 브랜드마다 혜택이 다른 업종(편의점·카페)은 앱이 브랜드를 되묻고 → `/manual`에 `category`, 읽은 `amount`, 가맹점 이름 `merchantName`(서버는 아직 계산에 쓰지 않음)을 보냅니다. 금액을 못 읽으면 `amount` 없이 보내 구간별 추천을 받습니다. 구간별 추천 뒤 금액만 답하면(예: "2만 원") 앞 답변의 업종으로 다시 `/manual`을 부릅니다.
+- 업종을 읽음 → 브랜드마다 혜택이 다른 업종은 앱이 브랜드를 되묻고 → `/manual`에 `category`, 읽은 `amount`, `merchantName`을 보냅니다. 사용자가 오프라인 매장 방문을 명시했을 때만 `inStoreDirect=true`를 보냅니다. 금액을 못 읽으면 `amount` 없이 보내 구간별 추천을 받습니다. 구간별 추천 뒤 금액만 답하면 앞 답변의 업종과 브랜드를 유지합니다.
 - 업종을 못 읽음 → `/chat`에 질문과 지금 대화의 이전 말(최근 10개, 500자까지)을 `history`로 보냅니다. 추천이 오면 `reply`를 말풍선 문구로, `recommendation`을 카드 UI로 보여 주고, 되물으면 `reply`만 보여 줍니다.
 - 화면 문구: 혜택 "{업종} {benefitRatePercent}% 혜택"(정수면 "10%", 아니면 소수 둘째 자리까지), 실적 "실적까지 {remainingKrw} 남음"(모두 채웠으면 "실적 기준 달성", `performance`가 null이면 숨김), 플랜 변화 "{업종} 남은 목표 {remainingBeforeKrw} → {remainingAfterKrw}"(넘기면 "→ {overTargetKrw} 초과", 플랜에 배분이 없으면 "목표 없음 · {overTargetKrw} 초과", `planImpact`가 null이면 숨김), 구간 "{amount} 결제 시 약 {expectedBenefit} 혜택".
 - **플랜 중심 추천 (프론트 #363, 백엔드 #379)**: 앱은 `planRecommendation`을 "플랜 중심 추천", `card`를 "즉시 할인 중심"으로 보여 줍니다. `planRecommendation`이 있으면 말풍선은 그 `message`를 씁니다. 가짜 데이터 모드만 앱이 월간 플랜의 업종 상세(PLAN-03)에서 같은 기준(분석 대상 카드 중 남은 목표가 가장 큰 카드)으로 고릅니다.

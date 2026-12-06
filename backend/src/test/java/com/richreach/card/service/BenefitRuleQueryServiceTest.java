@@ -33,7 +33,8 @@ class BenefitRuleQueryServiceTest {
         var found = new BenefitRuleQueryService(rules, tiers, categories).findForCalculation(9L);
 
         assertThat(found).hasSize(1);
-        assertThat(found.get(0).merchantSpecific()).isTrue();
+        assertThat(found.get(0).merchantSpecific()).isFalse();
+        assertThat(found.get(0).paymentMethods()).isEqualTo("KB_PAY");
         assertThat(found.get(0).perTransactionMinKrw()).isEqualTo(10_000L);
         assertThat(BenefitRuleSupport.hasUnmodelledLimits(found.get(0))).isTrue();
     }

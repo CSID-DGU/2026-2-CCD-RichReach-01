@@ -101,11 +101,12 @@ abstract final class ChatHistoryCodec {
       'category': r.category.code,
       'card': _card(r.card),
       'expectedBenefit': r.expectedBenefit,
+      'rewardUnit': r.rewardUnit,
       'benefitLabel': r.benefitLabel,
       'reasons': r.reasons,
       'alternatives': [
         for (final a in r.alternatives)
-          {'card': _card(a.card), 'expectedBenefit': a.expectedBenefit},
+          {'card': _card(a.card), 'expectedBenefit': a.expectedBenefit, 'rewardUnit': a.rewardUnit},
       ],
       'performanceNote': r.performanceNote,
       'planImpact': r.planImpact,
@@ -114,6 +115,7 @@ abstract final class ChatHistoryCodec {
         final p? => {
           'card': _card(p.card),
           'expectedBenefit': p.expectedBenefit,
+          'rewardUnit': p.rewardUnit,
           'benefitLabel': p.benefitLabel,
           'planImpact': p.planImpact,
           'reasons': p.reasons,
@@ -190,6 +192,7 @@ abstract final class ChatHistoryCodec {
         category: _category(j),
         card: _parseCard(j['card']),
         expectedBenefit: j['expectedBenefit']! as int,
+        rewardUnit: j['rewardUnit'] as String? ?? 'KRW',
         benefitLabel: j['benefitLabel']! as String,
         reasons: _strings(j['reasons']),
         alternatives: [
@@ -197,6 +200,7 @@ abstract final class ChatHistoryCodec {
             CardComparison(
               card: _parseCard((a as Map)['card']),
               expectedBenefit: a['expectedBenefit']! as int,
+              rewardUnit: a['rewardUnit'] as String? ?? 'KRW',
             ),
         ],
         performanceNote: j['performanceNote'] as String?,
@@ -206,6 +210,7 @@ abstract final class ChatHistoryCodec {
           final Map<String, Object?> p => PlanPick(
             card: _parseCard(p['card']),
             expectedBenefit: p['expectedBenefit']! as int,
+            rewardUnit: p['rewardUnit'] as String? ?? 'KRW',
             benefitLabel: p['benefitLabel']! as String,
             planImpact: p['planImpact'] as String?,
             reasons: _strings(p['reasons']),

@@ -18,11 +18,11 @@ public final class BenefitRuleSupport {
         boolean fixedPerTransaction = rule.ratePercent() == null && rule.fixedAmount() != null
             && rule.fixedAmount() >= 0 && rule.eligibleSpendMonthlyLimit() == null
             && "PER_TRANSACTION".equals(rule.amountBasis());
-        return rule.id() != null && !rule.merchantSpecific()
+        return rule.id() != null
             && (percentage || fixedPerTransaction)
             && !"MILE".equals(rule.rewardUnit())
             && rule.annualCountLimit() == null
-            && !("REPLACES_BASE".equals(mode) || "PREFER_HIGHER".equals(mode) || "ANNUAL_BONUS".equals(mode));
+            && !("REPLACES_BASE".equals(mode) || "ANNUAL_BONUS".equals(mode));
     }
 
     public static boolean hasUnmodelledLimits(CalculationRule rule) {

@@ -33,7 +33,8 @@ public record ReportTransaction(long transactionId, LocalDateTime approvedAt, Sp
 
     /** 혜택 계산기에 넘기는 결제. */
     public BenefitPurchase toPurchase() {
-        return new BenefitPurchase(transactionId, approvedAt, category, netAmount, merchantIdentified);
+        return new BenefitPurchase(transactionId, approvedAt, category, netAmount,
+            merchantIdentified, false, merchantName);
     }
 
 }

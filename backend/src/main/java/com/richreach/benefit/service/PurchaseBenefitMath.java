@@ -77,11 +77,35 @@ final class PurchaseBenefitMath {
             }
             long total = 0;
             Map<String, Long> byRule = new LinkedHashMap<>();
+            long baseBenefit = 0;
+            long preferredBenefit = 0;
+            Long preferredRuleId = null;
             for (CalculationRule rule : rules) {
+                if (!"PREFER_HIGHER".equals(rule.ruleMode()) && !isBase(rule)) continue;
+                if (!rule.allMerchants() && !rule.categories().contains(purchase.category())) continue;
+                if (!PurchaseRuleMatcher.matches(rule, purchase)) continue;
+                RuleState state = states.computeIfAbsent(rule.id(), ignored -> new RuleState());
+                state.startDay(purchase.approvedAt().toLocalDate());
+                long possible = availableBenefit(rule, purchase, state, groupUsed, groupCaps);
+                if ("PREFER_HIGHER".equals(rule.ruleMode())) {
+                    if (possible > preferredBenefit) {
+                        preferredBenefit = possible;
+                        preferredRuleId = rule.id();
+                    }
+                } else {
+                    baseBenefit = Math.addExact(baseBenefit, possible);
+                }
+            }
+            boolean choosePreferred = preferredBenefit > baseBenefit;
+            for (CalculationRule rule : rules) {
+                if (choosePreferred && isBase(rule)) continue;
+                if ("PREFER_HIGHER".equals(rule.ruleMode())
+                    && (!choosePreferred || !rule.id().equals(preferredRuleId))) continue;
                 // A forecast has an estimated amount, but its exact day and count are not confirmed.
                 if (purchase.forecast() && (rule.dailyLimit() != null || rule.dailyCountLimit() != null
                     || rule.monthlyCountLimit() != null || rule.eligibleSpendMonthlyLimit() != null)) continue;
                 if (!rule.allMerchants() && !rule.categories().contains(purchase.category())) continue;
+                if (!PurchaseRuleMatcher.matches(rule, purchase)) continue;
                 if (rule.perTransactionMinKrw() != null && purchase.amount() < rule.perTransactionMinKrw()) continue;
                 RuleState state = states.computeIfAbsent(rule.id(), ignored -> new RuleState());
                 state.startDay(purchase.approvedAt().toLocalDate());
@@ -126,6 +150,32 @@ final class PurchaseBenefitMath {
 
     private static boolean atLimit(int used, Integer limit) {
         return limit != null && used >= limit;
+    }
+
+    private static boolean isBase(CalculationRule rule) {
+        return rule.ruleMode() == null || "BASE".equals(rule.ruleMode());
+    }
+
+    private static long availableBenefit(CalculationRule rule, BenefitPurchase purchase, RuleState state,
+                                         Map<String, Long> groupUsed, Map<String, Long> groupCaps) {
+        if (purchase.forecast() && (rule.dailyLimit() != null || rule.dailyCountLimit() != null
+            || rule.monthlyCountLimit() != null || rule.eligibleSpendMonthlyLimit() != null)) return 0;
+        if (rule.perTransactionMinKrw() != null && purchase.amount() < rule.perTransactionMinKrw()) return 0;
+        if (atLimit(state.monthCount, rule.monthlyCountLimit())
+            || atLimit(state.dayCount, rule.dailyCountLimit())) return 0;
+        long eligible = rule.eligibleSpendMonthlyLimit() == null ? purchase.amount()
+            : Math.min(purchase.amount(), Math.max(0, rule.eligibleSpendMonthlyLimit() - state.eligibleSpend));
+        if (eligible == 0) return 0;
+        long raw = rule.fixedAmount() != null ? rule.fixedAmount()
+            : BigDecimal.valueOf(eligible).multiply(rule.ratePercent())
+                .divide(BigDecimal.valueOf(100), 0, RoundingMode.FLOOR).longValueExact();
+        if (rule.perTransactionMaxKrw() != null) raw = Math.min(raw, rule.perTransactionMaxKrw());
+        if (rule.monthlyLimit() != null) raw = Math.min(raw, Math.max(0, rule.monthlyLimit() - state.monthBenefit));
+        if (rule.dailyLimit() != null) raw = Math.min(raw, Math.max(0, rule.dailyLimit() - state.dayBenefit));
+        Long shared = rule.capGroupId() == null ? null : groupCaps.get(rule.capGroupId());
+        if (shared != null) raw = Math.min(raw,
+            Math.max(0, shared - groupUsed.getOrDefault(rule.capGroupId(), 0L)));
+        return raw;
     }
 
     private static boolean performanceMet(CalculationRule rule, long previous) {

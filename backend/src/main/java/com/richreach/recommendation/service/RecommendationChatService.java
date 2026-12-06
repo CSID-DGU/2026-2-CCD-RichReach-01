@@ -79,7 +79,7 @@ public class RecommendationChatService {
             return clarify(ASK_CATEGORY, merchant, parsed.answerMode());
         }
         ManualRecommendationResponse result = manual.recommend(userId,
-            new ManualRecommendationRequest(category.name(), amount));
+            new ManualRecommendationRequest(category.name(), amount, merchant, request.inStoreDirect()));
         String reply = result.message();
         if ("ALTERNATIVES".equals(parsed.answerMode()) && result.type() == ManualRecommendationResponse.Type.CARD) {
             reply = result.alternatives().isEmpty()
