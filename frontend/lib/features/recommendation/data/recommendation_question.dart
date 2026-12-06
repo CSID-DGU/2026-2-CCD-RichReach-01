@@ -125,7 +125,7 @@ abstract final class RecommendationQuestion {
       category: SpendingCategory.dining,
       subject: '패밀리레스토랑',
       ask: '어느 패밀리레스토랑에 가시나요? 브랜드마다 카드 혜택이 달라요.',
-      words: ['패밀리레스토랑', '패밀리 레스토랑', '패밀리'],
+      words: ['패밀리레스토랑', '패밀리 레스토랑', '패밀리', '레스토랑'],
       fallback: false,
       shortLabel: false,
       brands: [
