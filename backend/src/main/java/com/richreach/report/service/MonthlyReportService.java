@@ -65,12 +65,20 @@ public class MonthlyReportService {
     @Transactional(readOnly = true)
     public ReportMonthsResponse months(long userId) {
         YearMonth current = YearMonth.now(clock);
+        // 가입 월 직전 달부터만 보여 준다. 가입 직전 달은 첫 동기화로 가져온 지난달 거래를 위해 남긴다.
+        YearMonth earliest = YearMonth.from(joinedAt(userId)).minusMonths(1);
         List<YearMonth> months = transactions.transactionMonths(userId).stream()
-            .filter(month -> !month.isAfter(current)).toList();
+            .filter(month -> !month.isAfter(current) && !month.isBefore(earliest)).toList();
         Optional<YearMonth> latestPast = months.stream().filter(month -> month.isBefore(current)).findFirst();
         YearMonth first = latestPast.orElse(months.isEmpty() ? null : months.get(0));
         return new ReportMonthsResponse(months.stream().map(YearMonth::toString).toList(),
             first == null ? null : first.toString());
+    }
+
+    private LocalDateTime joinedAt(long userId) {
+        return users.findById(userId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "사용자를 찾지 못했습니다."))
+            .getCreatedAt();
     }
 
     /**
@@ -88,9 +96,7 @@ public class MonthlyReportService {
             return Optional.empty();
         }
         AssignmentResult result = actual.calculate(input);
-        LocalDateTime joinedAt = users.findById(userId)
-            .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "사용자를 찾지 못했습니다."))
-            .getCreatedAt();
+        LocalDateTime joinedAt = joinedAt(userId);
         boolean preJoin = month.isBefore(YearMonth.from(joinedAt));
         AssignmentResult baseline = preJoin ? null : habit.calculate(input, historyLoader.load(input, joinedAt));
         AssignmentResult optimized = reallocation.calculate(input, Duration.ofSeconds(3), baseline);

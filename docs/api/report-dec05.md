@@ -1,6 +1,6 @@
 # 월간 리포트 API: 2026-12-05 명세
 
-기존 `GET /api/reports/months`와 `GET /api/reports?month=yyyy-MM` 경로를 유지한다. 카드 동기화 및 분석 카드 선택 후 월 목록과 상세 캐시를 갱신한다. 12월 가입자가 11월 거래를 동기화하면 지난달이 `defaultMonth`이며, 과거 플랜은 필요 없다.
+기존 `GET /api/reports/months`와 `GET /api/reports?month=yyyy-MM` 경로를 유지한다. 카드 동기화 및 분석 카드 선택 후 월 목록과 상세 캐시를 갱신한다. 12월 가입자가 11월 거래를 동기화하면 지난달이 `defaultMonth`이며, 과거 플랜은 필요 없다. 월 목록은 가입 월(KST) 직전 달부터 현재 달까지만 담는다.
 
 상세 응답의 기존 `summary`는 유지하고 `comparison`, `missedBenefit`, `sourceSnapshotDate`를 추가한다. `sourceSnapshotDate`는 기존 카드 상품 원문 수집일 중 가장 오래된 날짜이며 현재 약관 버전이나 지급 확정일이 아니다. `summary.receivedBenefit`은 A(실제 사용 카드), `summary.expectedBenefit`은 O(재배분)다. REPORT-02 `missedBenefit.amount`는 O−A다. REPORT-03의 `comparison.mode=PRE_JOIN`이면 `additionalBenefit` 및 업종별 차액은 O−A이며, `POST_JOIN`이고 B를 계산할 수 있으면 O−B다. 세 화면은 같은 상세 응답을 공유한다.
 

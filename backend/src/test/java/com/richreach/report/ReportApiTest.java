@@ -130,8 +130,11 @@ class ReportApiTest {
 
     private User newUser() {
         int n = SEQUENCE.incrementAndGet();
-        return users.save(new User("reportapi" + n + "@example.com", "hash", "김리포트", "010%08d".formatted(5000000 + n),
+        User saved = users.save(new User("reportapi" + n + "@example.com", "hash", "김리포트", "010%08d".formatted(5000000 + n),
             "REAL", LocalDateTime.now(CLOCK)));
+        // createdAt은 JPA 감사로 실제 실행 시각이 들어가므로, 가입 월 기준 테스트가 실행 날짜에 흔들리지 않게 고정 시계에 맞춘다
+        jdbc.update("update users set created_at = ? where id = ?", LocalDateTime.now(CLOCK), saved.getId());
+        return saved;
     }
 
     private List<Long> newCards(User owner, int count) {
@@ -343,16 +346,34 @@ class ReportApiTest {
         api(token, "/api/reports/months").andExpect(jsonPath("$.data.defaultMonth").value("2026-12"));
 
         save(strong, LocalDateTime.of(2026, 11, 30, 23, 59), 10_000, 0);
-        save(strong, LocalDateTime.of(2025, 12, 1, 0, 0), 10_000, 0);
         save(strong, LocalDateTime.of(2026, 10, 1, 0, 0), 10_000, 10_000); // 전액 취소만 있는 달
         api(token, "/api/reports/months")
             .andExpect(jsonPath("$.data.months[0]").value("2026-12"))
             .andExpect(jsonPath("$.data.months[1]").value("2026-11"))
-            .andExpect(jsonPath("$.data.months[2]").value("2025-12"))
-            .andExpect(jsonPath("$.data.months.length()").value(3))
+            .andExpect(jsonPath("$.data.months.length()").value(2))
             .andExpect(jsonPath("$.data.defaultMonth").value("2026-11"));
         api(token, "/api/reports?month=2026-12").andExpect(jsonPath("$.data.inProgress").value(true))
             .andExpect(jsonPath("$.data.dataStatus.partial").value(true));
+    }
+
+    @Test
+    @DisplayName("12월 가입자의 달 목록은 11월부터이고, 그 이전 달 거래가 있어도 나오지 않는다")
+    void listsMonthsFromTheMonthBeforeJoining() throws Exception {
+        save(strong, LocalDateTime.of(2026, 9, 15, 9, 0), 10_000, 0);
+        save(strong, LocalDateTime.of(2026, 10, 20, 9, 0), 10_000, 0);
+        save(strong, LocalDateTime.of(2026, 12, 2, 9, 0), 10_000, 0);
+        // 가입 직전 달(11월)에 거래가 없으면 그 달은 없고, 10월 이전은 거래가 있어도 제외된다
+        api(token, "/api/reports/months")
+            .andExpect(jsonPath("$.data.months[0]").value("2026-12"))
+            .andExpect(jsonPath("$.data.months.length()").value(1))
+            .andExpect(jsonPath("$.data.defaultMonth").value("2026-12"));
+
+        save(strong, LocalDateTime.of(2026, 11, 1, 0, 0), 10_000, 0);
+        api(token, "/api/reports/months")
+            .andExpect(jsonPath("$.data.months[0]").value("2026-12"))
+            .andExpect(jsonPath("$.data.months[1]").value("2026-11"))
+            .andExpect(jsonPath("$.data.months.length()").value(2))
+            .andExpect(jsonPath("$.data.defaultMonth").value("2026-11"));
     }
 
     @Test
