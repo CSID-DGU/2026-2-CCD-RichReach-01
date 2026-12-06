@@ -480,7 +480,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${report.month.month}월 실제 사용 카드 기준 예상 혜택',
+                    '${report.month.month}월 달 받은 혜택',
                     style: _cardLabel,
                   ),
                   const SizedBox(height: 40),
