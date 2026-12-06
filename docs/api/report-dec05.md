@@ -49,3 +49,13 @@ REPORT-01의 `summary.nextMonthAdjustments`는 표시용 차액이다. 같은 �
 ## 로컬 확인
 
 JDK 21과 Docker MySQL(Testcontainers)을 켜고 `cd backend && ./gradlew test --tests 'com.richreach.report.ReportApiTest' --tests 'com.richreach.report.service.ReportInputLoaderTest' --tests 'com.richreach.report.service.ReportComparisonAssemblerTest' --tests 'com.richreach.report.service.ReportBudgetAdjustmentServiceTest'`를 실행한다. 기존 플랜·수동 추천 회귀 테스트도 함께 확인한다. 앱은 Flutter SDK가 준비된 환경에서 `cd frontend && flutter analyze && flutter test test/features/report/report_screen_test.dart`를 실행한다. 현재 개발 PC에는 Flutter SDK가 없어 앱 테스트는 실행하지 못했다.
+
+## 앱 표시 기준 (프론트 #430)
+
+서버 응답 형식은 위와 같고, 화면은 Figma `05 Report UI`를 따른다. 위 본문과 다른 부분은 아래와 같다.
+
+- REPORT-01: 혜택 실현률 도넛 = A ÷ O(`receivedBenefit ÷ expectedBenefit`). `FEASIBLE`도 표시하고, `FAILED`이거나 값이 없으면 숨긴다.
+- REPORT-03: 가입 전(`PRE_JOIN`)도 제목 "Benefit Gap", "기존 방식 대비 (최대) 예상 추가 혜택", 예상 개선율 도넛을 보여 준다. 가입 전에는 실제 사용(A)이 기존 방식이라 개선율은 앱이 (O − A) ÷ A로 계산한다(`improvementRate`가 오면 그 값을 쓴다).
+- REPORT-03 시뮬레이션 기준은 Figma 세 줄 그대로이고, `cardBasis`·`sourceSnapshotDate` 줄은 넣지 않는다. `comparison.note`는 비교 금액을 숨길 때만 보여 준다.
+- 디자인이 없어 숨긴 것: 카드 전환 상세(`cardTransitions`), 카드별 혜택·놓친 거래 전체 시트, 거래 상세 시트(`...BenefitByRule`), 예산 화면의 리포트 예산 제안(`nextMonthProposedBudget`). 카드별 혜택과 놓친 거래는 목록에 모두 보여 준다.
+- 계산 범위(`inProgress`, `calculatedCount < totalCount`, `collectionState=FAILED`, `collectionIncomplete`·`collectedFrom`)는 요약 위 안내 한 상자로 보여 준다.

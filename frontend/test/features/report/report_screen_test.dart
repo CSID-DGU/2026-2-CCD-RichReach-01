@@ -70,7 +70,8 @@ class _LongCardNames extends FakeReportRepository {
 }
 
 class _PreJoinReport extends FakeReportRepository {
-  _PreJoinReport() : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+  _PreJoinReport()
+    : super(currentMonth: testCurrentMonth, delay: Duration.zero);
 
   @override
   Future<MonthlyReport?> fetchReport(DateTime month) async {
@@ -93,19 +94,60 @@ class _PreJoinReport extends FakeReportRepository {
   }
 }
 
+class _PartialReport extends FakeReportRepository {
+  _PartialReport()
+    : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final report = (await super.fetchReport(month))!;
+    return MonthlyReport(
+      month: report.month,
+      summary: report.summary,
+      dataStatus: const ReportDataStatus(
+        totalCount: 42,
+        calculatedCount: 39,
+        collectionIncomplete: false,
+      ),
+    );
+  }
+}
+
 void main() {
-  testWidgets('가입 전 리포트는 A/O 두 칸과 O-A를 보여주고 Benefit Gap은 숨긴다', (tester) async {
+  testWidgets('계산 범위 안내는 요약 위에 앱 말투로 보여준다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, report: _PartialReport());
+
+    expect(findText('거래 42건 중 39건의 혜택을 계산했어요.'), findsOneWidget);
+    expect(findText('혜택 금액 기준'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('가입 전 리포트도 Benefit Gap 카드(A/O 두 칸, O − A, 개선율)를 보여준다', (
+    tester,
+  ) async {
     await pumpAppAt(tester, AppRoute.report, report: _PreJoinReport());
-    await tester.tap(findText('사용 방식 비교'));
+    await tester.tap(findText('과거 비교'));
     await tester.pumpAndSettle();
-    expect(findText('가입 전 혜택 비교'), findsOneWidget);
-    expect(findText('Benefit Gap'), findsNothing);
+    expect(findText('Benefit Gap'), findsOneWidget);
+    expect(findText('기존 방식 대비 최대 예상 추가 혜택'), findsOneWidget);
     expect(findText('기존 사용 방식'), findsNothing);
     expect(findText('실제 사용 카드 기준'), findsOneWidget);
     expect(findText('최적 배분 시'), findsOneWidget);
     expect(findText('+2,600원'), findsOneWidget);
-    expect(find.textContaining('예상 개선율'), findsNothing);
-    expect(find.textContaining('2,600원 더 받을 수 있었어요'), findsOneWidget);
+    // 서버가 개선율을 주지 않아도 (O − A) ÷ A = 2,600 ÷ 29,800 ≈ 9%
+    expect(find.bySemanticsLabel('예상 개선율 9%'), findsOneWidget);
+    expect(find.textContaining('2,600원 더 받을 수 있었어요.'), findsOneWidget);
+    // 시뮬레이션 기준은 Figma 세 줄 그대로 (카드 기준·자료 기준일 줄 없음)
+    await tester.scrollUntilVisible(findText('시뮬레이션 기준'), 200);
+    expect(
+      findText(
+        '• 실제 과거 거래금액과 업종을 그대로 사용\n'
+        '• 실적·월 한도와 정량화 가능한 혜택만 반영\n'
+        '• 마일리지·라운지·바우처는 계산에서 제외',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('현재 연결된 카드 기준'), findsNothing);
     await tester.tap(findText('놓친 혜택'));
     await tester.pumpAndSettle();
     expect(findText('2,600원'), findsWidgets);
@@ -136,6 +178,8 @@ void main() {
     await tester.tap(findText('10월 플랜 만들기'));
     await tester.pumpAndSettle();
     expect(find.byType(BudgetScreen), findsOneWidget);
+    // 리포트 예산 제안 카드는 디자인이 나올 때까지 숨긴다.
+    expect(findText('리포트의 다음 달 예산 제안'), findsNothing);
   });
 
   testWidgets('REPORT-02 놓친 혜택과 REPORT-03 과거 비교 탭', (tester) async {
@@ -145,17 +189,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(findText('2,600원'), findsWidgets);
     expect(findText('계산 거래 8건 중 3건에서 추가 혜택을 확인했어요.'), findsOneWidget);
-    for (final reason in [MissedReason.otherCard, MissedReason.limitReached,
-      MissedReason.performanceShort]) {
+    for (final reason in [
+      MissedReason.otherCard,
+      MissedReason.limitReached,
+      MissedReason.performanceShort,
+    ]) {
       expect(findText(reason.label), findsOneWidget);
     }
     expect(findText('아웃백'), findsOneWidget);
+    // 디자인이 없는 거래 상세 시트는 열지 않는다.
+    await tester.tap(findText('아웃백'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(findText('사용 방식 비교'));
+    await tester.tap(findText('과거 비교'));
     await tester.pumpAndSettle();
+    expect(findText('Benefit Gap'), findsOneWidget);
     expect(findText('+10,800원'), findsOneWidget);
-    expect(find.bySemanticsLabel('혜택 개선율 50%'), findsOneWidget);
+    expect(find.bySemanticsLabel('예상 개선율 50%'), findsOneWidget);
+    expect(findText('달성'), findsNothing);
+    expect(findText('카드 전환 상세'), findsNothing);
     expect(findText('KB → 신한'), findsOneWidget);
     expect(findText('시뮬레이션 기준'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -217,6 +271,36 @@ void main() {
     );
     expect(gap.gap, 10800);
     expect(gap.improvement, 0.5);
+    const preJoin = BenefitGap(
+      preJoin: true,
+      actualBenefit: 20000,
+      habitBenefit: null,
+      optimalBenefit: 30000,
+      additionalBenefit: 10000,
+      changes: [],
+    );
+    expect(preJoin.improvement, 0.5);
+    // 실행 가능한 해(FEASIBLE)도 실현률을 보여 주고, 재배분 실패는 숨긴다.
+    const feasible = ReportSummary(
+      receivedBenefit: 15000,
+      expectedBenefit: 20000,
+      bestCard: null,
+      bestCategory: null,
+      cardBenefits: [],
+      nextMonthAdjustments: [],
+      optimizationStatus: 'FEASIBLE',
+    );
+    expect(feasible.achievement, 0.75);
+    const failed = ReportSummary(
+      receivedBenefit: 15000,
+      expectedBenefit: 20000,
+      bestCard: null,
+      bestCategory: null,
+      cardBenefits: [],
+      nextMonthAdjustments: [],
+      optimizationStatus: 'FAILED',
+    );
+    expect(failed.achievement, isNull);
     const none = BenefitGap(habitBenefit: 0, optimalBenefit: 100, changes: []);
     expect(none.improvement, isNull);
   });
