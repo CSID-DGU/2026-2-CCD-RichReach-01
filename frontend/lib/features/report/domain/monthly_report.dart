@@ -69,7 +69,6 @@ class ReportSummary {
     required this.bestCategory,
     required this.cardBenefits,
     required this.nextMonthAdjustments,
-    this.optimizationStatus = 'OPTIMAL',
   });
 
   /// 그 달 실제 거래로 계산한 혜택 ("11월 달 받은 혜택")
@@ -87,16 +86,23 @@ class ReportSummary {
 
   /// 다음 달 예산에 반영할 내용 (업종별 증감). 없으면 빈 목록.
   final List<BudgetAdjustment> nextMonthAdjustments;
-  final String optimizationStatus;
 
-  /// 혜택 실현률: 재배분 혜택(O) 대비 실제 사용 카드 기준 혜택(A). 실행 가능한 해(FEASIBLE)도 보여 주고,
-  /// 재배분에 실패했거나 값을 모르면 null.
+  /// 예상 혜택 달성률: 그 달 플랜 예상 혜택 대비 받은 혜택. 플랜이 없었거나 값을 모르면 null.
   double? get achievement => switch ((receivedBenefit, expectedBenefit)) {
-    (final received?, final expected?)
-        when expected > 0 && optimizationStatus != 'FAILED' =>
-      received / expected,
+    (final received?, final expected?) when expected > 0 => received / expected,
     _ => null,
   };
+
+  /// 화면에 보여줄 예산 조정 제안. 변화가 큰 업종 [count]개를 1만 원 단위로 반올림하고, 0원이 되면 뺀다.
+  List<BudgetAdjustment> topAdjustments({int count = 2}) {
+    final rounded = [
+      for (final a in nextMonthAdjustments)
+        if ((a.amount / 10000).round() * 10000 case final amount
+            when amount != 0)
+          BudgetAdjustment(category: a.category, amount: amount),
+    ]..sort((a, b) => b.amount.abs().compareTo(a.amount.abs()));
+    return rounded.take(count).toList();
+  }
 }
 
 class CardBenefit {
