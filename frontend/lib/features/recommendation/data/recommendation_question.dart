@@ -15,30 +15,43 @@ abstract final class RecommendationQuestion {
       // 버튼에는 없지만 알아보는 카페 브랜드
       '컴포즈', '이디야', '빽다방', '할리스', '폴바셋', '커피빈', '파스쿠찌',
     ],
-    SpendingCategory.convenienceStore: ['편의점', '마트'],
-    SpendingCategory.dining: ['외식', '식당', '아웃백', '맛집', '레스토랑', '배달', '치킨'],
-    SpendingCategory.shopping: ['쇼핑', '쿠팡', '무신사', '온라인', '백화점', '옷'],
+    SpendingCategory.convenienceStore: [
+      '편의점', '대형마트', '마트', '슈퍼', //
+      // 버튼에는 없지만 알아보는 마트 (가맹점으로 보고 되묻지 않는다)
+      '하나로마트', '트레이더스', '노브랜드',
+    ],
+    SpendingCategory.dining: ['외식', '식당', '아웃백', '맛집', '레스토랑', '패밀리', '배달', '치킨'],
+    SpendingCategory.shopping: ['쇼핑', '쿠팡', '무신사', '온라인', '인터넷', '백화점', '옷'],
     SpendingCategory.transport: ['교통', '택시', '버스', '지하철', 'KTX'],
     SpendingCategory.fuelVehicle: ['주유', '충전소', '세차'],
+    SpendingCategory.telecomSubscription: ['구독', 'OTT', '스트리밍'],
     SpendingCategory.cultureTravel: ['영화', '극장'],
   };
 
   /// 업종 이름이라 가맹점으로 보지 않는 단어
   static const _generic = {
-    '카페', '커피', '빵집', '베이커리', '제과점', '제과', '편의점', '마트', //
-    '외식', '식당', '맛집', '레스토랑', '배달', '치킨', '쇼핑', '온라인', '백화점', //
-    '옷', '교통', '택시', '버스', '지하철', '주유', '충전소', '세차', '영화', '극장',
+    '카페', '커피', '빵집', '베이커리', '제과점', '제과', '편의점', '대형마트', '마트', '슈퍼', //
+    '외식', '식당', '맛집', '레스토랑', '패밀리', '배달', '치킨', '쇼핑', '온라인', '인터넷', '백화점', //
+    '옷', '교통', '택시', '버스', '지하철', '주유', '충전소', '세차', '영화', '극장', //
+    '구독', 'OTT', '스트리밍',
   };
 
   /// 브랜드마다 혜택이 달라 브랜드를 되묻는 묶음. 버튼은 묶음마다 최대 4개이고 이 순서대로 보여준다.
-  /// - [words]: 이 묶음을 가리키는 말(예: "빵집"). 질문에 있으면 이 묶음으로 되묻는다.
+  /// - [ask]: 되묻는 말.
+  /// - [words]: 이 묶음을 가리키는 말(예: "빵집"). 질문에 있으면 이 묶음으로 되묻는다. 긴 말부터 적는다.
   /// - [fallback]: 그 업종인데 어느 묶음의 말도 없으면 이 묶음으로 되묻는다 (예: "카페 업종").
+  /// - [shortLabel]: 버튼에는 브랜드 이름에서 [subject]를 뺀 이름을 쓴다 (예: "롯데백화점" → "롯데").
+  ///
+  /// 브랜드는 묶음 순서대로 찾으므로, 긴 이름을 가진 묶음을 앞에 둔다
+  /// (예: "이마트24"는 이마트보다, "쿠팡이츠"는 쿠팡보다 먼저).
   static const _groups = [
     (
       category: SpendingCategory.convenienceStore,
       subject: '편의점',
+      ask: '어느 편의점에 가시나요? 편의점 브랜드마다 카드 혜택이 달라요.',
       words: ['편의점'],
       fallback: true,
+      shortLabel: false,
       brands: [
         (name: 'GS25', words: ['GS25', 'GS 25', '지에스25']),
         (name: 'CU', words: ['CU', '씨유']),
@@ -47,10 +60,25 @@ abstract final class RecommendationQuestion {
       ],
     ),
     (
+      category: SpendingCategory.convenienceStore,
+      subject: '마트',
+      ask: '어느 마트에 가시나요? 마트 브랜드마다 카드 혜택이 달라요.',
+      words: ['대형마트', '마트', '슈퍼'],
+      fallback: false,
+      shortLabel: false,
+      brands: [
+        (name: '이마트', words: ['이마트', 'EMART']),
+        (name: '롯데마트', words: ['롯데마트']),
+        (name: '홈플러스', words: ['홈플러스']),
+      ],
+    ),
+    (
       category: SpendingCategory.cafe,
       subject: '제과점',
+      ask: '어느 제과점에 가시나요? 제과점 브랜드마다 카드 혜택이 달라요.',
       words: ['빵집', '베이커리', '제과점', '제과'],
       fallback: false,
+      shortLabel: false,
       brands: [
         (name: '파리바게뜨', words: ['파리바게뜨', '파리바게트', '파바']),
         (name: '뚜레쥬르', words: ['뚜레쥬르', '뚜쥬']),
@@ -59,8 +87,10 @@ abstract final class RecommendationQuestion {
     (
       category: SpendingCategory.cafe,
       subject: '카페',
+      ask: '어느 카페에 가시나요? 카페 브랜드마다 카드 혜택이 달라요.',
       words: ['카페', '커피'],
       fallback: true,
+      shortLabel: false,
       brands: [
         (name: '스타벅스', words: ['스타벅스', '스벅']),
         (name: '투썸플레이스', words: ['투썸']),
@@ -70,12 +100,84 @@ abstract final class RecommendationQuestion {
     (
       category: SpendingCategory.cultureTravel,
       subject: '영화관',
+      ask: '어느 영화관에 가시나요? 영화관 브랜드마다 카드 혜택이 달라요.',
       words: ['영화', '극장'],
       fallback: false,
+      shortLabel: false,
       brands: [
         (name: 'CGV', words: ['CGV']),
         (name: '롯데시네마', words: ['롯데시네마', '롯시']),
         (name: '메가박스', words: ['메가박스']),
+      ],
+    ),
+    (
+      category: SpendingCategory.dining,
+      subject: '배달앱',
+      ask: '어느 배달앱으로 주문하시나요? 배달앱마다 카드 혜택이 달라요.',
+      words: ['배달앱', '배달 앱', '배달'],
+      fallback: false,
+      shortLabel: false,
+      brands: [
+        (name: '배달의민족', words: ['배달의민족', '배달의 민족', '배민']),
+        (name: '쿠팡이츠', words: ['쿠팡이츠', '쿠팡 이츠']),
+        (name: '요기요', words: ['요기요']),
+      ],
+    ),
+    (
+      category: SpendingCategory.dining,
+      subject: '패밀리레스토랑',
+      ask: '어느 패밀리레스토랑에 가시나요? 브랜드마다 카드 혜택이 달라요.',
+      words: ['패밀리레스토랑', '패밀리 레스토랑', '패밀리', '레스토랑'],
+      fallback: false,
+      shortLabel: false,
+      brands: [
+        (name: '아웃백', words: ['아웃백']),
+        (name: '빕스', words: ['빕스', 'VIPS']),
+        (name: '애슐리', words: ['애슐리']),
+      ],
+    ),
+    (
+      category: SpendingCategory.shopping,
+      subject: '쇼핑몰',
+      ask: '어느 쇼핑몰에서 결제하시나요? 쇼핑몰마다 카드 혜택이 달라요.',
+      words: [
+        '온라인쇼핑', '온라인 쇼핑', '인터넷쇼핑', '인터넷 쇼핑', //
+        '쇼핑몰', '온라인', '인터넷',
+      ],
+      fallback: false,
+      shortLabel: false,
+      brands: [
+        (name: '쿠팡', words: ['쿠팡', 'COUPANG']),
+        (name: 'G마켓', words: ['G마켓', '지마켓', 'GMARKET']),
+        (name: '옥션', words: ['옥션']),
+        (name: '11번가', words: ['11번가']),
+      ],
+    ),
+    (
+      category: SpendingCategory.telecomSubscription,
+      subject: '구독 서비스',
+      ask: '어느 구독 서비스를 결제하시나요? 서비스마다 카드 혜택이 달라요.',
+      words: ['구독', 'OTT', '스트리밍'],
+      fallback: false,
+      shortLabel: false,
+      brands: [
+        (name: '유튜브프리미엄', words: ['유튜브프리미엄', '유튜브 프리미엄', '유튜브', 'YOUTUBE']),
+        (name: '넷플릭스', words: ['넷플릭스', 'NETFLIX']),
+        (name: '티빙', words: ['티빙', 'TVING']),
+        (name: '웨이브', words: ['웨이브', 'WAVVE']),
+      ],
+    ),
+    (
+      category: SpendingCategory.shopping,
+      subject: '백화점',
+      ask: '어느 백화점에 가시나요? 백화점마다 카드 혜택이 달라요.',
+      words: ['백화점'],
+      fallback: false,
+      shortLabel: true,
+      brands: [
+        (name: '롯데백화점', words: ['롯데백화점', '롯데 백화점']),
+        (name: '현대백화점', words: ['현대백화점', '현대 백화점']),
+        (name: '신세계백화점', words: ['신세계백화점', '신세계 백화점', '신세계']),
       ],
     ),
   ];
@@ -174,12 +276,15 @@ abstract final class RecommendationQuestion {
         ? question.replaceFirst(named, brand)
         : '$brand $question';
     return FollowUpQuestion(
-      message: '어느 $subject에 가시나요? $subject 브랜드마다 카드 혜택이 달라요.',
+      message: group.ask,
       category: category,
       subject: subject,
       options: [
         for (final (:name, words: _) in group.brands)
-          FollowUpOption(label: name, question: withBrand(name)),
+          FollowUpOption(
+            label: group.shortLabel ? name.replaceFirst(subject, '') : name,
+            question: withBrand(name),
+          ),
       ],
     );
   }

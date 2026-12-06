@@ -264,10 +264,10 @@ void main() {
     test('금액을 못 읽으면 amount 없이 보내고 구간별 추천으로 바꾼다', () async {
       final server = _FakeServer((_) => _ok(_rangeResponse));
 
-      final answer = await _repository(server).recommend('온라인 쇼핑 하려는데');
+      final answer = await _repository(server).recommend('택시 타려는데');
 
       expect(server.bodyOf(ApiPaths.recommendationManual), {
-        'category': 'SHOPPING',
+        'category': 'TRANSPORT',
       });
       final range = answer as AmountRangeRecommendation;
       expect(range.options.map((o) => o.label), [
