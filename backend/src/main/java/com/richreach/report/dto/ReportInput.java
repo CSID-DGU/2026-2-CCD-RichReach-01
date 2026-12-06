@@ -50,4 +50,10 @@ public record ReportInput(long userId, YearMonth month, List<ReportTransaction> 
         return (int) transactions.stream().filter(transaction -> !transaction.merchantIdentified()).count();
     }
 
+    /** 업종을 확인하지 못해 혜택을 계산하지 않는 거래의 순사용액 합계(원). */
+    public long unidentifiedAmount() {
+        return transactions.stream().filter(transaction -> !transaction.merchantIdentified())
+            .mapToLong(ReportTransaction::netAmount).sum();
+    }
+
 }
