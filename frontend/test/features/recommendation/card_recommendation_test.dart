@@ -192,7 +192,7 @@ void main() {
 
       expect(r.message, '어느 마트에 가시나요? 마트 브랜드마다 카드 혜택이 달라요.');
       expect(r.category, SpendingCategory.convenienceStore);
-      expect(r.options.map((o) => o.label), ['이마트', '홈플러스', '롯데마트', '코스트코']);
+      expect(r.options.map((o) => o.label), ['이마트', '롯데마트', '홈플러스']);
       expect(r.options.first.question, '이마트 갈 건데 카드 뭐 써?');
       expect(
         (_answer('대형마트에서 장 볼 거야') as FollowUpQuestion).options.first.question,
@@ -206,6 +206,41 @@ void main() {
       expect(
         (_answer('편의점 갈 건데') as FollowUpQuestion).subject,
         '편의점',
+      );
+    });
+
+    test('온라인 쇼핑·백화점·배달앱·패밀리레스토랑도 브랜드를 되묻는다', () {
+      FollowUpQuestion ask(String question) =>
+          _answer(question) as FollowUpQuestion;
+      List<String> labels(String question) =>
+          ask(question).options.map((o) => o.label).toList();
+
+      expect(ask('온라인 쇼핑 5만 원이면?').message,
+          '어느 쇼핑몰에서 결제하시나요? 쇼핑몰마다 카드 혜택이 달라요.');
+      expect(labels('온라인 쇼핑 5만 원이면?'), ['쿠팡', 'G마켓', '옥션', '11번가']);
+      expect(ask('온라인 쇼핑 5만 원이면?').options.first.question, '쿠팡 5만 원이면?');
+
+      expect(labels('백화점 갈 건데'), ['롯데', '현대', '신세계']);
+      // 버튼은 짧게, 다시 묻는 질문에는 백화점 이름 전체를 쓴다.
+      expect(ask('백화점 갈 건데').options.first.question, '롯데백화점 갈 건데');
+
+      expect(ask('배달 시킬 건데').message,
+          '어느 배달앱으로 주문하시나요? 배달앱마다 카드 혜택이 달라요.');
+      expect(labels('배달 시킬 건데'), ['배달의민족', '쿠팡이츠', '요기요']);
+      expect(ask('배달 시킬 건데').category, SpendingCategory.dining);
+
+      expect(labels('패밀리레스토랑 갈 건데'), ['아웃백', '빕스']);
+
+      // 브랜드를 말하면 바로 추천하고, 쿠팡이츠는 쿠팡(쇼핑)이 아니라 배달앱으로 읽는다.
+      expect(_answer('쿠팡 3만원'), isA<CardRecommendation>());
+      expect(RecommendationQuestion.categoryOf('쿠팡이츠 2만원'), SpendingCategory.dining);
+      expect(RecommendationQuestion.categoryOf('쿠팡 3만원'), SpendingCategory.shopping);
+      expect(RecommendationQuestion.categoryOf('빕스 5만원'), SpendingCategory.dining);
+      expect(_answer('신세계 10만원'), isA<CardRecommendation>());
+      // 그냥 쇼핑은 어느 쪽인지 몰라 되묻지 않는다.
+      expect(
+        RecommendationQuestion.brandFollowUp('쇼핑 10만원', SpendingCategory.shopping),
+        isNull,
       );
     });
 
