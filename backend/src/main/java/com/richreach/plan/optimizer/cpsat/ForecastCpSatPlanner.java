@@ -12,6 +12,7 @@ import com.richreach.benefit.config.BenefitProperties;
 import com.richreach.benefit.dto.BenefitPurchase;
 import com.richreach.benefit.dto.BenefitResult;
 import com.richreach.benefit.service.BenefitCalculator;
+import com.richreach.benefit.service.PurchaseRuleMatcher;
 import com.richreach.card.dto.CalculationRule;
 import com.richreach.card.service.BenefitRuleQueryService;
 import com.richreach.global.category.SpendingCategory;
@@ -274,7 +275,9 @@ final class ForecastCpSatPlanner {
     private static long benefitValue(CalculationRule rule, BenefitPurchase purchase) {
         if (!purchase.merchantIdentified() || purchase.category() == SpendingCategory.ETC || purchase.amount() == 0
             || (!rule.allMerchants() && !rule.categories().contains(purchase.category()))
-            || (rule.perTransactionMinKrw() != null && purchase.amount() < rule.perTransactionMinKrw())) {
+            || (rule.perTransactionMinKrw() != null && purchase.amount() < rule.perTransactionMinKrw())
+            // 결제 경로(오프라인 직접결제 등)와 해외 전용 조건은 최종 계산과 같은 기준으로 맞춘다.
+            || !PurchaseRuleMatcher.matches(rule, purchase)) {
             return 0;
         }
         long value = rule.fixedAmount() != null ? rule.fixedAmount()

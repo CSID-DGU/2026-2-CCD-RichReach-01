@@ -171,6 +171,22 @@ class ForecastCpSatPlannerTest {
             .satisfies(allocation -> assertThat(allocation.userCardId()).isEqualTo(11L));
     }
 
+    @Test
+    void preferHigherRuleRequiringInStorePaymentIsNotCountedForAForecastWithoutIt() {
+        // 우대 10%는 오프라인 직접결제 조건이 있다. 예상 거래에는 그 사실이 없어서 최종 계산이 제외하므로 모델도 제외해야 한다.
+        rules.first = List.of(moded(1, 1, "BASE", null), new CalculationRule(2L, Set.of(SpendingCategory.CAFE),
+            false, false, BigDecimal.TEN, "KRW", null, null, null, null, null, null, null, null,
+            "PREFER_HIGHER", null, null, true, null, null, null, null, null, null, "IN_STORE_DIRECT", null));
+        rules.second = List.of(moded(3, 5, "BASE", null));
+
+        PlanStrategyResult result = runner.run(input(forecast(-1, 10_000, 1)));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(500);
+        assertThat(result.allocations()).singleElement()
+            .satisfies(allocation -> assertThat(allocation.userCardId()).isEqualTo(22L));
+    }
+
     private static final class Rules extends BenefitRuleQueryService {
         private List<CalculationRule> first = List.of();
         private List<CalculationRule> second = List.of();
