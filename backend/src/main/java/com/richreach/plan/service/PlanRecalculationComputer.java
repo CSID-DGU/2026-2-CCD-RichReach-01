@@ -6,6 +6,7 @@ import com.richreach.card.service.OwnedCardQueryService;
 import com.richreach.global.category.SpendingCategory;
 import com.richreach.plan.config.PlanProperties;
 import com.richreach.plan.entity.SolverStatus;
+import com.richreach.plan.optimizer.PlanStrategyInput;
 import com.richreach.plan.optimizer.RollingPlanInput;
 import com.richreach.plan.optimizer.ForecastPurchaseBuilder;
 import com.richreach.plan.optimizer.RollingPlanInput.CardState;
@@ -146,10 +147,14 @@ class PlanRecalculationComputer {
 
         Map<Long, List<BenefitPurchase>> actualPurchases = new HashMap<>();
         List<BenefitPurchase> history = new ArrayList<>();
+        Map<Long, Long> sourceCardByPurchase = new HashMap<>();
         for (CardState card : cards) {
             actualPurchases.put(card.userCardId(), transactionBenefits.cardPurchases(userId, card.userCardId(), month));
             if (card.eligibleForFuture()) {
-                history.addAll(transactionBenefits.cardPurchases(userId, card.userCardId(), month.minusMonths(1)));
+                List<BenefitPurchase> purchases = transactionBenefits.cardPurchases(userId, card.userCardId(),
+                    month.minusMonths(1));
+                purchases.forEach(purchase -> sourceCardByPurchase.put(purchase.id(), card.userCardId()));
+                history.addAll(purchases);
             }
         }
         Map<SpendingCategory, Long> futureBudget = new EnumMap<>(SpendingCategory.class);
@@ -159,12 +164,18 @@ class PlanRecalculationComputer {
         });
         LocalDateTime earliestFuture = month.equals(YearMonth.now(clock)) ? LocalDateTime.now(clock)
             : month.atDay(1).atStartOfDay();
-        List<BenefitPurchase> forecast = ForecastPurchaseBuilder.build(month, futureBudget, history, earliestFuture);
+        // 직전 달 거래가 없는 업종은 앞으로 쓸 수 있는 카드 중 직전 달에 가장 많이 쓴 카드에 둔다.
+        Long primaryCard = PlanInputAssembler.primaryCardId(cards.stream().filter(CardState::eligibleForFuture)
+            .map(card -> new PlanStrategyInput.CardInput(card.userCardId(), card.cardProductId(),
+                card.previousMonthSpend())).toList());
+        ForecastPurchaseBuilder.Forecast forecast = ForecastPurchaseBuilder.build(month, futureBudget, history,
+            earliestFuture, sourceCardByPurchase, primaryCard);
 
         RollingPlanResult result;
         try {
             result = replanner.replan(new RollingPlanInput(userId, month, planned.byCategory(), cards,
-                properties.strategyTimeLimit(), forecast, actualPurchases));
+                properties.strategyTimeLimit(), forecast.purchases(), actualPurchases,
+                forecast.preferredCardByPurchase()));
         } catch (RuntimeException e) {
             // 메시지에 금액이 섞일 수 있어서 종류만 남긴다.
             log.error("플랜 재계산 중 오류: type={}", e.getClass().getSimpleName());

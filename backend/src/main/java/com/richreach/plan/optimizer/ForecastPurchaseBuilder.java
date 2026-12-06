@@ -19,8 +19,28 @@ public final class ForecastPurchaseBuilder {
     private record Share(BenefitPurchase source, long base, BigInteger remainder) {
     }
 
+    /**
+     * 예상 거래와, 혜택이 같을 때 각 예상 거래를 둘 카드(원래 쓰던 카드).
+     *
+     * @param purchases             예상 거래
+     * @param preferredCardByPurchase 예상 거래 ID → 원래 카드(보유카드 ID). 알 수 없는 거래는 없다.
+     */
+    public record Forecast(List<BenefitPurchase> purchases, Map<Long, Long> preferredCardByPurchase) {
+    }
+
     public static List<BenefitPurchase> build(YearMonth targetMonth, Map<SpendingCategory, Long> budget,
                                                List<BenefitPurchase> historical, LocalDateTime earliest) {
+        return build(targetMonth, budget, historical, earliest, Map.of(), null).purchases();
+    }
+
+    /**
+     * 직전 달 거래로 예상 거래를 만들면서, 각 예상 거래가 어느 카드에서 나왔는지 함께 돌려준다. 거래 ID가 {@code sourceCardByPurchaseId}에
+     * 있으면 그 카드가, 직전 달 거래가 없는 업종의 덩어리 거래는 {@code fallbackCardId}가 원래 카드다.
+     */
+    public static Forecast build(YearMonth targetMonth, Map<SpendingCategory, Long> budget,
+                                 List<BenefitPurchase> historical, LocalDateTime earliest,
+                                 Map<Long, Long> sourceCardByPurchaseId, Long fallbackCardId) {
+        Map<Long, Long> preferred = new java.util.HashMap<>();
         Map<SpendingCategory, List<BenefitPurchase>> byCategory = new EnumMap<>(SpendingCategory.class);
         historical.stream().filter(purchase -> purchase.amount() > 0)
             .forEach(purchase -> byCategory.computeIfAbsent(purchase.category(), ignored -> new ArrayList<>())
@@ -32,6 +52,7 @@ public final class ForecastPurchaseBuilder {
             if (amount <= 0) continue;
             List<BenefitPurchase> sources = byCategory.getOrDefault(category, List.of());
             if (sources.isEmpty()) {
+                if (fallbackCardId != null) preferred.put(nextId, fallbackCardId);
                 result.add(new BenefitPurchase(nextId--, earliest, category, amount, false, true));
                 continue;
             }
@@ -55,10 +76,12 @@ public final class ForecastPurchaseBuilder {
                 if (scaled == 0) continue;
                 LocalDateTime projected = targetMonth.atDay(Math.min(share.source().approvedAt().getDayOfMonth(),
                     targetMonth.lengthOfMonth())).atTime(share.source().approvedAt().toLocalTime());
+                Long sourceCard = sourceCardByPurchaseId.get(share.source().id());
+                if (sourceCard != null) preferred.put(nextId, sourceCard);
                 result.add(new BenefitPurchase(nextId--, projected.isBefore(earliest) ? earliest : projected,
                     category, scaled, share.source().merchantIdentified(), true));
             }
         }
-        return List.copyOf(result);
+        return new Forecast(List.copyOf(result), Map.copyOf(preferred));
     }
 }

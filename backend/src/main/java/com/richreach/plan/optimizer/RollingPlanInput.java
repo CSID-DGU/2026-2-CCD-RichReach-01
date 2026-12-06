@@ -16,15 +16,26 @@ public record RollingPlanInput(long userId, YearMonth month,
                                Map<SpendingCategory, Long> confirmedBudgetByCategory,
                                List<CardState> cards, Duration timeLimit,
                                List<BenefitPurchase> forecastPurchases,
-                               Map<Long, List<BenefitPurchase>> approvedPurchasesByCard) {
+                               Map<Long, List<BenefitPurchase>> approvedPurchasesByCard,
+                               Map<Long, Long> preferredCardByForecast) {
 
     public RollingPlanInput(long userId, YearMonth month,
                             Map<SpendingCategory, Long> confirmedBudgetByCategory,
                             List<CardState> cards, Duration timeLimit) {
-        this(userId, month, confirmedBudgetByCategory, cards, timeLimit, List.of(), Map.of());
+        this(userId, month, confirmedBudgetByCategory, cards, timeLimit, List.of(), Map.of(), Map.of());
+    }
+
+    public RollingPlanInput(long userId, YearMonth month,
+                            Map<SpendingCategory, Long> confirmedBudgetByCategory,
+                            List<CardState> cards, Duration timeLimit,
+                            List<BenefitPurchase> forecastPurchases,
+                            Map<Long, List<BenefitPurchase>> approvedPurchasesByCard) {
+        this(userId, month, confirmedBudgetByCategory, cards, timeLimit, forecastPurchases,
+            approvedPurchasesByCard, Map.of());
     }
 
     public RollingPlanInput {
+        preferredCardByForecast = preferredCardByForecast == null ? Map.of() : Map.copyOf(preferredCardByForecast);
         if (userId <= 0 || month == null || timeLimit == null || timeLimit.isNegative()
             || timeLimit.isZero() || confirmedBudgetByCategory == null || cards == null || cards.isEmpty()) {
             throw new IllegalArgumentException("월, 예산, 보유카드, 계산 시간 제한이 필요합니다.");
