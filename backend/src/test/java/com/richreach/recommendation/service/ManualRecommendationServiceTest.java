@@ -442,7 +442,9 @@ class ManualRecommendationServiceTest {
         assertThat(ManualRecommendationService.countedByCalculator(
             limitRule(1, false, BigDecimal.ONE, "MILE", null, 1_000L))).isFalse();
         assertThat(ManualRecommendationService.countedByCalculator(
-            limitRule(1, false, BigDecimal.ONE, "KRW", "PREFER_HIGHER", 1_000L))).isFalse();
+            limitRule(1, false, BigDecimal.ONE, "KRW", "PREFER_HIGHER", 1_000L))).isTrue();
+        assertThat(ManualRecommendationService.countedByCalculator(
+            limitRule(1, false, BigDecimal.ONE, "KRW", "REPLACES_BASE", 1_000L))).isFalse();
         assertThat(ManualRecommendationService.countedByCalculator(
             limitRule(1, false, BigDecimal.ONE, "KRW", "ANNUAL_BONUS", 1_000L))).isFalse();
     }

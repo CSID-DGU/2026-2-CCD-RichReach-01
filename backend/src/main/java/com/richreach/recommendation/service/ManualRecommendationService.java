@@ -363,7 +363,7 @@ public class ManualRecommendationService {
         return !rule.merchantSpecific()
             && rule.ratePercent() != null
             && !"MILE".equals(rule.rewardUnit())
-            && !("REPLACES_BASE".equals(mode) || "PREFER_HIGHER".equals(mode) || "ANNUAL_BONUS".equals(mode))
+            && !("REPLACES_BASE".equals(mode) || "ANNUAL_BONUS".equals(mode))
             && rule.annualCountLimit() == null;
     }
 
