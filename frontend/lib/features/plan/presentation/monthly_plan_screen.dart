@@ -22,6 +22,10 @@ class MonthlyPlanScreen extends ConsumerWidget {
     final month = ref.watch(selectedPlanMonthProvider);
     final monthNotifier = ref.read(selectedPlanMonthProvider.notifier);
     final plan = ref.watch(monthlyPlanProvider(month));
+    // 이전 달에 플랜이 있을 때만 넘어간다. (예: 12월에 가입했으면 11월 플랜이 없어 넘어가지 않는다)
+    final previousMonth = DateTime(month.year, month.month - 1);
+    final hasPreviousPlan =
+        ref.watch(monthlyPlanProvider(previousMonth)).value != null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -33,7 +37,7 @@ class MonthlyPlanScreen extends ConsumerWidget {
             const TabPageTitle('월간 플랜'),
             MonthSelector(
               month: month,
-              onPrevious: monthNotifier.previous,
+              onPrevious: hasPreviousPlan ? monthNotifier.previous : null,
               onNext: monthNotifier.canGoNext ? monthNotifier.next : null,
             ),
             Expanded(

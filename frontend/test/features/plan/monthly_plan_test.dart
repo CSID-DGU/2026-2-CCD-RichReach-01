@@ -13,6 +13,25 @@ import 'package:frontend/features/settings/presentation/settings_screen.dart';
 import '../../helpers/finders.dart';
 import '../../helpers/pump_app.dart';
 
+/// 지난달(9월)에도 플랜이 있는 저장소. 그보다 이전 달에는 없다.
+class _WithLastMonthPlan extends FakeMonthlyPlanRepository {
+  _WithLastMonthPlan()
+    : super(
+        currentMonth: testCurrentMonth,
+        delay: Duration.zero,
+        recalculateDelay: Duration.zero,
+      );
+
+  @override
+  Future<MonthlyPlan?> fetchPlan(DateTime month) async {
+    final last = DateTime(testCurrentMonth.year, testCurrentMonth.month - 1);
+    if (month.year == last.year && month.month == last.month) {
+      return FakeMonthlyPlanRepository.samplePlan(last);
+    }
+    return super.fetchPlan(month);
+  }
+}
+
 /// 플랜을 불러오지 못하는 저장소.
 class _FailingMonthlyPlanRepository implements MonthlyPlanRepository {
   @override
@@ -137,21 +156,38 @@ void main() {
       );
     });
 
-    testWidgets('다음 달로는 넘어가지 않고, 지난달에는 플랜이 없다는 안내를 보여준다', (tester) async {
+    testWidgets('다음 달로는 넘어가지 않고, 플랜이 없는 이전 달로도 넘어가지 않는다', (tester) async {
       await pumpAppAt(tester, AppRoute.monthlyPlan);
 
       await tester.tap(find.byTooltip('다음 달'));
       await tester.pumpAndSettle();
       expect(findText('2026년 10월'), findsOneWidget);
 
+      // 가입한 달처럼 지난달 플랜이 없으면 이전 달 화살표도 꺼져 있다.
+      await tester.tap(find.byTooltip('이전 달'));
+      await tester.pumpAndSettle();
+      expect(findText('2026년 10월'), findsOneWidget);
+      expect(findText('820,000원'), findsOneWidget);
+    });
+
+    testWidgets('지난달 플랜이 있으면 넘어가고, 그보다 이전 달로는 넘어가지 않는다', (tester) async {
+      await pumpAppAt(
+        tester,
+        AppRoute.monthlyPlan,
+        monthlyPlan: _WithLastMonthPlan(),
+      );
+
       await tester.tap(find.byTooltip('이전 달'));
       await tester.pumpAndSettle();
       expect(findText('2026년 9월'), findsOneWidget);
-      expect(findText('이 달에 만든 플랜이 없어요.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('이전 달'));
+      await tester.pumpAndSettle();
+      expect(findText('2026년 9월'), findsOneWidget);
 
       await tester.tap(find.byTooltip('다음 달'));
       await tester.pumpAndSettle();
-      expect(findText('820,000원'), findsOneWidget);
+      expect(findText('2026년 10월'), findsOneWidget);
     });
 
     testWidgets('카드별 목표 사용금액에 추천 근거 링크가 없다', (tester) async {
@@ -306,7 +342,11 @@ void main() {
     });
 
     testWidgets('탭을 오가도 보고 있던 달을 기억한다', (tester) async {
-      await pumpAppAt(tester, AppRoute.monthlyPlan);
+      await pumpAppAt(
+        tester,
+        AppRoute.monthlyPlan,
+        monthlyPlan: _WithLastMonthPlan(),
+      );
       await tester.tap(find.byTooltip('이전 달'));
       await tester.pumpAndSettle();
 
