@@ -247,6 +247,31 @@ class ForecastCpSatPlannerTest {
         });
     }
 
+    @Test
+    void preferenceIsOnlyUsedWhileTheObjectiveStaysInsideLongRange() {
+        // 보상 상한 합 10억, 예상 거래 10억: 약 1e18로 여유 안
+        assertThat(ForecastCpSatPlanner.preferenceFits(1_000_000_000L, 1_000_000_000L)).isTrue();
+        // 예상 거래 20억에 보상 상한 합 60억(100% 규칙 3장): 약 1.2e19로 long을 넘는다
+        assertThat(ForecastCpSatPlanner.preferenceFits(6_000_000_000L, 2_000_000_000L)).isFalse();
+        // 여유(1/4)를 넘는 경계: 곱이 long 안이어도 솔버 여유가 없으면 쓰지 않는다
+        assertThat(ForecastCpSatPlanner.preferenceFits(3_000_000_000L, 1_000_000_000L)).isFalse();
+        // 곱셈 자체가 넘치는 값도 예외 없이 false
+        assertThat(ForecastCpSatPlanner.preferenceFits(Long.MAX_VALUE, 5L)).isFalse();
+    }
+
+    @Test
+    void hugeBudgetStillProducesAPlanWithoutThePreference() {
+        // 금액이 커서 보조 기준을 끄더라도 혜택 최대화 결과는 그대로 나와야 한다.
+        rules.first = List.of(rule(1, 100, null, null));
+        rules.second = List.of(rule(2, 100, null, null));
+
+        PlanStrategyResult result = runner.run(inputWithPreferred(Map.of(-1L, 22L),
+            forecast(-1, 1_900_000_000L, 1)));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(1_900_000_000L);
+    }
+
     private static final class Rules extends BenefitRuleQueryService {
         private List<CalculationRule> first = List.of();
         private List<CalculationRule> second = List.of();

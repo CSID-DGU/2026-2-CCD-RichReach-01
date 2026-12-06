@@ -36,10 +36,25 @@ import java.util.function.Consumer;
 /** Assigns forecast purchase units without splitting a payment across cards. */
 final class ForecastCpSatPlanner {
 
-    /** 예상 거래 금액 합계가 이 값을 넘으면 (혜택 x 금액 합계)가 long 범위를 넘을 수 있어 보조 기준을 쓰지 않는다. */
-    private static final long PREFERENCE_AMOUNT_LIMIT = 2_000_000_000L;
+    /** 솔버가 내부에서 더하고 비교하는 여유를 두기 위해, 목적함수 상한은 long 최댓값의 1/4 안에서만 쓴다. */
+    private static final long OBJECTIVE_LIMIT = Long.MAX_VALUE / 4;
 
     private ForecastCpSatPlanner() {
+    }
+
+    /**
+     * 혜택 합계에 (예상 거래 금액 합 + 1)을 곱하고 원래 카드에 둔 금액을 더한 목적함수의 상한이 long 범위 안에 드는지.
+     *
+     * @param rewardBound   보상 변수 상한의 합
+     * @param totalForecast 예상 거래 금액 합
+     */
+    static boolean preferenceFits(long rewardBound, long totalForecast) {
+        try {
+            long scaled = Math.multiplyExact(rewardBound, Math.addExact(totalForecast, 1));
+            return Math.addExact(scaled, totalForecast) <= OBJECTIVE_LIMIT;
+        } catch (ArithmeticException e) {
+            return false;
+        }
     }
 
     static PlanStrategyResult run(PlanStrategyInput input, Map<Long, Map<SpendingCategory, Long>> committed,
@@ -210,9 +225,19 @@ final class ForecastCpSatPlanner {
             long totalForecast = input.forecastPurchases().stream().mapToLong(BenefitPurchase::amount).sum();
             List<LinearArgument> objective = new ArrayList<>();
             List<Long> weights = new ArrayList<>();
-            // 금액이 너무 커서 곱셈이 long 범위를 넘을 수 있으면 보조 기준 없이 혜택만 최대화한다.
+            // 목적함수의 상한은 (보상 변수 상한의 합 x 배율 + 원래 카드에 둔 금액)이다. 이 값이 long 범위를 넘을 수 있으면
+            // 솔버가 모델을 거부하므로, 그럴 때는 보조 기준 없이 혜택만 최대화한다.
+            long rewardBound = 0;
+            boolean boundKnown = true;
+            try {
+                for (IntVar reward : rewards) {
+                    rewardBound = Math.addExact(rewardBound, reward.getDomain().max());
+                }
+            } catch (ArithmeticException e) {
+                boundKnown = false;
+            }
             boolean prefer = !input.preferredCardByForecast().isEmpty() && totalForecast > 0
-                && totalForecast <= PREFERENCE_AMOUNT_LIMIT;
+                && boundKnown && preferenceFits(rewardBound, totalForecast);
             long scale = prefer ? totalForecast + 1 : 1;
             for (IntVar reward : rewards) {
                 objective.add(reward);
