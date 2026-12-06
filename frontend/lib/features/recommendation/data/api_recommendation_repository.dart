@@ -81,7 +81,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
       body: {
         'category': category.code,
         'amount': ?amount,
-        // 지금 서버는 가맹점을 계산에 쓰지 않는다. 나중에 쓰게 되면 요청을 바꾸지 않아도 된다.
+        // 지정 가맹점 혜택 계산에 사용한다. 없으면 해당 혜택은 계산하지 않는다.
         'merchantName': ?merchant,
       },
       parse: (data) => data as Map,

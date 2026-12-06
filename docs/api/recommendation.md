@@ -23,13 +23,14 @@
 ### 요청
 
 ```json
-{ "category": "CAFE", "amount": 10000 }
+{ "category": "CONVENIENCE_STORE", "amount": 100000, "merchantName": "이마트" }
 ```
 
 | 필드 | 형식 | 조건 |
 |---|---|---|
 | `category` | 문자열 | 필수. `DINING`, `CAFE`, `CONVENIENCE_STORE`, `SHOPPING`, `TRANSPORT`, `FUEL_VEHICLE`, `LIFE_HEALTH`, `TELECOM_SUBSCRIPTION`, `CULTURE_TRAVEL`, `EDUCATION`, `ETC` 중 하나 (대소문자 무시) |
 | `amount` | 정수 | 1 ~ 100,000,000 (원). **금액을 모르면 보내지 않습니다.** 그러면 금액 구간별 추천(`type=RANGE`)을 줍니다. |
+| `merchantName` | 문자열 | 선택. 100자 이하. 지정 가맹점 혜택은 해당 이름이 정확히 확인될 때만 계산합니다. 없거나 일치하지 않으면 일반 업종·전 가맹점 혜택만 계산합니다. 결제 경로 및 국내·해외 여부를 확인할 수 없는 규칙은 적용하지 않습니다. |
 
 ### 응답
 

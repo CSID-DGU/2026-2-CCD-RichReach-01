@@ -165,4 +165,42 @@ class PurchaseBenefitMathTest {
         assertThat(got.get(2L).totalBenefit()).isEqualTo(500L);
         assertThat(got.get(3L).totalBenefit()).isEqualTo(1_500L);
     }
+
+    @Test
+    void overseasBonusCannotBeAppliedToDomesticShopping() {
+        CalculationRule base = new CalculationRule(21L, Set.of(), true, false, BigDecimal.valueOf(1.5),
+            "POINT", null, null, null, null, null, null, null, null,
+            "BASE", 500_000L, null, true, null, null, null, null,
+            null, null, null, "전체 가맹점");
+        CalculationRule overseas = new CalculationRule(22L, Set.of(), true, false, BigDecimal.valueOf(5),
+            "POINT", 15_000L, null, null, null, null, null, null, null,
+            "ADDITIONAL", 500_000L, null, true, null, null, null, null,
+            null, null, null, "해외 가맹점");
+        BenefitPurchase mart = new BenefitPurchase(1L, LocalDateTime.of(2026, 12, 6, 12, 0),
+            SpendingCategory.CONVENIENCE_STORE, 100_000L, true, false, "이마트");
+        assertThat(PurchaseBenefitMath.calculate(List.of(base, overseas), List.of(mart), 500_000L, true)
+            .get(1L).totalBenefit()).isEqualTo(1_500L);
+    }
+
+    @Test
+    void namedMartGetsHigherSpecialRateWithoutStackingBaseAndKeepsItsWallet() {
+        CalculationRule base = new CalculationRule(31L, Set.of(), true, false, BigDecimal.ONE,
+            "KRW", null, null, null, null, null, null, null, null,
+            "BASE", 400_000L, null, true);
+        CalculationRule mart = new CalculationRule(32L, Set.of(SpendingCategory.CONVENIENCE_STORE), false, true,
+            BigDecimal.TEN, "KRW", 5_000L, "life", 20_000L, null, null, null, null, null,
+            "PREFER_HIGHER", 400_000L, null, true, null, null, null, null,
+            "이마트|홈플러스|롯데마트", "EMART|HOMEPLUS|LOTTE_MART", null, "마트");
+        List<BenefitPurchase> purchases = List.of(
+            new BenefitPurchase(1L, LocalDateTime.of(2026, 12, 6, 12, 0),
+                SpendingCategory.CONVENIENCE_STORE, 100_000L, true, false, "이마트"),
+            new BenefitPurchase(2L, LocalDateTime.of(2026, 12, 7, 12, 0),
+                SpendingCategory.CONVENIENCE_STORE, 100_000L, true, false, "홈플러스"),
+            new BenefitPurchase(3L, LocalDateTime.of(2026, 12, 8, 12, 0),
+                SpendingCategory.CONVENIENCE_STORE, 100_000L, true, false, "일반마트"));
+        Map<Long, BenefitResult> result = PurchaseBenefitMath.calculate(List.of(base, mart), purchases, 400_000L, true);
+        assertThat(result.get(1L).totalBenefit()).isEqualTo(5_000L);
+        assertThat(result.get(2L).totalBenefit()).isEqualTo(1_000L); // mart's own monthly cap is spent; base remains
+        assertThat(result.get(3L).totalBenefit()).isEqualTo(1_000L);
+    }
 }

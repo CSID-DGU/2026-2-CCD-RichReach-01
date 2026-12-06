@@ -63,9 +63,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>가장 유리한 카드에는 이번 결제 금액 대비 예상 혜택 비율, 이번 결제를 반영한 이번 달 실적과 다음 실적 구간, 추천 이유를 함께
  *       준다. 이유는 서버가 정한 고정 문구다.</li>
  *   <li>혜택 계산기의 규칙 선택({@code richreach.benefit.rule-selection})을 그대로 따른다. 기본은 사람이 원문과 대조해 승인한
- *       규칙만 쓰므로 승인된 규칙이 없으면 항상 {@code TEXT}다. 또 규칙의 가맹점 칸에 값이 있으면 계산기가 가맹점 지정 혜택으로 보고
- *       빼므로, 전 가맹점 혜택이라도 그 칸을 비워야 계산된다. {@code ALL}은 개발·시연용이고 결과의 {@code confirmedOnly}가
- *       false가 되어 참고용으로 표시한다.</li>
+ *       규칙만 쓰므로 승인된 규칙이 없으면 항상 {@code TEXT}다. {@code ALL}은 개발·시연용이고 결과의 {@code confirmedOnly}가
+ *       false가 되어 참고용으로 표시한다. 지정 가맹점 혜택은 이름이 확인된 거래에만 적용한다.</li>
  * </ul>
  * 금액은 소비 정보라서 로그에 남기지 않는다.
  */
@@ -144,6 +143,10 @@ public class ManualRecommendationService {
     public ManualRecommendationResponse recommend(long userId, ManualRecommendationRequest request) {
         SpendingCategory category = parseCategory(request);
         Long amount = parseAmount(request);
+        String merchantName = request.merchantName() == null ? null : request.merchantName().strip();
+        if (merchantName != null && merchantName.length() > 100) {
+            throw invalid("가맹점 이름은 100자 이하여야 합니다.");
+        }
         long startedAt = System.nanoTime();
 
         List<OwnedCardResponse> candidates = ownedCards.list(userId).stream()
@@ -162,8 +165,8 @@ public class ManualRecommendationService {
 
         long loadedAt = System.nanoTime();
         ManualRecommendationResponse response = amount == null
-            ? ranges(userId, month, candidates, category, spending)
-            : single(userId, month, candidates, category, amount, spending);
+            ? ranges(userId, month, candidates, category, spending, merchantName)
+            : single(userId, month, candidates, category, amount, spending, merchantName);
         long finishedAt = System.nanoTime();
         log.info("recommend.manual type={} cards={} loadMs={} calcMs={} totalMs={}", response.type(), candidates.size(),
             millis(startedAt, loadedAt), millis(loadedAt, finishedAt), millis(startedAt, finishedAt));
@@ -176,8 +179,9 @@ public class ManualRecommendationService {
 
     /** 금액을 알 때: 가장 유리한 카드 한 장과 나머지 카드의 예상 혜택. */
     private ManualRecommendationResponse single(long userId, YearMonth month, List<OwnedCardResponse> candidates,
-                                                SpendingCategory category, long amount, Spending spending) {
-        List<Scored> ranked = rank(userId, month, candidates, category, amount, spending);
+                                                SpendingCategory category, long amount, Spending spending,
+                                                String merchantName) {
+        List<Scored> ranked = rank(userId, month, candidates, category, amount, spending, merchantName);
         Parsed parsed = new Parsed(category, amount);
         Scored best = ranked.get(0);
         if (best.gain() <= 0) {
@@ -237,12 +241,12 @@ public class ManualRecommendationService {
 
     /** 금액을 모를 때: 대표 금액으로 구간마다 가장 유리한 카드를 구한다. 유리한 카드가 없는 구간은 뺀다. */
     private ManualRecommendationResponse ranges(long userId, YearMonth month, List<OwnedCardResponse> candidates,
-                                                SpendingCategory category, Spending spending) {
+                                                SpendingCategory category, Spending spending, String merchantName) {
         int bestIndex = typicalRangeIndex(userId, category);
         List<RangeOption> options = new ArrayList<>();
         boolean confirmed = true;
         for (int i = 0; i < RANGE_AMOUNTS.length; i++) {
-            Scored best = rank(userId, month, candidates, category, RANGE_AMOUNTS[i], spending).get(0);
+            Scored best = rank(userId, month, candidates, category, RANGE_AMOUNTS[i], spending, merchantName).get(0);
             if (best.gain() > 0) {
                 options.add(new RangeOption(RANGE_LABELS[i], RANGE_AMOUNTS[i], i == bestIndex, comparison(best)));
                 confirmed &= best.result().confirmedOnly();
@@ -259,11 +263,11 @@ public class ManualRecommendationService {
 
     /** 모든 후보 카드의 늘어나는 혜택을 구해 큰 순서로 돌려준다. 같으면 보유카드 ID가 작은 쪽이 먼저다. */
     private List<Scored> rank(long userId, YearMonth month, List<OwnedCardResponse> candidates,
-                              SpendingCategory category, long amount, Spending spending) {
+                              SpendingCategory category, long amount, Spending spending, String merchantName) {
         List<Scored> scored = new ArrayList<>();
         for (OwnedCardResponse card : candidates) {
             scored.add(score(userId, month, card, category, amount, spending.previousOf(card.cardId()),
-                spending.rulesOf(card.cardProductId())));
+                spending.rulesOf(card.cardProductId()), merchantName));
         }
         scored.sort(Comparator.comparingLong(Scored::gain).reversed()
             .thenComparingLong(entry -> entry.card().cardId()));
@@ -272,9 +276,12 @@ public class ManualRecommendationService {
 
     /** Quote this purchase only. Previous approvals are replayed to determine the remaining wallets. */
     private Scored score(long userId, YearMonth month, OwnedCardResponse card, SpendingCategory category,
-                         long amount, long previousMonthSpend, List<CalculationRule> cardRules) {
-        Preview preview = purchaseBenefits.preview(userId, card.cardId(), card.cardProductId(), month,
-            category, amount, LocalDateTime.now(clock), previousMonthSpend, cardRules);
+                         long amount, long previousMonthSpend, List<CalculationRule> cardRules, String merchantName) {
+        Preview preview = merchantName == null || merchantName.isBlank()
+            ? purchaseBenefits.preview(userId, card.cardId(), card.cardProductId(), month,
+                category, amount, LocalDateTime.now(clock), previousMonthSpend, cardRules)
+            : purchaseBenefits.preview(userId, card.cardId(), card.cardProductId(), month,
+                category, amount, LocalDateTime.now(clock), previousMonthSpend, cardRules, merchantName);
         return new Scored(card, preview.purchase().totalBenefit(), preview.beforeByRule(),
             preview.purchase(), preview.monthBenefitAfter());
     }

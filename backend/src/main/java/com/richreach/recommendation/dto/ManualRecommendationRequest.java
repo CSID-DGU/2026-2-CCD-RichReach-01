@@ -7,7 +7,12 @@ package com.richreach.recommendation.dto;
  *
  * @param category 업종 코드. {@code SpendingCategory} 이름 11개 중 하나이고 대소문자는 가리지 않는다.
  * @param amount   결제 금액(원). 1~100,000,000. 보내지 않으면(null) 금액 구간별 추천({@code RANGE})을 준다.
+ * @param merchantName 선택한 가맹점 이름. 없으면 지정 가맹점 혜택을 계산하지 않는다.
  */
-public record ManualRecommendationRequest(String category, Long amount) {
+public record ManualRecommendationRequest(String category, Long amount, String merchantName) {
+
+    public ManualRecommendationRequest(String category, Long amount) {
+        this(category, amount, null);
+    }
 
 }

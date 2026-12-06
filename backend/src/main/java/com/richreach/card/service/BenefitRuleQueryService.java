@@ -54,7 +54,8 @@ public class BenefitRuleQueryService {
             rule.getRuleMode(), tier == null ? null : tier.getPreviousMonthMinKrw(),
             tier == null ? null : tier.getPreviousMonthMaxExclusiveKrw(), rule.isRuleEngineReady(),
             rule.getPerTransactionMinKrw(), rule.getPerTransactionMaxKrw(), rule.getAmount(),
-            rule.getAmountBasis());
+            rule.getAmountBasis(), rule.getMerchants(), rule.getTargetsNormalized(),
+            rule.getPaymentMethods(), rule.getTargetRaw());
     }
 
     private static boolean notBlank(String value) {
