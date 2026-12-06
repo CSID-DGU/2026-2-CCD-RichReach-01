@@ -272,6 +272,73 @@ class ForecastCpSatPlannerTest {
         assertThat(result.expectedBenefit()).isEqualTo(1_900_000_000L);
     }
 
+    /** 가맹점이 지정된 규칙. 실제 DB 규칙처럼 merchantSpecific=true이고 가맹점 이름이 merchants에 들어 있다. */
+    private static CalculationRule merchantRule(long id, int rate, String merchants, String paymentMethods) {
+        return new CalculationRule(id, Set.of(SpendingCategory.CAFE), false, true,
+            BigDecimal.valueOf(rate), "KRW", null, null, null, null, null, null, null, null,
+            "BASE", null, null, true, null, null, null, null, merchants, null, paymentMethods, null);
+    }
+
+    private static BenefitPurchase namedForecast(long id, long amount, int day, String merchantName) {
+        return new BenefitPurchase(id, LocalDateTime.of(2026, 11, day, 12, 0),
+            SpendingCategory.CAFE, amount, true, true, merchantName);
+    }
+
+    @Test
+    void merchantSpecificRuleIsUsedForForecastPurchasesFromThatMerchant() {
+        // 카드 11: 스타벅스 10%, 카드 22: 전 가맹점 5%. 스타벅스 예상 거래는 10% 카드로 간다.
+        rules.first = List.of(merchantRule(1, 10, "스타벅스", null));
+        rules.second = List.of(rule(2, 5, null, null));
+
+        PlanStrategyResult result = runner.run(input(namedForecast(-1, 10_000, 1, "스타벅스")));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(1_000);
+        assertThat(result.allocations()).singleElement()
+            .satisfies(allocation -> assertThat(allocation.userCardId()).isEqualTo(11L));
+    }
+
+    @Test
+    void merchantSpecificRuleIsIgnoredForAnotherMerchant() {
+        rules.first = List.of(merchantRule(1, 10, "스타벅스", null));
+        rules.second = List.of(rule(2, 5, null, null));
+
+        PlanStrategyResult result = runner.run(input(namedForecast(-1, 10_000, 1, "투썸플레이스")));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(500);
+        assertThat(result.allocations()).singleElement()
+            .satisfies(allocation -> assertThat(allocation.userCardId()).isEqualTo(22L));
+    }
+
+    @Test
+    void merchantSpecificRuleDoesNotApplyToAForecastWithoutAMerchantName() {
+        // 직전 달 거래가 없어 이름을 알 수 없는 예상 거래에는 가맹점 지정 규칙을 쓰지 않는다.
+        rules.first = List.of(merchantRule(1, 10, "스타벅스", null));
+        rules.second = List.of(rule(2, 5, null, null));
+
+        PlanStrategyResult result = runner.run(input(forecast(-1, 10_000, 1)));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(500);
+        assertThat(result.allocations()).singleElement()
+            .satisfies(allocation -> assertThat(allocation.userCardId()).isEqualTo(22L));
+    }
+
+    @Test
+    void merchantRuleThatNeedsInStorePaymentIsNotUsedBecauseTheForecastCannotConfirmIt() {
+        // 오프라인 직접결제 조건이 있는 규칙은 예상 거래가 결제 경로를 알 수 없어 제외된다. (최종 계산과 같은 기준)
+        rules.first = List.of(merchantRule(1, 10, "이마트", "IN_STORE_DIRECT"));
+        rules.second = List.of(rule(2, 5, null, null));
+
+        PlanStrategyResult result = runner.run(input(namedForecast(-1, 10_000, 1, "이마트")));
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.expectedBenefit()).isEqualTo(500);
+        assertThat(result.allocations()).singleElement()
+            .satisfies(allocation -> assertThat(allocation.userCardId()).isEqualTo(22L));
+    }
+
     private static final class Rules extends BenefitRuleQueryService {
         private List<CalculationRule> first = List.of();
         private List<CalculationRule> second = List.of();

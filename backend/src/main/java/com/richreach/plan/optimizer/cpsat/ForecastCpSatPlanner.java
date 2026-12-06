@@ -345,7 +345,8 @@ final class ForecastCpSatPlanner {
             && rule.ratePercent().signum() >= 0;
         boolean fixed = rule.ratePercent() == null && rule.fixedAmount() != null
             && rule.fixedAmount() >= 0 && "PER_TRANSACTION".equals(rule.amountBasis());
-        return rule.id() != null && !rule.merchantSpecific() && (percentage || fixed)
+        // 가맹점이 지정된 규칙도 쓴다. 예상 거래에 가맹점 이름이 있어서 benefitValue가 이름이 맞는 거래만 계산한다.
+        return rule.id() != null && (percentage || fixed)
             && !"MILE".equals(rule.rewardUnit())
             && rule.dailyLimit() == null && rule.dailyCountLimit() == null
             && rule.monthlyCountLimit() == null && rule.annualCountLimit() == null
