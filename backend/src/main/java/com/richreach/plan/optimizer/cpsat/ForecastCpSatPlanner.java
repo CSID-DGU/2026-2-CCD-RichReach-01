@@ -36,6 +36,9 @@ import java.util.function.Consumer;
 /** Assigns forecast purchase units without splitting a payment across cards. */
 final class ForecastCpSatPlanner {
 
+    /** 예상 거래 금액 합계가 이 값을 넘으면 (혜택 x 금액 합계)가 long 범위를 넘을 수 있어 보조 기준을 쓰지 않는다. */
+    private static final long PREFERENCE_AMOUNT_LIMIT = 2_000_000_000L;
+
     private ForecastCpSatPlanner() {
     }
 
@@ -202,8 +205,33 @@ final class ForecastCpSatPlanner {
                     }
                 }
             }
-            model.maximize(rewards.isEmpty() ? model.newConstant(0)
-                : LinearExpr.sum(rewards.toArray(IntVar[]::new)));
+            // 혜택 합계가 먼저이고, 혜택이 같은 배분 중에서만 예상 거래를 원래 쓰던 카드에 두는 쪽을 고른다.
+            // 혜택에 곱하는 값(scale)이 "원래 카드에 둔 금액"의 최댓값보다 크므로, 혜택이 1원이라도 더 큰 배분이 항상 먼저다.
+            long totalForecast = input.forecastPurchases().stream().mapToLong(BenefitPurchase::amount).sum();
+            List<LinearArgument> objective = new ArrayList<>();
+            List<Long> weights = new ArrayList<>();
+            // 금액이 너무 커서 곱셈이 long 범위를 넘을 수 있으면 보조 기준 없이 혜택만 최대화한다.
+            boolean prefer = !input.preferredCardByForecast().isEmpty() && totalForecast > 0
+                && totalForecast <= PREFERENCE_AMOUNT_LIMIT;
+            long scale = prefer ? totalForecast + 1 : 1;
+            for (IntVar reward : rewards) {
+                objective.add(reward);
+                weights.add(scale);
+            }
+            if (prefer) {
+                for (BenefitPurchase purchase : input.forecastPurchases()) {
+                    Long preferredCard = input.preferredCardByForecast().get(purchase.id());
+                    BoolVar onPreferred = preferredCard == null ? null
+                        : assignments.get(purchase.id()).get(preferredCard);
+                    if (onPreferred != null && purchase.amount() > 0) {
+                        objective.add(onPreferred);
+                        weights.add(purchase.amount());
+                    }
+                }
+            }
+            model.maximize(objective.isEmpty() ? model.newConstant(0)
+                : LinearExpr.weightedSum(objective.toArray(LinearArgument[]::new),
+                    weights.stream().mapToLong(Long::longValue).toArray()));
             double remaining = input.timeLimit().toNanos() / 1_000_000_000.0
                 - (System.nanoTime() - started) / 1_000_000_000.0;
             if (remaining <= 0) {
