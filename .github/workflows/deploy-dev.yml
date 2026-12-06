@@ -1,0 +1,34 @@
+name: Deploy Dev
+
+# develop에 합쳐지면 dev 서버(EC2)의 self-hosted runner가 배포한다.
+# 배포 절차(백업, 교체, 빌드, health 확인, 실패 시 롤백)는 서버의 ~/deploy-dev.sh에 있다.
+# 서버 비밀(.env.dev, DB 비밀번호)은 서버에만 있고 GitHub에는 저장하지 않는다.
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'backend/**'
+      - 'docker-compose.dev.yml'
+      - '.github/workflows/deploy-dev.yml'
+  workflow_dispatch:
+
+# 배포가 겹치지 않게 한 번에 하나만 돌리고, 진행 중인 배포는 끊지 않는다.
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, richreach-dev]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package
+        run: git archive --format=tar.gz -o "$RUNNER_TEMP/richreach-deploy.tar.gz" HEAD
+
+      - name: Deploy
+        run: ~/deploy-dev.sh "$RUNNER_TEMP/richreach-deploy.tar.gz"
