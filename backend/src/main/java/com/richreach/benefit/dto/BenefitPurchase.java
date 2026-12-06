@@ -5,7 +5,13 @@ import java.time.LocalDateTime;
 
 /** One approved or prospective direct-card purchase. An unidentified merchant is never reward eligible. */
 public record BenefitPurchase(long id, LocalDateTime approvedAt, SpendingCategory category, long amount,
-                              boolean merchantIdentified, boolean forecast, String merchantName) {
+                              boolean merchantIdentified, boolean forecast, String merchantName,
+                              boolean inStoreDirect) {
+
+    public BenefitPurchase(long id, LocalDateTime approvedAt, SpendingCategory category, long amount,
+                           boolean merchantIdentified, boolean forecast, String merchantName) {
+        this(id, approvedAt, category, amount, merchantIdentified, forecast, merchantName, false);
+    }
 
     public BenefitPurchase(long id, LocalDateTime approvedAt, SpendingCategory category, long amount,
                            boolean merchantIdentified, boolean forecast) {

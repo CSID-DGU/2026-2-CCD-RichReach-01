@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
@@ -135,7 +136,7 @@ public class ManualRecommendationService {
 
     /** 카드 한 장과 이번 결제로 늘어나는 혜택. {@code gain}이 0 이하면 혜택이 없는 카드다. */
     private record Scored(OwnedCardResponse card, long gain, Map<String, Long> beforeByRule,
-                          BenefitResult result, long monthBenefitAfter) {
+                          BenefitResult result, long monthBenefitAfter, String rewardUnit) {
 
     }
 
@@ -165,8 +166,10 @@ public class ManualRecommendationService {
 
         long loadedAt = System.nanoTime();
         ManualRecommendationResponse response = amount == null
-            ? ranges(userId, month, candidates, category, spending, merchantName)
-            : single(userId, month, candidates, category, amount, spending, merchantName);
+            ? ranges(userId, month, candidates, category, spending, merchantName,
+                Boolean.TRUE.equals(request.inStoreDirect()))
+            : single(userId, month, candidates, category, amount, spending, merchantName,
+                Boolean.TRUE.equals(request.inStoreDirect()));
         long finishedAt = System.nanoTime();
         log.info("recommend.manual type={} cards={} loadMs={} calcMs={} totalMs={}", response.type(), candidates.size(),
             millis(startedAt, loadedAt), millis(loadedAt, finishedAt), millis(startedAt, finishedAt));
@@ -180,8 +183,8 @@ public class ManualRecommendationService {
     /** 금액을 알 때: 가장 유리한 카드 한 장과 나머지 카드의 예상 혜택. */
     private ManualRecommendationResponse single(long userId, YearMonth month, List<OwnedCardResponse> candidates,
                                                 SpendingCategory category, long amount, Spending spending,
-                                                String merchantName) {
-        List<Scored> ranked = rank(userId, month, candidates, category, amount, spending, merchantName);
+                                                String merchantName, boolean inStoreDirect) {
+        List<Scored> ranked = rank(userId, month, candidates, category, amount, spending, merchantName, inStoreDirect);
         Parsed parsed = new Parsed(category, amount);
         Scored best = ranked.get(0);
         if (best.gain() <= 0) {
@@ -236,17 +239,19 @@ public class ManualRecommendationService {
         }
         return new PlanRecommendation(card.cardId(), card.cardProductId(), card.cardCompany(), card.cardName(),
             card.imageUrl(), benefit, ratePercent(benefit, amount), pick.result().confirmedOnly(), impact, message,
-            reasons);
+            reasons, pick.rewardUnit());
     }
 
     /** 금액을 모를 때: 대표 금액으로 구간마다 가장 유리한 카드를 구한다. 유리한 카드가 없는 구간은 뺀다. */
     private ManualRecommendationResponse ranges(long userId, YearMonth month, List<OwnedCardResponse> candidates,
-                                                SpendingCategory category, Spending spending, String merchantName) {
+                                                SpendingCategory category, Spending spending, String merchantName,
+                                                boolean inStoreDirect) {
         int bestIndex = typicalRangeIndex(userId, category);
         List<RangeOption> options = new ArrayList<>();
         boolean confirmed = true;
         for (int i = 0; i < RANGE_AMOUNTS.length; i++) {
-            Scored best = rank(userId, month, candidates, category, RANGE_AMOUNTS[i], spending, merchantName).get(0);
+            Scored best = rank(userId, month, candidates, category, RANGE_AMOUNTS[i], spending,
+                merchantName, inStoreDirect).get(0);
             if (best.gain() > 0) {
                 options.add(new RangeOption(RANGE_LABELS[i], RANGE_AMOUNTS[i], i == bestIndex, comparison(best)));
                 confirmed &= best.result().confirmedOnly();
@@ -263,11 +268,12 @@ public class ManualRecommendationService {
 
     /** 모든 후보 카드의 늘어나는 혜택을 구해 큰 순서로 돌려준다. 같으면 보유카드 ID가 작은 쪽이 먼저다. */
     private List<Scored> rank(long userId, YearMonth month, List<OwnedCardResponse> candidates,
-                              SpendingCategory category, long amount, Spending spending, String merchantName) {
+                              SpendingCategory category, long amount, Spending spending, String merchantName,
+                              boolean inStoreDirect) {
         List<Scored> scored = new ArrayList<>();
         for (OwnedCardResponse card : candidates) {
             scored.add(score(userId, month, card, category, amount, spending.previousOf(card.cardId()),
-                spending.rulesOf(card.cardProductId()), merchantName));
+                spending.rulesOf(card.cardProductId()), merchantName, inStoreDirect));
         }
         scored.sort(Comparator.comparingLong(Scored::gain).reversed()
             .thenComparingLong(entry -> entry.card().cardId()));
@@ -276,14 +282,22 @@ public class ManualRecommendationService {
 
     /** Quote this purchase only. Previous approvals are replayed to determine the remaining wallets. */
     private Scored score(long userId, YearMonth month, OwnedCardResponse card, SpendingCategory category,
-                         long amount, long previousMonthSpend, List<CalculationRule> cardRules, String merchantName) {
+                         long amount, long previousMonthSpend, List<CalculationRule> cardRules, String merchantName,
+                         boolean inStoreDirect) {
         Preview preview = merchantName == null || merchantName.isBlank()
             ? purchaseBenefits.preview(userId, card.cardId(), card.cardProductId(), month,
                 category, amount, LocalDateTime.now(clock), previousMonthSpend, cardRules)
             : purchaseBenefits.preview(userId, card.cardId(), card.cardProductId(), month,
-                category, amount, LocalDateTime.now(clock), previousMonthSpend, cardRules, merchantName);
+                category, amount, LocalDateTime.now(clock), previousMonthSpend, cardRules,
+                merchantName, inStoreDirect);
+        Set<String> units = cardRules.stream()
+            .filter(rule -> rule.id() != null
+                && preview.purchase().benefitByRule().getOrDefault(String.valueOf(rule.id()), 0L) > 0)
+            .map(rule -> "POINT".equals(rule.rewardUnit()) ? "POINT" : "KRW")
+            .collect(Collectors.toSet());
+        String rewardUnit = units.size() > 1 ? "MIXED" : units.stream().findFirst().orElse("KRW");
         return new Scored(card, preview.purchase().totalBenefit(), preview.beforeByRule(),
-            preview.purchase(), preview.monthBenefitAfter());
+            preview.purchase(), preview.monthBenefitAfter(), rewardUnit);
     }
 
     /** 가장 유리한 카드의 혜택 비율, 이번 달 실적, 추천 이유. */
@@ -321,7 +335,8 @@ public class ManualRecommendationService {
         return new Card(card.cardId(), card.cardProductId(), card.cardCompany(), card.cardName(), card.imageUrl(),
             best.gain(), ratePercent(best.gain(), amount), performance, reasons, best.result().confirmedOnly(),
             best.result().notes(), planImpact(userId, month, card, category, amount, spending),
-            evidence.find(card.cardProductId(), best.beforeByRule(), best.result().benefitByRule()));
+            evidence.find(card.cardProductId(), best.beforeByRule(), best.result().benefitByRule()),
+            best.rewardUnit());
     }
 
     /**
@@ -375,7 +390,7 @@ public class ManualRecommendationService {
     private static Comparison comparison(Scored scored) {
         OwnedCardResponse card = scored.card();
         return new Comparison(card.cardId(), card.cardProductId(), card.cardCompany(), card.cardName(),
-            card.imageUrl(), Math.max(0, scored.gain()));
+            card.imageUrl(), Math.max(0, scored.gain()), scored.rewardUnit());
     }
 
     /** 이번 결제 금액 대비 예상 혜택의 비율(%). 소수 둘째 자리까지. */
@@ -384,7 +399,9 @@ public class ManualRecommendationService {
     }
 
     private static String message(Scored best) {
-        return "추천 카드는 '%s'이고, 이번 결제의 예상 혜택은 %s원이에요.".formatted(best.card().cardName(), won(best.gain()));
+        String suffix = "POINT".equals(best.rewardUnit()) ? "P" : "MIXED".equals(best.rewardUnit()) ? "(혼합 단위)" : "원";
+        return "추천 카드는 '%s'이고, 이번 결제의 예상 혜택은 %s%s이에요."
+            .formatted(best.card().cardName(), won(best.gain()), suffix);
     }
 
     private static String won(long amount) {

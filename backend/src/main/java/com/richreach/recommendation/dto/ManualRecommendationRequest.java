@@ -9,10 +9,14 @@ package com.richreach.recommendation.dto;
  * @param amount   결제 금액(원). 1~100,000,000. 보내지 않으면(null) 금액 구간별 추천({@code RANGE})을 준다.
  * @param merchantName 선택한 가맹점 이름. 없으면 지정 가맹점 혜택을 계산하지 않는다.
  */
-public record ManualRecommendationRequest(String category, Long amount, String merchantName) {
+public record ManualRecommendationRequest(String category, Long amount, String merchantName, Boolean inStoreDirect) {
+
+    public ManualRecommendationRequest(String category, Long amount, String merchantName) {
+        this(category, amount, merchantName, null);
+    }
 
     public ManualRecommendationRequest(String category, Long amount) {
-        this(category, amount, null);
+        this(category, amount, null, null);
     }
 
 }

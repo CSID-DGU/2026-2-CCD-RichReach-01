@@ -116,6 +116,7 @@ class CardRecommendationView extends StatelessWidget {
             highlighted: true,
             card: pick.card,
             expectedBenefit: pick.expectedBenefit,
+            rewardUnit: pick.rewardUnit,
             benefitLabel: pick.benefitLabel,
             planImpact: pick.planImpact,
             onPay: _pay(pick.card, pick.expectedBenefit),
@@ -127,6 +128,7 @@ class CardRecommendationView extends StatelessWidget {
             pill: const _Pill('즉시 할인 중심', minWidth: 95, subtle: true),
             card: r.card,
             expectedBenefit: r.expectedBenefit,
+            rewardUnit: r.rewardUnit,
             benefitLabel: r.benefitLabel,
             performanceNote: r.performanceNote,
             planImpact: r.planImpact,
@@ -137,6 +139,7 @@ class CardRecommendationView extends StatelessWidget {
             pill: const _Pill('추천'),
             card: r.card,
             expectedBenefit: r.expectedBenefit,
+            rewardUnit: r.rewardUnit,
             benefitLabel: r.benefitLabel,
             performanceNote: r.performanceNote,
             planImpact: r.planImpact,
@@ -168,7 +171,7 @@ class CardRecommendationView extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      formatWon(other.expectedBenefit),
+                      formatBenefit(other.expectedBenefit, other.rewardUnit),
                       style: AppTextStyles.body.copyWith(
                         fontSize: 11,
                         height: 1.35,
@@ -209,6 +212,7 @@ class _RecommendedCard extends StatelessWidget {
     required this.pill,
     required this.card,
     required this.expectedBenefit,
+    this.rewardUnit = 'KRW',
     required this.benefitLabel,
     this.performanceNote,
     this.planImpact,
@@ -219,6 +223,7 @@ class _RecommendedCard extends StatelessWidget {
   final Widget pill;
   final OwnedCard card;
   final int expectedBenefit;
+  final String rewardUnit;
   final String benefitLabel;
   final String? performanceNote;
   final String? planImpact;
@@ -281,7 +286,7 @@ class _RecommendedCard extends StatelessWidget {
                   children: [
                     Text('이번 결제로 받을 수 있는 예상 혜택 금액', style: secondary),
                     Text(
-                      formatWon(expectedBenefit),
+                      formatBenefit(expectedBenefit, rewardUnit),
                       style: AppTextStyles.bodyStrong.copyWith(fontSize: 22),
                     ),
                   ],

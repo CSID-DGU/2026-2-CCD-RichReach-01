@@ -80,14 +80,23 @@ public record ManualRecommendationResponse(
         boolean confirmedOnly,
         List<String> notes,
         PlanImpact planImpact,
-        List<AppliedRuleEvidence> ruleEvidence) {
+        List<AppliedRuleEvidence> ruleEvidence,
+        String rewardUnit) {
+
+        public Card(long cardId, long cardProductId, CardCompany cardCompany, String cardName, String imageUrl,
+                    long expectedBenefit, double benefitRatePercent, Performance performance, List<String> reasons,
+                    boolean confirmedOnly, List<String> notes, PlanImpact planImpact,
+                    List<AppliedRuleEvidence> ruleEvidence) {
+            this(cardId, cardProductId, cardCompany, cardName, imageUrl, expectedBenefit, benefitRatePercent,
+                performance, reasons, confirmedOnly, notes, planImpact, ruleEvidence, "KRW");
+        }
 
         /** 결제 후 플랜 변화를 모르는 카드. 플랜 변화가 없는 곳에서 쓰는 생성자다. */
         public Card(long cardId, long cardProductId, CardCompany cardCompany, String cardName, String imageUrl,
                     long expectedBenefit, double benefitRatePercent, Performance performance, List<String> reasons,
                     boolean confirmedOnly, List<String> notes) {
             this(cardId, cardProductId, cardCompany, cardName, imageUrl, expectedBenefit, benefitRatePercent,
-                performance, reasons, confirmedOnly, notes, null, List.of());
+                performance, reasons, confirmedOnly, notes, null, List.of(), "KRW");
         }
 
     }
@@ -133,7 +142,8 @@ public record ManualRecommendationResponse(
         boolean confirmedOnly,
         PlanImpact planImpact,
         String message,
-        List<String> reasons) {
+        List<String> reasons,
+        String rewardUnit) {
 
     }
 
@@ -156,7 +166,13 @@ public record ManualRecommendationResponse(
         CardCompany cardCompany,
         String cardName,
         String imageUrl,
-        long expectedBenefit) {
+        long expectedBenefit,
+        String rewardUnit) {
+
+        public Comparison(long cardId, long cardProductId, CardCompany cardCompany, String cardName,
+                          String imageUrl, long expectedBenefit) {
+            this(cardId, cardProductId, cardCompany, cardName, imageUrl, expectedBenefit, "KRW");
+        }
 
     }
 

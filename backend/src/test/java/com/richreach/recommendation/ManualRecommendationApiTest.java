@@ -247,6 +247,28 @@ class ManualRecommendationApiTest {
     }
 
     @Test
+    @DisplayName("선택한 마트 브랜드와 오프라인 직접 결제 확인을 수동 추천 API가 계산기까지 전달한다")
+    void merchantAndDirectRouteReachCalculator() throws Exception {
+        long product = insertProduct("마트직접결제카드");
+        jdbc.update("INSERT INTO benefit_rules (card_product_id,source_benefit_id,benefit_type,category,category_name,"
+                + "merchants,target_raw,payment_methods,rate_percent,reward_unit,monthly_limit,monthly_limit_status,"
+                + "rule_mode,review_status,rule_engine_ready,source_scope_id,extraction_method) "
+                + "VALUES (? ,?, 'DISCOUNT','LARGE_MART','대형마트','이마트|롯데마트|홈플러스',"
+                + "'이마트|롯데마트|홈플러스','IN_STORE_DIRECT',10,'KRW',5000,'LIMITED','BASE',"
+                + "'SNAPSHOT_FIELDS_REVIEWED',true,'scope-mart','TABLE')",
+            product, "rec-rule-" + SEQUENCE.incrementAndGet());
+        syncCards("마트직접결제카드");
+        recommend(token, "{\"category\":\"CONVENIENCE_STORE\",\"amount\":100000,"
+            + "\"merchantName\":\"이마트\",\"inStoreDirect\":true}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.card.expectedBenefit").value(5000));
+        recommend(token, "{\"category\":\"CONVENIENCE_STORE\",\"amount\":100000,"
+            + "\"merchantName\":\"이마트\"}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.type").value("TEXT"));
+    }
+
+    @Test
     @DisplayName("이번 달 월 한도를 이미 다 채운 카드는 빠지고, 한도가 남은 카드가 추천된다")
     void skipsACardWhoseMonthlyLimitIsUsedUp() throws Exception {
         long strong = insertProduct("추천에이카드");

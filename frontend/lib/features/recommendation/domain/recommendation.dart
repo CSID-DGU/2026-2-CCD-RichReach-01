@@ -26,6 +26,7 @@ class CardRecommendation extends Recommendation {
     this.planImpact,
     this.amount,
     this.planPick,
+    this.rewardUnit = 'KRW',
   });
 
   final SpendingCategory category;
@@ -33,6 +34,7 @@ class CardRecommendation extends Recommendation {
 
   /// 원 단위 예상 혜택
   final int expectedBenefit;
+  final String rewardUnit;
 
   /// 적용되는 혜택 (예: "외식 10% 할인")
   final String benefitLabel;
@@ -69,6 +71,7 @@ class CardRecommendation extends Recommendation {
         planImpact: planImpact,
         amount: amount,
         planPick: pick,
+        rewardUnit: rewardUnit,
       );
 
   @override
@@ -86,12 +89,14 @@ class PlanPick {
     required this.benefitLabel,
     required this.planImpact,
     required this.reasons,
+    this.rewardUnit = 'KRW',
   });
 
   final OwnedCard card;
 
   /// 원 단위 이 카드로 결제했을 때의 예상 혜택
   final int expectedBenefit;
+  final String rewardUnit;
 
   /// 예: "카페 10% 혜택"
   final String benefitLabel;
@@ -103,10 +108,11 @@ class PlanPick {
 
 /// 다른 카드와 비교 한 줄.
 class CardComparison {
-  const CardComparison({required this.card, required this.expectedBenefit});
+  const CardComparison({required this.card, required this.expectedBenefit, this.rewardUnit = 'KRW'});
 
   final OwnedCard card;
   final int expectedBenefit;
+  final String rewardUnit;
 }
 
 /// 금액을 모를 때: 금액 구간별로 유리한 카드 (RECOMMEND-03).

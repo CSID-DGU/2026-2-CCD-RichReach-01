@@ -203,4 +203,59 @@ class PurchaseBenefitMathTest {
         assertThat(result.get(2L).totalBenefit()).isEqualTo(1_000L); // mart's own monthly cap is spent; base remains
         assertThat(result.get(3L).totalBenefit()).isEqualTo(1_000L);
     }
+
+    @Test
+    void namedMartBrandsAllMatchButGenericMartDoesNot() {
+        CalculationRule mart = new CalculationRule(41L, Set.of(SpendingCategory.CONVENIENCE_STORE), false, true,
+            BigDecimal.TEN, "KRW", 5_000L, null, null, null, null, null, null, null,
+            "PREFER_HIGHER", 400_000L, null, true, null, null, null, null,
+            "이마트|홈플러스|롯데마트", "EMART|HOMEPLUS|LOTTE_MART", null, "마트");
+        for (String brand : List.of("이마트", "롯데마트", "홈플러스")) {
+            BenefitPurchase purchase = new BenefitPurchase(1L, LocalDateTime.of(2026, 12, 6, 12, 0),
+                SpendingCategory.CONVENIENCE_STORE, 100_000L, true, false, brand);
+            assertThat(PurchaseBenefitMath.calculate(List.of(mart), List.of(purchase), 400_000L, true)
+                .get(1L).totalBenefit()).as(brand).isEqualTo(5_000L);
+        }
+        BenefitPurchase generic = new BenefitPurchase(2L, LocalDateTime.of(2026, 12, 6, 12, 0),
+            SpendingCategory.CONVENIENCE_STORE, 100_000L, true, false, "마트");
+        assertThat(PurchaseBenefitMath.calculate(List.of(mart), List.of(generic), 400_000L, true)
+            .get(2L).totalBenefit()).isZero();
+        BenefitPurchase branch = new BenefitPurchase(3L, LocalDateTime.of(2026, 12, 6, 12, 0),
+            SpendingCategory.CONVENIENCE_STORE, 100_000L, true, false, "이마트 용산점");
+        BenefitPurchase ssm = new BenefitPurchase(4L, LocalDateTime.of(2026, 12, 6, 12, 0),
+            SpendingCategory.CONVENIENCE_STORE, 100_000L, true, false, "이마트 에브리데이 강남점");
+        assertThat(PurchaseBenefitMath.calculate(List.of(mart), List.of(branch), 400_000L, true)
+            .get(3L).totalBenefit()).isEqualTo(5_000L);
+        assertThat(PurchaseBenefitMath.calculate(List.of(mart), List.of(ssm), 400_000L, true)
+            .get(4L).totalBenefit()).isZero();
+    }
+
+    @Test
+    void directCardPaymentRuleIsAllowedButOtherPaymentRouteIsNotAssumed() {
+        CalculationRule direct = new CalculationRule(50L, Set.of(SpendingCategory.CONVENIENCE_STORE),
+            false, true, BigDecimal.TEN, "KRW", 5_000L, null, null, null, null, null, null, null,
+            "BASE", null, null, true, null, null, null, null, "이마트", null, "DIRECT_CARD", "이마트");
+        BenefitPurchase purchase = new BenefitPurchase(1L, LocalDateTime.of(2026, 12, 6, 12, 0),
+            SpendingCategory.CONVENIENCE_STORE, 100_000L, true, false, "이마트");
+        assertThat(PurchaseBenefitMath.calculate(List.of(direct), List.of(purchase), 0L, true)
+            .get(1L).totalBenefit()).isEqualTo(5_000L);
+        CalculationRule payOnly = new CalculationRule(51L, Set.of(SpendingCategory.CONVENIENCE_STORE),
+            false, true, BigDecimal.TEN, "KRW", 5_000L, null, null, null, null, null, null, null,
+            "BASE", null, null, true, null, null, null, null, "이마트", null, "KB_PAY", "이마트");
+        assertThat(PurchaseBenefitMath.calculate(List.of(payOnly), List.of(purchase), 0L, true)
+            .get(1L).totalBenefit()).isZero();
+    }
+
+    @Test
+    void outbackDiscountNeedsPerformanceAndStopsAtMonthlyCap() {
+        CalculationRule dining = new CalculationRule(42L, Set.of(SpendingCategory.DINING), false, false,
+            BigDecimal.TEN, "KRW", 5_000L, null, null, null, null, null, null, null,
+            "ADDITIONAL", 600_000L, null, true);
+        BenefitPurchase outback = new BenefitPurchase(1L, LocalDateTime.of(2026, 12, 6, 12, 0),
+            SpendingCategory.DINING, 100_000L, true, false, "아웃백");
+        assertThat(PurchaseBenefitMath.calculate(List.of(dining), List.of(outback), 599_999L, true)
+            .get(1L).totalBenefit()).isZero();
+        assertThat(PurchaseBenefitMath.calculate(List.of(dining), List.of(outback), 600_000L, true)
+            .get(1L).totalBenefit()).isEqualTo(5_000L);
+    }
 }

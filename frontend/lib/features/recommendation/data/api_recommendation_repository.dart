@@ -56,6 +56,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
         merchant:
             RecommendationQuestion.merchantOf(question) ??
             _lastMerchant(previous),
+        inStoreDirect: _inStoreDirect(question, previous),
       );
     } on ApiException catch (error) {
       if (error.code == invalidRequestCode) {
@@ -73,6 +74,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
     SpendingCategory category, {
     required int? amount,
     required String? merchant,
+    required bool inStoreDirect,
   }) async {
     // 보유카드 목록은 요청과 함께 받아 둔다. 요청이 실패하면 카드 목록 결과는 버린다.
     final ownedCards = _cards.fetchCards(const [])..ignore();
@@ -83,6 +85,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
         'amount': ?amount,
         // 지정 가맹점 혜택 계산에 사용한다. 없으면 해당 혜택은 계산하지 않는다.
         'merchantName': ?merchant,
+        if (inStoreDirect) 'inStoreDirect': true,
       },
       parse: (data) => data as Map,
     );
@@ -102,6 +105,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
         'message': _clip(question),
         'history': historyOf(previous),
         'confirmedCategory': null,
+        if (_inStoreDirect(question, previous)) 'inStoreDirect': true,
       },
       parse: (data) => data as Map,
     );
@@ -175,6 +179,16 @@ class ApiRecommendationRepository implements RecommendationRepository {
     return null;
   }
 
+  /// 사용자가 오프라인 매장 방문을 명시한 경우에만 직접 결제로 본다.
+  static bool _inStoreDirect(String question, List<ChatMessage> previous) {
+    final combined = '$question ${previous.whereType<UserMessage>().map((m) => m.text).join(' ')}';
+    if (combined.contains('온라인') || combined.contains('배달') || combined.contains('상품권')) {
+      return false;
+    }
+    return combined.contains('갈 건데') || combined.contains('갈건데') ||
+        combined.contains('매장에서') || combined.contains('직접 결제');
+  }
+
   static final _categories = {
     for (final c in SpendingCategory.values) c.code: c,
   };
@@ -211,6 +225,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
           amount: (json['parsed'] as Map?)?['amount'] as int?,
           card: cardOf(card),
           expectedBenefit: benefit,
+          rewardUnit: card['rewardUnit'] as String? ?? 'KRW',
           benefitLabel: rate == null
               ? '${category.label} 혜택'
               : '${category.label} ${percentLabel(rate)} 혜택',
@@ -225,6 +240,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
               CardComparison(
                 card: cardOf(other as Map),
                 expectedBenefit: other['expectedBenefit'] as int? ?? 0,
+                rewardUnit: other['rewardUnit'] as String? ?? 'KRW',
               ),
           ],
         );
@@ -238,7 +254,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
                 // 대표 금액으로 계산한 추정값이라 대표 금액을 같이 보여준다.
                 note:
                     '${formatWon(range['amount'] as int? ?? 0)} 결제 시 '
-                    '약 ${formatWon(card['expectedBenefit'] as int? ?? 0)} 혜택',
+                    '약 ${formatBenefit(card['expectedBenefit'] as int? ?? 0, card['rewardUnit'] as String?)} 혜택',
                 isBest: range['best'] as bool? ?? false,
               ),
         ];
@@ -269,6 +285,7 @@ class ApiRecommendationRepository implements RecommendationRepository {
     return PlanPick(
       card: cardOf(json),
       expectedBenefit: benefit,
+      rewardUnit: json['rewardUnit'] as String? ?? 'KRW',
       benefitLabel: benefit > 0 && rate != null
           ? '${category.label} ${percentLabel(rate)} 혜택'
           : '${category.label} 추가 혜택 없음',

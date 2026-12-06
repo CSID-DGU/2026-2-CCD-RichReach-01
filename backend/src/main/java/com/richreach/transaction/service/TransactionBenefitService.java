@@ -111,9 +111,18 @@ public class TransactionBenefitService {
     public Preview preview(long userId, long cardId, long productId, YearMonth month,
                            SpendingCategory category, long amount, LocalDateTime at, long previousMonthSpend,
                            List<CalculationRule> rules, String merchantName) {
+        return preview(userId, cardId, productId, month, category, amount, at,
+            previousMonthSpend, rules, merchantName, false);
+    }
+
+    @Transactional(readOnly = true)
+    public Preview preview(long userId, long cardId, long productId, YearMonth month,
+                           SpendingCategory category, long amount, LocalDateTime at, long previousMonthSpend,
+                           List<CalculationRule> rules, String merchantName, boolean inStoreDirect) {
         List<BenefitPurchase> purchases = new ArrayList<>(purchases(userId, new Key(cardId, month)));
         long candidateId = -1L;
-        purchases.add(new BenefitPurchase(candidateId, at, category, amount, true, false, merchantName));
+        purchases.add(new BenefitPurchase(candidateId, at, category, amount, true, false,
+            merchantName, inStoreDirect));
         Map<Long, BenefitResult> calculated = rules == null
             ? calculator.calculatePurchases(productId, purchases, previousMonthSpend)
             : calculator.calculatePurchases(productId, purchases, previousMonthSpend, rules);

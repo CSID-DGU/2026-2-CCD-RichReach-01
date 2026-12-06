@@ -2,6 +2,7 @@ package com.richreach.report.calculation;
 
 import com.richreach.benefit.dto.BenefitResult;
 import com.richreach.benefit.service.BenefitRuleSupport;
+import com.richreach.benefit.service.PurchaseRuleMatcher;
 import com.richreach.card.dto.CalculationRule;
 import com.richreach.report.dto.ReportCard;
 import com.richreach.report.dto.ReportTransaction;
@@ -23,6 +24,7 @@ public final class ReportBenefitDiagnostics {
             .filter(CalculationRule::ruleEngineReady)
             .filter(BenefitRuleSupport::usableForPurchases)
             .filter(rule -> rule.allMerchants() || rule.categories().contains(purchase.category()))
+            .filter(rule -> PurchaseRuleMatcher.matches(rule, purchase.toPurchase()))
             .filter(rule -> rule.perTransactionMinKrw() == null
                 || purchase.netAmount() >= rule.perTransactionMinKrw()).toList();
         if (matches.isEmpty() || !card.previousMonthSpendKnown()) return new Flags(false, false);

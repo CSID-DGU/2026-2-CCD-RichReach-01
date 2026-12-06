@@ -192,6 +192,30 @@ void main() {
       expect(card.alternatives.single.expectedBenefit, 5000);
     });
 
+    test('마트 브랜드 선택 뒤 금액을 입력해도 가맹점과 직접 결제 여부가 유지된다', () async {
+      final server = _FakeServer((_) => _ok({
+        ..._rangeResponse,
+        'parsed': {'category': 'CONVENIENCE_STORE', 'amount': null},
+      }));
+      final repository = _repository(server);
+      const first = '마트 갈 건데 카드 뭐 써?';
+      final followUp = await repository.recommend(first) as FollowUpQuestion;
+      final selected = followUp.options.firstWhere((o) => o.label == '이마트').question;
+      final range = await repository.recommend(selected, previous: [
+        const UserMessage(first), AssistantMessage(followUp),
+      ]) as AmountRangeRecommendation;
+      expect(server.bodyOf(ApiPaths.recommendationManual)['merchantName'], '이마트');
+      expect(server.bodyOf(ApiPaths.recommendationManual)['inStoreDirect'], true);
+      await repository.recommend('10만 원', previous: [
+        const UserMessage(first), AssistantMessage(followUp),
+        UserMessage(selected), AssistantMessage(range),
+      ]);
+      final body = server.bodyOf(ApiPaths.recommendationManual);
+      expect(body['merchantName'], '이마트');
+      expect(body['amount'], 100000);
+      expect(body['inStoreDirect'], true);
+    });
+
     test('planRecommendation이 오면 플랜 중심 카드와 서버 문구를 쓴다', () async {
       final server = _FakeServer(
         (_) => _ok({
