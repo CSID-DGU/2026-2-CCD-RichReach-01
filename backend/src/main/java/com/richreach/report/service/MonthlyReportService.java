@@ -6,6 +6,7 @@ import com.richreach.global.exception.ErrorCode;
 import com.richreach.card.service.BenefitRuleQueryService;
 import com.richreach.card.service.BenefitMetaService;
 import com.richreach.codef.service.CollectionRangeQueryService;
+import com.richreach.plan.service.PlanQueryService;
 import com.richreach.report.dto.AssignmentResult;
 import com.richreach.report.dto.MonthlyReportResponse;
 import com.richreach.report.dto.MonthlyReportResponse.CardBenefit;
@@ -59,6 +60,7 @@ public class MonthlyReportService {
     private final ReportBudgetAdjustmentService budgetAdjustments;
     private final ReportCoverage coverage;
     private final TransactionSummaryService transactions;
+    private final PlanQueryService plans;
     private final CollectionRangeQueryService collectionRanges;
     private final Clock clock;
 
@@ -132,8 +134,9 @@ public class MonthlyReportService {
             collected.collectedFrom(), collectionState.name(),
             collectionRanges.collectedThrough(userId).orElse(null));
         var budgetProposal = performanceUnknown ? null : budgetAdjustments.proposal(input);
-        Summary summary = summarize(input, result, optimized, calculable, calculated, comparisonReady,
-            budgetProposal);
+        // 예상 혜택은 그 달 플랜의 값이다. 플랜이 없으면 null이고, 재배분 혜택(O)은 comparison에 따로 있다.
+        Long plannedBenefit = plans.findExpectedBenefit(userId, month).stream().boxed().findFirst().orElse(null);
+        Summary summary = summarize(input, result, plannedBenefit, calculable, calculated, budgetProposal);
         return Optional.of(new MonthlyReportResponse(month.toString(), inProgress,
             LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS), status,
             result.confirmedOnly() && optimized.confirmedOnly()
@@ -145,9 +148,8 @@ public class MonthlyReportService {
             benefitMeta.get().sourceSnapshotDate()));
     }
 
-    private static Summary summarize(ReportInput input, AssignmentResult result,
-                                     AssignmentResult optimized, Predicate<ReportTransaction> calculable, int calculated,
-                                     boolean comparisonReady,
+    private static Summary summarize(ReportInput input, AssignmentResult result, Long plannedBenefit,
+                                     Predicate<ReportTransaction> calculable, int calculated,
                                      ReportBudgetAdjustmentService.Proposal proposal) {
         Map<Long, Long> benefits = result.assignments().stream()
             .collect(Collectors.toMap(TransactionAssignment::transactionId, TransactionAssignment::benefit));
@@ -174,8 +176,7 @@ public class MonthlyReportService {
         // 계산한 거래가 하나도 없으면 0원이 아니라 계산 불가다.
         Long received = calculated == 0 ? null : input.transactions().stream()
             .filter(calculable).mapToLong(t -> benefits.getOrDefault(t.transactionId(), 0L)).sum();
-        Long expected = comparisonReady && optimized.status().hasResult() ? optimized.totalBenefit() : null;
-        return new Summary(received, expected, first(cards, CardBenefit::benefit), first(categories, CategoryBenefit::benefit),
+        return new Summary(received, plannedBenefit,first(cards, CardBenefit::benefit), first(categories, CategoryBenefit::benefit),
             cards, categories, proposal == null ? List.of() : proposal.adjustments(),
             proposal == null ? null : proposal.budget());
     }

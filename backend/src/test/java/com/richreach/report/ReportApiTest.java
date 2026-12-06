@@ -18,6 +18,11 @@ import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefConnectionRepository;
 import com.richreach.codef.repository.CodefOrgAccountRepository;
 import com.richreach.global.category.SpendingCategory;
+import com.richreach.plan.entity.MonthlyPlan;
+import com.richreach.plan.entity.PlanStrategy;
+import com.richreach.plan.entity.SpendingProfile;
+import com.richreach.plan.repository.MonthlyPlanRepository;
+import com.richreach.plan.repository.SpendingProfileRepository;
 import com.richreach.transaction.SelectedCards;
 import com.richreach.transaction.dto.CollectedTransaction;
 import com.richreach.transaction.service.TransactionStoreService;
@@ -28,6 +33,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.Base64;
 import java.util.List;
@@ -98,6 +104,10 @@ class ReportApiTest {
     private AuthTokenService authTokenService;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private MonthlyPlanRepository plans;
+    @Autowired
+    private SpendingProfileRepository profiles;
 
     private User user;
     private String token;
@@ -119,6 +129,8 @@ class ReportApiTest {
     @AfterEach
     void cleanUp() {
         jdbc.update("delete from card_transactions");
+        jdbc.update("delete from monthly_plans");
+        jdbc.update("delete from spending_profiles");
         jdbc.update("delete from user_cards");
         jdbc.update("delete from benefit_rules where source_benefit_id like 'report-rule-%'");
         SelectedCards.cleanUp(jdbc);
@@ -191,7 +203,9 @@ class ReportApiTest {
             .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(3))
             // 1,000 + 500(한도) + 200
             .andExpect(jsonPath("$.data.summary.receivedBenefit").value(1_700))
-            .andExpect(jsonPath("$.data.summary.expectedBenefit").value(1_700))
+            // 그 달 플랜이 없으면 예상 혜택은 null이고, 재배분 혜택(O)은 comparison에만 있다.
+            .andExpect(jsonPath("$.data.summary.expectedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.comparison.reallocatedBenefit").value(1_700))
             .andExpect(jsonPath("$.data.comparison.mode").value("PRE_JOIN"))
             .andExpect(jsonPath("$.data.comparison.basis").value("ACTUAL"))
             .andExpect(jsonPath("$.data.comparison.improvementRate").doesNotExist())
@@ -210,6 +224,24 @@ class ReportApiTest {
             .getResponse().getContentAsString();
         assertThat(JsonPath.<Integer>read(summary, "$.data.benefitAmount"))
             .isEqualTo(JsonPath.<Integer>read(body, "$.data.summary.receivedBenefit"));
+    }
+
+    @Test
+    @DisplayName("예상 혜택은 그 달 플랜의 마지막 버전 값이고, 재배분 혜택(O)과 따로 온다")
+    void expectedBenefitIsThePlanBenefit() throws Exception {
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0);
+        SpendingProfile profile = profiles.save(SpendingProfile.create(user.getId(), YearMonth.of(2026, 11),
+            LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31)));
+        plans.save(MonthlyPlan.create(user.getId(), profile.getId(), YearMonth.of(2026, 11), PlanStrategy.CP_SAT, 1,
+            100_000, 1_000));
+        plans.save(MonthlyPlan.create(user.getId(), profile.getId(), YearMonth.of(2026, 11), PlanStrategy.CP_SAT, 2,
+            100_000, 4_321));
+        long planCount = plans.count();
+
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.summary.expectedBenefit").value(4_321))
+            .andExpect(jsonPath("$.data.comparison.reallocatedBenefit").value(1_500));
+        assertThat(plans.count()).isEqualTo(planCount); // 리포트는 플랜을 만들거나 바꾸지 않는다
     }
 
     @Test
@@ -248,7 +280,7 @@ class ReportApiTest {
             .andExpect(jsonPath("$.data.defaultMonth").value("2026-11"));
         api(token, "/api/reports?month=2026-11")
             .andExpect(jsonPath("$.data.summary.receivedBenefit").value(200))
-            .andExpect(jsonPath("$.data.summary.expectedBenefit").value(1_500))
+            .andExpect(jsonPath("$.data.summary.expectedBenefit").doesNotExist())
             .andExpect(jsonPath("$.data.comparison.mode").value("PRE_JOIN"))
             .andExpect(jsonPath("$.data.comparison.actualBenefit").value(200))
             .andExpect(jsonPath("$.data.comparison.reallocatedBenefit").value(1_500))

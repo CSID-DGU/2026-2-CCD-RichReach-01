@@ -2,7 +2,7 @@
 
 기존 `GET /api/reports/months`와 `GET /api/reports?month=yyyy-MM` 경로를 유지한다. 카드 동기화 및 분석 카드 선택 후 월 목록과 상세 캐시를 갱신한다. 12월 가입자가 11월 거래를 동기화하면 지난달이 `defaultMonth`이며, 과거 플랜은 필요 없다. 월 목록은 가입 월(KST) 직전 달부터 현재 달까지만 담는다.
 
-상세 응답의 기존 `summary`는 유지하고 `comparison`, `missedBenefit`, `sourceSnapshotDate`를 추가한다. `sourceSnapshotDate`는 기존 카드 상품 원문 수집일 중 가장 오래된 날짜이며 현재 약관 버전이나 지급 확정일이 아니다. `summary.receivedBenefit`은 A(실제 사용 카드), `summary.expectedBenefit`은 O(재배분)다. REPORT-02 `missedBenefit.amount`는 O−A다. REPORT-03의 `comparison.mode=PRE_JOIN`이면 `additionalBenefit` 및 업종별 차액은 O−A이며, `POST_JOIN`이고 B를 계산할 수 있으면 O−B다. 세 화면은 같은 상세 응답을 공유한다.
+상세 응답의 기존 `summary`는 유지하고 `comparison`, `missedBenefit`, `sourceSnapshotDate`를 추가한다. `sourceSnapshotDate`는 기존 카드 상품 원문 수집일 중 가장 오래된 날짜이며 현재 약관 버전이나 지급 확정일이 아니다. `summary.receivedBenefit`은 A(실제 사용 카드), `summary.expectedBenefit`은 그 달 플랜의 예상 혜택(`GET /api/plans`의 `expectedBenefit`, 마지막 버전)이고, 그 달에 플랜이 없으면 `null`이다. 재배분 혜택 O는 `comparison.reallocatedBenefit`이다. REPORT-02 `missedBenefit.amount`는 O−A다. REPORT-03의 `comparison.mode=PRE_JOIN`이면 `additionalBenefit` 및 업종별 차액은 O−A이며, `POST_JOIN`이고 B를 계산할 수 있으면 O−B다. 세 화면은 같은 상세 응답을 공유한다.
 
 ```json
 {
@@ -55,7 +55,7 @@ JDK 21과 Docker MySQL(Testcontainers)을 켜고 `cd backend && ./gradlew test -
 
 서버 응답 형식은 위와 같고, 화면은 Figma `05 Report UI`를 따른다. 위 본문과 다른 부분은 아래와 같다.
 
-- REPORT-01: 혜택 실현률 도넛 = A ÷ O(`receivedBenefit ÷ expectedBenefit`). `FEASIBLE`도 표시하고, `FAILED`이거나 값이 없으면 숨긴다.
+- REPORT-01: 예상 혜택 달성률 도넛 = A ÷ 플랜 예상 혜택(`receivedBenefit ÷ expectedBenefit`). 그 달 플랜이 없어 `expectedBenefit`이 `null`이면 숨긴다. 재배분 혜택(O)은 `comparison.reallocatedBenefit`이다.
 - REPORT-03: 가입 전(`PRE_JOIN`)도 제목 "Benefit Gap", "기존 방식 대비 (최대) 예상 추가 혜택", 예상 개선율 도넛을 보여 준다. 가입 전에는 실제 사용(A)이 기존 방식이라 개선율은 앱이 (O − A) ÷ A로 계산한다(`improvementRate`가 오면 그 값을 쓴다).
 - REPORT-03 시뮬레이션 기준은 Figma 세 줄 그대로이고, `cardBasis`·`sourceSnapshotDate` 줄은 넣지 않는다. `comparison.note`는 비교 금액을 숨길 때만 보여 준다.
 - 디자인이 없어 숨긴 것: 카드 전환 상세(`cardTransitions`), 카드별 혜택·놓친 거래 전체 시트, 거래 상세 시트(`...BenefitByRule`), 예산 화면의 리포트 예산 제안(`nextMonthProposedBudget`). 카드별 혜택과 놓친 거래는 목록에 모두 보여 준다.

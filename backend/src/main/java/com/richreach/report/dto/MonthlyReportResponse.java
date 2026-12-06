@@ -43,7 +43,8 @@ public record MonthlyReportResponse(String month, boolean inProgress, LocalDateT
 
     /**
      * @param receivedBenefit      실제 사용한 카드 기준의 예상 혜택(A). 계산한 거래가 없으면 {@code null}이다.
-     * @param expectedBenefit      같은 소비를 다시 배분했을 때의 예상 혜택(O). 계산 불가면 {@code null}이다.
+     * @param expectedBenefit      그 달 플랜의 예상 혜택({@code GET /api/plans}의 {@code expectedBenefit}, 마지막 버전). 그 달에 플랜이
+     *                             없으면 {@code null}이다. 같은 소비를 다시 배분한 혜택(O)은 {@code comparison.reallocatedBenefit}이다.
      * @param bestCard             혜택이 가장 큰 카드. 혜택이 없으면 {@code null}이다.
      * @param bestCategory         혜택이 가장 큰 업종. 혜택이 없으면 {@code null}이다.
      * @param cards                거래가 있는 카드별 혜택. 혜택이 큰 순서이고, 같으면 사용액이 큰 카드, 그다음 카드 ID 순이다.

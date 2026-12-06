@@ -12,6 +12,7 @@ import com.richreach.card.service.BenefitMetaService;
 import com.richreach.card.service.BenefitRuleQueryService;
 import com.richreach.codef.service.CollectionRangeQueryService;
 import com.richreach.global.category.SpendingCategory;
+import com.richreach.plan.service.PlanQueryService;
 import com.richreach.report.dto.AssignmentResult;
 import com.richreach.report.dto.AssignmentStatus;
 import com.richreach.report.dto.ReportCard;
@@ -35,6 +36,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -52,11 +54,13 @@ class MonthlyReportServiceTest {
         var budgets = mock(ReportBudgetAdjustmentService.class);
         var coverage = mock(ReportCoverage.class);
         var transactions = mock(TransactionSummaryService.class);
+        var plans = mock(PlanQueryService.class);
         var ranges = mock(CollectionRangeQueryService.class);
         var clock = Clock.fixed(Instant.parse("2026-12-06T03:00:00Z"), ZoneId.of("Asia/Seoul"));
         var service = new MonthlyReportService(loader, actual, habit, reallocation, history, users,
-            rules, meta, budgets, coverage, transactions, ranges, clock);
+            rules, meta, budgets, coverage, transactions, plans, ranges, clock);
         var month = YearMonth.of(2026, 11);
+        when(plans.findExpectedBenefit(1, month)).thenReturn(OptionalLong.of(4_321));
         var input = new ReportInput(1, month, List.of(
             new ReportTransaction(1, LocalDateTime.of(2026,11,3,12,0), SpendingCategory.CAFE, 10_000, 11, true, false),
             new ReportTransaction(2, LocalDateTime.of(2026,11,4,12,0), SpendingCategory.CAFE, 10_000, 12, true, false)),
@@ -87,6 +91,8 @@ class MonthlyReportServiceTest {
         assertThat(report.summary().cards()).extracting(c -> c.benefit()).contains(1_000L).containsNull();
         assertThat(report.comparison().actualBenefit()).isEqualTo(1_000);
         assertThat(report.comparison().additionalBenefit()).isNull();
+        // 전월 실적을 몰라 비교는 꺼져도, 그 달 플랜의 예상 혜택은 그대로 내려간다.
+        assertThat(report.summary().expectedBenefit()).isEqualTo(4_321L);
         assertThat(report.dataStatus().calculatedCount()).isEqualTo(1);
         assertThat(report.dataStatus().collectedThrough()).isEqualTo(LocalDate.of(2026,11,30));
     }
