@@ -67,14 +67,21 @@ public class MonthlyReportService {
     @Transactional(readOnly = true)
     public ReportMonthsResponse months(long userId) {
         YearMonth current = YearMonth.now(clock);
-        // 가입 월 직전 달부터만 보여 준다. 가입 직전 달은 첫 동기화로 가져온 지난달 거래를 위해 남긴다.
-        YearMonth earliest = YearMonth.from(joinedAt(userId)).minusMonths(1);
+        YearMonth earliest = earliestMonth(joinedAt(userId));
         List<YearMonth> months = transactions.transactionMonths(userId).stream()
             .filter(month -> !month.isAfter(current) && !month.isBefore(earliest)).toList();
         Optional<YearMonth> latestPast = months.stream().filter(month -> month.isBefore(current)).findFirst();
         YearMonth first = latestPast.orElse(months.isEmpty() ? null : months.get(0));
         return new ReportMonthsResponse(months.stream().map(YearMonth::toString).toList(),
             first == null ? null : first.toString());
+    }
+
+    /**
+     * 리포트를 볼 수 있는 가장 이른 달. 가입 월 직전 달이다. 가입 직전 달은 첫 동기화로 가져온 지난달 거래를 위해 남긴다.
+     * 달 목록과 리포트 조회가 같은 기준을 쓴다.
+     */
+    private static YearMonth earliestMonth(LocalDateTime joinedAt) {
+        return YearMonth.from(joinedAt).minusMonths(1);
     }
 
     private LocalDateTime joinedAt(long userId) {
@@ -84,7 +91,8 @@ public class MonthlyReportService {
     }
 
     /**
-     * 그 달의 리포트. 형식이 틀리거나 아직 오지 않은 달이면 400({@code COMMON-400})이다. 유효한 거래가 없으면 비어 있다.
+     * 그 달의 리포트. 형식이 틀리거나 아직 오지 않은 달이면 400({@code COMMON-400})이다. 유효한 거래가 없거나 달 목록에 없는
+     * 달(가입 월 직전 달보다 이전)이면 비어 있다.
      */
     @Transactional(readOnly = true)
     public Optional<MonthlyReportResponse> report(long userId, String requestedMonth) {
@@ -93,12 +101,15 @@ public class MonthlyReportService {
         if (month.isAfter(current)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE, "아직 오지 않은 달입니다.");
         }
+        LocalDateTime joinedAt = joinedAt(userId);
+        if (month.isBefore(earliestMonth(joinedAt))) {
+            return Optional.empty();
+        }
         ReportInput input = loader.load(userId, month);
         if (input.validTransactionCount() == 0) {
             return Optional.empty();
         }
         AssignmentResult result = actual.calculate(input);
-        LocalDateTime joinedAt = joinedAt(userId);
         boolean preJoin = month.isBefore(YearMonth.from(joinedAt));
         AssignmentResult baseline = preJoin ? null : habit.calculate(input, historyLoader.load(input, joinedAt));
         AssignmentResult optimized = reallocation.calculate(input, Duration.ofSeconds(3), baseline);
