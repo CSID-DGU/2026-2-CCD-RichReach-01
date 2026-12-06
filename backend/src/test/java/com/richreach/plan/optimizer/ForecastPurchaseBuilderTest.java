@@ -53,6 +53,26 @@ class ForecastPurchaseBuilderTest {
     }
 
     @Test
+    void forecastPurchasesKeepTheMerchantNameOfTheirSource() {
+        List<BenefitPurchase> history = List.of(
+            new BenefitPurchase(1, LocalDateTime.of(2026, 10, 1, 12, 0), SpendingCategory.CAFE, 10_000, true,
+                false, "스타벅스"),
+            new BenefitPurchase(2, LocalDateTime.of(2026, 10, 2, 12, 0), SpendingCategory.CAFE, 20_000, true,
+                false, "이디야"));
+        List<BenefitPurchase> forecast = ForecastPurchaseBuilder.build(YearMonth.of(2026, 11),
+            Map.of(SpendingCategory.CAFE, 30_000L, SpendingCategory.DINING, 5_000L), history,
+            LocalDateTime.of(2026, 11, 1, 0, 0));
+
+        List<BenefitPurchase> cafe = forecast.stream().filter(p -> p.category() == SpendingCategory.CAFE).toList();
+        assertThat(cafe).extracting(BenefitPurchase::merchantName).containsExactlyInAnyOrder("스타벅스", "이디야");
+        // 결제 경로는 알 수 없어서 오프라인 직접결제로 두지 않는다.
+        assertThat(cafe).noneMatch(BenefitPurchase::inStoreDirect);
+        // 직전 달 거래가 없는 업종의 덩어리 거래에는 이름이 없다.
+        assertThat(forecast.stream().filter(p -> p.category() == SpendingCategory.DINING).findFirst().orElseThrow()
+            .merchantName()).isNull();
+    }
+
+    @Test
     void leavesTheCardUndecidedWhenNothingIsKnown() {
         ForecastPurchaseBuilder.Forecast forecast = ForecastPurchaseBuilder.build(YearMonth.of(2026, 11),
             Map.of(SpendingCategory.DINING, 5_000L), List.of(), LocalDateTime.of(2026, 11, 1, 0, 0),
