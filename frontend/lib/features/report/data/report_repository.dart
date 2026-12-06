@@ -190,6 +190,8 @@ class ApiReportRepository implements ReportRepository {
               toCard: cardById(raw['toCardId']),
               gain: raw['difference'] as int,
               otherTransitionCount: raw['otherTransitionCount'] as int? ?? 0,
+              // 서버는 카드를 옮긴 거래가 없으면 두 카드 ID를 null로 준다.
+              moved: raw['fromCardId'] != null && raw['toCardId'] != null,
             ),
         ],
       ),

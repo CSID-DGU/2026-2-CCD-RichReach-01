@@ -187,6 +187,43 @@ void main() {
     expect(report.gap, isNull);
   });
 
+  test('업종별 비교: 카드를 옮기지 않은 업종과 보유카드에 없는 카드를 구분한다', () async {
+    final server = _FakeServer(
+      (_) => {
+        ..._report,
+        'comparison': {
+          'mode': 'POST_JOIN',
+          'actualBenefit': 14200,
+          'habitBenefit': 12000,
+          'reallocatedBenefit': 16000,
+          'additionalBenefit': 4000,
+          'maximumProven': false,
+          'optimizationStatus': 'FEASIBLE',
+          'categories': [
+            {'category': 'DINING', 'basisBenefit': 100, 'reallocatedBenefit': 2100,
+              'difference': 2000, 'fromCardId': 4, 'toCardId': 3, 'otherTransitionCount': 1},
+            {'category': 'CAFE', 'basisBenefit': 0, 'reallocatedBenefit': 1000,
+              'difference': 1000, 'fromCardId': 99, 'toCardId': 3, 'otherTransitionCount': 0},
+            {'category': 'CONVENIENCE_STORE', 'basisBenefit': 0, 'reallocatedBenefit': 500,
+              'difference': 500, 'fromCardId': null, 'toCardId': null, 'otherTransitionCount': 0},
+          ],
+          'cardTransitions': [],
+        },
+      },
+    );
+
+    final changes = (await _repository(server).fetchReport(DateTime(2026, 11)))!
+        .gap!
+        .changes;
+
+    expect([for (final c in changes) c.moved], [true, true, false]);
+    expect(changes[0].fromCard!.id, '4');
+    expect(changes[0].otherTransitionCount, 1);
+    // 해지 등으로 보유카드 목록에 없는 카드는 null이지만, 카드를 옮긴 업종이다.
+    expect(changes[1].fromCard, isNull);
+    expect(changes[1].toCard!.id, '3');
+  });
+
   test('그 달 거래가 없으면 null', () async {
     final report = await _repository(_FakeServer((_) => null))
         .fetchReport(DateTime(2026, 11));
