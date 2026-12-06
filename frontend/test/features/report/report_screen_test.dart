@@ -113,7 +113,87 @@ class _PartialReport extends FakeReportRepository {
   }
 }
 
+/// 업종별 변화에 줄어드는 업종, 카드를 옮기지 않은 업종, 해지된 카드가 섞인 리포트.
+class _MixedChanges extends FakeReportRepository {
+  _MixedChanges() : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final report = (await super.fetchReport(month))!;
+    final g = report.gap!;
+    final shinhan = g.changes.first.toCard;
+    final kb = g.changes.first.fromCard;
+    return MonthlyReport(
+      month: report.month,
+      summary: report.summary,
+      gap: BenefitGap(
+        habitBenefit: g.habitBenefit,
+        actualBenefit: g.actualBenefit,
+        optimalBenefit: g.optimalBenefit,
+        additionalBenefit: g.additionalBenefit,
+        maximumProven: true,
+        changes: [
+          CategoryCardChange(
+            category: SpendingCategory.shopping,
+            fromCard: kb,
+            toCard: shinhan,
+            gain: -700,
+          ),
+          const CategoryCardChange(
+            category: SpendingCategory.convenienceStore,
+            fromCard: null,
+            toCard: null,
+            gain: 1200,
+            moved: false,
+          ),
+          CategoryCardChange(
+            category: SpendingCategory.dining,
+            fromCard: kb,
+            toCard: shinhan,
+            otherTransitionCount: 1,
+            gain: 3000,
+          ),
+          // 옮긴 카드가 보유카드 목록에 없다 (해지 등)
+          const CategoryCardChange(
+            category: SpendingCategory.cafe,
+            fromCard: null,
+            toCard: null,
+            gain: 2000,
+          ),
+          const CategoryCardChange(
+            category: SpendingCategory.transport,
+            fromCard: null,
+            toCard: null,
+            gain: 0,
+            moved: false,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 void main() {
+  testWidgets('어떻게 달라지나요?: 늘어나는 업종만 큰 순, 카드 정보가 없으면 카드 배분 변경', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, report: _MixedChanges());
+    await tester.tap(findText('과거 비교'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(findText('어떻게 달라지나요?'), 200);
+
+    final dining = tester.getTopLeft(findText('+3,000원')).dy;
+    final cafe = tester.getTopLeft(findText('+2,000원')).dy;
+    final store = tester.getTopLeft(findText('+1,200원')).dy;
+    expect(dining < cafe && cafe < store, isTrue);
+    expect(findText('KB → 신한 외 1개 조합'), findsOneWidget);
+    expect(findText('카드 배분 변경'), findsOneWidget);
+    expect(findText('같은 카드 · 한도 배분 조정'), findsOneWidget);
+    // 줄어들거나 그대로인 업종은 보이지 않는다.
+    expect(find.textContaining('700원'), findsNothing);
+    expect(findText(SpendingCategory.shopping.label), findsNothing);
+    expect(findText(SpendingCategory.transport.label), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('계산 범위 안내는 요약 위에 앱 말투로 보여준다', (tester) async {
     await pumpAppAt(tester, AppRoute.report, report: _PartialReport());
 
@@ -188,7 +268,7 @@ void main() {
     await tester.tap(findText('놓친 혜택'));
     await tester.pumpAndSettle();
     expect(findText('2,600원'), findsWidgets);
-    expect(findText('계산 거래 8건 중 3건에서 추가 혜택을 확인했어요.'), findsOneWidget);
+    expect(findText('혜택 대상 8건 중 3건에서 더 유리한 카드가 있었어요.'), findsOneWidget);
     for (final reason in [
       MissedReason.otherCard,
       MissedReason.limitReached,

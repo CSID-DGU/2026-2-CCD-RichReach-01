@@ -286,11 +286,17 @@ class CategoryCardChange {
     required this.toCard,
     required this.gain,
     this.otherTransitionCount = 0,
+    this.moved = true,
   });
 
   final SpendingCategory category;
+
+  /// 가장 많이 옮겨 간 카드 조합. 보유카드 목록에 없는 카드(해지 등)면 null.
   final OwnedCard? fromCard;
   final OwnedCard? toCard;
   final int gain;
   final int otherTransitionCount;
+
+  /// 이 업종에서 카드를 옮긴 거래가 있는지. 없으면 같은 카드 안에서 한도 배분만 바뀐 것이다.
+  final bool moved;
 }

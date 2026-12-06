@@ -131,8 +131,14 @@ class ApiReportRepository implements ReportRepository {
       missed: missed == null ? null : MissedBenefits(
         total: missed['amount'] as int?,
         offsettingLoss: missed['offsettingLoss'] as int? ?? 0,
-        eligibleCount: status['calculatedCount'] as int? ?? transactions.length,
-        missedCount: increases.length,
+        // 혜택 대상: 실제 카드나 재배분 카드 중 하나라도 혜택이 있는 거래.
+        // (서버가 "어느 보유카드로든 혜택이 있는 거래 수"를 주면 그 값으로 바꾼다)
+        eligibleCount: transactions
+            .where((tx) =>
+                (tx['actualBenefit'] as int? ?? 0) > 0 ||
+                (tx['reallocatedBenefit'] as int? ?? 0) > 0)
+            .length,
+        missedCount: missed['betterTransactionCount'] as int? ?? increases.length,
         reasons: [
           for (final raw in missed['reasons'] as List? ?? const [])
             if (MissedReason.values.where((reason) => reason.code == (raw as Map)['reason']).firstOrNull case final reason?)
@@ -190,6 +196,8 @@ class ApiReportRepository implements ReportRepository {
               toCard: cardById(raw['toCardId']),
               gain: raw['difference'] as int,
               otherTransitionCount: raw['otherTransitionCount'] as int? ?? 0,
+              // 서버는 카드를 옮긴 거래가 없으면 두 카드 ID를 null로 준다.
+              moved: raw['fromCardId'] != null && raw['toCardId'] != null,
             ),
         ],
       ),

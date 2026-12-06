@@ -199,6 +199,8 @@ class _Chip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: AppTextStyles.caption.copyWith(
               fontSize: 11,
               height: 1.45,
@@ -657,7 +659,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             _LightPill(
               m.total == null
                   ? '같은 소비에서 받을 수 있는 추가 혜택을 아직 계산하지 못했어요.'
-                  : '계산 거래 ${m.eligibleCount}건 중 ${m.missedCount}건에서 추가 혜택을 확인했어요.',
+                  : '혜택 대상 ${m.eligibleCount}건 중 ${m.missedCount}건에서 더 유리한 카드가 있었어요.',
             ),
           ],
         ),
@@ -697,6 +699,11 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
   }
 
   // ---- REPORT-03 과거 비교 ----
+
+  /// 혜택이 늘어나는 업종만, 늘어나는 금액이 큰 순으로.
+  static List<CategoryCardChange> _increases(BenefitGap g) =>
+      g.changes.where((c) => c.gain > 0).toList()
+        ..sort((a, b) => b.gain.compareTo(a.gain));
 
   List<Widget> _gap(MonthlyReport report) {
     final g = report.gap!;
@@ -785,11 +792,11 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           ],
         ),
       ),
-      if (g.changes.isNotEmpty) ...[
+      if (_increases(g).isNotEmpty) ...[
         const SizedBox(height: 12),
         _Section(
           title: '어떻게 달라지나요?',
-          children: [for (final c in g.changes) _ChangeRow(change: c)],
+          children: [for (final c in _increases(g)) _ChangeRow(change: c)],
         ),
       ],
       // 서버 안내는 비교 금액을 숨길 때만 보여 준다. (카드 기준 안내는 시뮬레이션 기준과 겹친다)
@@ -1147,6 +1154,18 @@ class _ChangeRow extends StatelessWidget {
 
   final CategoryCardChange change;
 
+  /// 카드를 옮기지 않았으면 같은 카드 안의 한도 배분, 옮긴 카드를 알면 "KB → 신한",
+  /// 옮긴 카드가 보유카드 목록에 없으면(해지 등) 카드 이름 없이 배분 변경으로 보여준다.
+  static String _label(CategoryCardChange c) {
+    if (!c.moved) return '같은 카드 · 한도 배분 조정';
+    final (from, to) = (c.fromCard, c.toCard);
+    if (from == null || to == null) return '카드 배분 변경';
+    final others = c.otherTransitionCount > 0
+        ? ' 외 ${c.otherTransitionCount}개 조합'
+        : '';
+    return '${from.company.shortName} → ${to.company.shortName}$others';
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = change;
@@ -1154,7 +1173,9 @@ class _ChangeRow extends StatelessWidget {
       height: 52,
       child: Row(
         children: [
+          // 업종(4)과 카드 전환 칩(6)의 너비를 나눠, 칩이 길어도 업종 이름이 줄바꿈되지 않게 한다.
           Expanded(
+            flex: 4,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1176,16 +1197,18 @@ class _ChangeRow extends StatelessWidget {
               ],
             ),
           ),
-          _Chip(
-            label: c.fromCard == null || c.toCard == null
-                ? '같은 카드 · 한도 배분 조정'
-                : '${c.fromCard!.company.shortName} → ${c.toCard!.company.shortName}${c.otherTransitionCount > 0 ? ' 외 ${c.otherTransitionCount}개 조합' : ''}',
+          Expanded(
+            flex: 6,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: _Chip(label: _label(c)),
+            ),
           ),
           const SizedBox(width: 8),
           SizedBox(
             width: 64,
             child: Text(
-              '${c.gain >= 0 ? '+' : '-'}${formatWon(c.gain.abs())}',
+              '+${formatWon(c.gain)}',
               textAlign: TextAlign.right,
               style: AppTextStyles.bodyStrong.copyWith(
                 fontSize: 12,
