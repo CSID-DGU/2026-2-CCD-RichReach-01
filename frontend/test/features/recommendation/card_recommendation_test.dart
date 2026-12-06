@@ -229,7 +229,8 @@ void main() {
       expect(labels('배달 시킬 건데'), ['배달의민족', '쿠팡이츠', '요기요']);
       expect(ask('배달 시킬 건데').category, SpendingCategory.dining);
 
-      expect(labels('패밀리레스토랑 갈 건데'), ['아웃백', '빕스']);
+      expect(labels('패밀리레스토랑 갈 건데'), ['아웃백', '빕스', '애슐리']);
+      expect(_answer('애슐리퀸즈 4만원'), isA<CardRecommendation>());
 
       // 브랜드를 말하면 바로 추천하고, 쿠팡이츠는 쿠팡(쇼핑)이 아니라 배달앱으로 읽는다.
       expect(_answer('쿠팡 3만원'), isA<CardRecommendation>());

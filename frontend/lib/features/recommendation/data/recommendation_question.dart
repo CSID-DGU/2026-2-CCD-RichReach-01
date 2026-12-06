@@ -131,6 +131,7 @@ abstract final class RecommendationQuestion {
       brands: [
         (name: '아웃백', words: ['아웃백']),
         (name: '빕스', words: ['빕스', 'VIPS']),
+        (name: '애슐리', words: ['애슐리']),
       ],
     ),
     (
