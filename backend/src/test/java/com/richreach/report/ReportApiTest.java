@@ -130,8 +130,11 @@ class ReportApiTest {
 
     private User newUser() {
         int n = SEQUENCE.incrementAndGet();
-        return users.save(new User("reportapi" + n + "@example.com", "hash", "김리포트", "010%08d".formatted(5000000 + n),
+        User saved = users.save(new User("reportapi" + n + "@example.com", "hash", "김리포트", "010%08d".formatted(5000000 + n),
             "REAL", LocalDateTime.now(CLOCK)));
+        // createdAt은 JPA 감사로 실제 실행 시각이 들어가므로, 가입 월 기준 테스트가 실행 날짜에 흔들리지 않게 고정 시계에 맞춘다
+        jdbc.update("update users set created_at = ? where id = ?", LocalDateTime.now(CLOCK), saved.getId());
+        return saved;
     }
 
     private List<Long> newCards(User owner, int count) {
