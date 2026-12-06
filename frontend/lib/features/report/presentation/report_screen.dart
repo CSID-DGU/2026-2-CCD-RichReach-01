@@ -28,7 +28,7 @@ import '../domain/monthly_report.dart';
 enum ReportTab {
   summary('월간 요약'),
   missed('놓친 혜택'),
-  gap('사용 방식 비교');
+  gap('과거 비교');
 
   const ReportTab(this.label);
 
@@ -51,7 +51,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
   Widget build(BuildContext context) {
     final months = ref.watch(reportMonthsProvider);
     final selected = ref.watch(selectedReportMonthProvider);
-    final month = selected ?? months.value?.defaultMonth ?? months.value?.months.firstOrNull;
+    final month =
+        selected ??
+        months.value?.defaultMonth ??
+        months.value?.months.firstOrNull;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -71,7 +74,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             children: [
               _ReportHeader(
                 month: month,
-                onPickMonth: () => _pickMonth(months.value?.months ?? const [], month),
+                onPickMonth: () =>
+                    _pickMonth(months.value?.months ?? const [], month),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -371,49 +375,85 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
       error: (_, _) => _lastReport == null
           ? LoadFailureView(
               message: '리포트를 불러오지 못했어요.',
-              onRetry: () => ref.invalidate(monthlyReportProvider(widget.month)),
+              onRetry: () =>
+                  ref.invalidate(monthlyReportProvider(widget.month)),
             )
           : _reportList(_lastReport!, stale: true),
       data: (report) => report == null
-          ? const Center(child: Text('이 달에는 리포트를 만들 거래가 없어요.',
-              style: AppTextStyles.description))
+          ? const Center(
+              child: Text(
+                '이 달에는 리포트를 만들 거래가 없어요.',
+                style: AppTextStyles.description,
+              ),
+            )
           : _reportList(report),
     );
   }
 
-  Widget _reportList(MonthlyReport report, {bool stale = false}) => RefreshIndicator(
-    onRefresh: () async {
-      ref.invalidate(reportMonthsProvider);
-      final refreshed = ref.refresh(monthlyReportProvider(widget.month).future);
-      await refreshed;
-    },
-    child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                AppDimens.screenPadding,
-                0,
-                AppDimens.screenPadding,
-                24,
+  Widget _reportList(MonthlyReport report, {bool stale = false}) =>
+      RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(reportMonthsProvider);
+          final refreshed = ref.refresh(
+            monthlyReportProvider(widget.month).future,
+          );
+          await refreshed;
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(
+            AppDimens.screenPadding,
+            0,
+            AppDimens.screenPadding,
+            24,
+          ),
+          children: [
+            if (stale) ...[
+              const Text(
+                '새 리포트를 불러오지 못해 마지막으로 불러온 내용을 보여 드려요.',
+                style: AppTextStyles.description,
               ),
-              children: [
-                if (stale) ...[
-                  const Text('새 데이터를 불러오지 못해 마지막으로 조회한 결과를 보여줍니다.',
-                      style: AppTextStyles.description),
-                  TextButton(onPressed: () => ref.invalidate(monthlyReportProvider(widget.month)),
-                      child: const Text('다시 시도')),
-                ],
-                ...(switch (widget.tab) {
-                ReportTab.summary => _summary(context, ref, report),
-                ReportTab.missed => report.missed == null
+              TextButton(
+                onPressed: () =>
+                    ref.invalidate(monthlyReportProvider(widget.month)),
+                child: const Text('다시 시도'),
+              ),
+            ],
+            ...(switch (widget.tab) {
+              ReportTab.summary => _summary(context, ref, report),
+              ReportTab.missed =>
+                report.missed == null
                     ? const [_Pending('놓친 혜택 분석은 준비 중이에요.')]
                     : _missed(context, report),
-                ReportTab.gap => report.gap == null
+              ReportTab.gap =>
+                report.gap == null
                     ? const [_Pending('같은 소비에서 받을 수 있는 추가 혜택을\n아직 계산하지 못했어요.')]
                     : _gap(report),
-                }),
-              ],
-            ),
-  );
+            }),
+          ],
+        ),
+      );
+
+  /// 계산 범위 안내. 진행 중인 달, 계산하지 못한 거래, 수집 실패·기간 부족을 알린다. 없으면 null.
+  static String? _coverageNote(MonthlyReport report) {
+    final m = report.month.month;
+    final status = report.dataStatus;
+    final incomplete =
+        report.collectionIncomplete || status.collectionIncomplete;
+    final from = report.collectedFrom;
+    final notes = [
+      if (report.inProgress) '$m월은 아직 진행 중이라 오늘까지의 거래로 계산했어요.',
+      if (status.hasUncalculated)
+        '거래 ${status.totalCount}건 중 ${status.calculatedCount}건의 혜택을 계산했어요.',
+      if (report.collectionState == 'FAILED')
+        '$m월 거래를 불러오지 못해 비교 금액은 보여 드릴 수 없어요.'
+      else if (incomplete && !report.inProgress)
+        from == null
+            ? '$m월 거래를 모두 불러오지 못했어요. 수집된 거래 기준으로 계산했어요.'
+            : '$m월 거래를 모두 불러오지 못했어요. ${from.month}월 ${from.day}일부터 수집된 거래 기준으로 계산했어요.',
+    ];
+    return notes.isEmpty ? null : notes.join('\n');
+  }
 
   // ---- REPORT-01 월간 요약 ----
 
@@ -428,6 +468,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
       (m, c) => (c.benefit ?? 0) > m ? c.benefit! : m,
     );
     return [
+      if (_coverageNote(report) case final note?) ...[
+        _Notice(note),
+        const SizedBox(height: 12),
+      ],
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
         child: Row(
@@ -437,12 +481,22 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${report.month.month}월 실제 사용 카드 기준 예상 혜택', style: _cardLabel),
+                  Text(
+                    '${report.month.month}월 실제 사용 카드 기준 예상 혜택',
+                    style: _cardLabel,
+                  ),
                   const SizedBox(height: 40),
-                  Text(s.receivedBenefit == null ? '계산 불가' : formatWon(s.receivedBenefit!), style: _cardAmount),
+                  Text(
+                    s.receivedBenefit == null
+                        ? '계산 불가'
+                        : formatWon(s.receivedBenefit!),
+                    style: _cardAmount,
+                  ),
                   if (s.expectedBenefit case final expected?) ...[
                     const SizedBox(height: 6),
-                    _LightPill('${s.optimizationStatus == 'OPTIMAL' ? '같은 소비의 최대 혜택' : '재배분 시 예상 혜택'}  ${formatWon(expected)}'),
+                    _LightPill(
+                      '${s.optimizationStatus == 'OPTIMAL' ? '같은 소비의 최대 혜택' : '재배분 시 예상 혜택'}  ${formatWon(expected)}',
+                    ),
                   ],
                 ],
               ),
@@ -458,8 +512,6 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
         ),
       ),
       const SizedBox(height: 12),
-      _Box(title: '혜택 금액 기준', body: '카드 혜택 규칙으로 계산한 예상 금액입니다. 카드사가 확정 지급한 금액은 아닙니다.'),
-      const SizedBox(height: 12),
       Row(
         children: [
           Expanded(
@@ -467,7 +519,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               label: '가장 잘 활용한 카드',
               value: s.bestCard?.card.name ?? '-',
               caption: switch (s.bestCard) {
-                final best? => best.benefit == null ? '계산 불가' : '혜택 ${formatWon(best.benefit!)}',
+                final best? =>
+                  best.benefit == null
+                      ? '계산 불가'
+                      : '혜택 ${formatWon(best.benefit!)}',
                 null => null,
               },
             ),
@@ -478,7 +533,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               label: '가장 잘 활용한 업종',
               value: s.bestCategory?.category.label ?? '-',
               caption: switch (s.bestCategory) {
-                final best? => best.benefit == null ? '계산 불가' : '혜택 ${formatWon(best.benefit!)}',
+                final best? =>
+                  best.benefit == null
+                      ? '계산 불가'
+                      : '혜택 ${formatWon(best.benefit!)}',
                 null => null,
               },
             ),
@@ -490,37 +548,11 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
         _Section(
           title: '카드별 혜택',
           children: [
-            for (final c in s.cardBenefits.take(3))
+            for (final c in s.cardBenefits)
               _BarRow(
                 label: c.card.name,
                 fraction: maxBenefit == 0 ? 0 : (c.benefit ?? 0) / maxBenefit,
                 amount: c.benefit == null ? '계산 불가' : formatWon(c.benefit!),
-              ),
-            if (s.cardBenefits.length > 3)
-              TextButton(
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (context) => SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: ListView(
-                        children: [
-                          const Text('카드별 혜택 전체', style: AppTextStyles.sectionTitle),
-                          const SizedBox(height: 12),
-                          for (final c in s.cardBenefits)
-                            ListTile(
-                              title: Text(c.card.name),
-                              subtitle: c.spendAmount == null ? null :
-                                  Text('결제 ${formatWon(c.spendAmount!)} · ${c.transactionCount ?? 0}건'),
-                              trailing: Text(c.benefit == null ? '계산 불가' : formatWon(c.benefit!)),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                child: const Text('전체 카드 보기'),
               ),
           ],
         ),
@@ -536,24 +568,6 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               )
               .join('\n'),
         ),
-      ],
-      if (report.dataStatus.hasUncalculated && !report.partial) ...[
-        const SizedBox(height: 12),
-        _Box(title: '일부 계산 불가',
-          body: '거래 ${report.dataStatus.totalCount}건 중 ${report.dataStatus.calculatedCount}건의 혜택을 계산했어요.'),
-      ],
-      if (report.partial) ...[
-        const SizedBox(height: 12),
-        _Box(title: report.collectionState == 'FAILED' ? '수집 실패'
-            : report.collectionIncomplete ? '부분 집계' : report.inProgress ? '집계 중' : '일부 계산 불가',
-          body: report.collectionState == 'FAILED'
-              ? '거래 수집이 실패해 비교 차액을 표시할 수 없습니다.'
-              : report.collectionIncomplete && report.collectionState == 'UNKNOWN'
-                  ? '거래 수집 범위를 확인할 수 없어 비교 차액을 표시하지 않습니다.'
-              : report.collectionIncomplete && report.collectedFrom != null
-                  ? '${report.collectedFrom!.year}년 ${report.collectedFrom!.month}월 ${report.collectedFrom!.day}일부터 수집한 거래 기준입니다. 비교 차액은 표시하지 않습니다.'
-                  : report.inProgress ? '이번 달 거래를 집계하고 있습니다.'
-                      : '일부 거래의 혜택을 계산할 수 없습니다.'),
       ],
       ..._nextPlanButton(context, ref, report),
     ];
@@ -592,15 +606,8 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           onPressed: () {
             // 새 달 예산 초안(지난달 예산)으로 채운 소비패턴·예산 화면에서 플랜을 만든다.
             ref.invalidate(monthDraftProvider);
-            final proposed = report.nextMonthProposedBudget;
-            if (proposed != null) {
-              ref.read(reportBudgetProposalProvider.notifier).set(proposed);
-            } else {
-              ref.read(reportBudgetProposalProvider.notifier).clear();
-            }
-            context.push(AppRoute.budget.path).then((_) {
-              if (context.mounted) ref.read(reportBudgetProposalProvider.notifier).clear();
-            });
+            // 리포트의 다음 달 예산 제안은 디자인이 나올 때까지 예산 화면에 넘기지 않는다.
+            context.push(AppRoute.budget.path);
           },
         ),
       ),
@@ -630,7 +637,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                         style: _cardLabel,
                       ),
                       const SizedBox(height: 22),
-                      Text(m.total == null ? '계산 불가' : formatWon(m.total!), style: _cardAmount),
+                      Text(
+                        m.total == null ? '계산 불가' : formatWon(m.total!),
+                        style: _cardAmount,
+                      ),
                     ],
                   ),
                 ),
@@ -644,9 +654,11 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               ],
             ),
             const SizedBox(height: 6),
-            _LightPill(m.total == null
-                ? '같은 소비에서 받을 수 있는 추가 혜택을 아직 계산하지 못했어요.'
-                : '계산 거래 ${m.eligibleCount}건 중 ${m.missedCount}건에서 추가 혜택을 확인했어요.'),
+            _LightPill(
+              m.total == null
+                  ? '같은 소비에서 받을 수 있는 추가 혜택을 아직 계산하지 못했어요.'
+                  : '계산 거래 ${m.eligibleCount}건 중 ${m.missedCount}건에서 추가 혜택을 확인했어요.',
+            ),
           ],
         ),
       ),
@@ -666,35 +678,18 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
       ],
       if (m.offsettingLoss > 0) ...[
         const SizedBox(height: 12),
-        _Box(title: '월 한도 재배분',
-          body: '다른 거래에서 줄어든 혜택 ${formatWon(m.offsettingLoss)}을 반영한 순차액입니다.'),
+        _Box(
+          title: '월 한도 재배분',
+          body:
+              '월 한도 때문에 다른 거래에서 줄어든 혜택 ${formatWon(m.offsettingLoss)}을 빼고 계산했어요.',
+        ),
       ],
       if (m.transactions.isNotEmpty) ...[
         const SizedBox(height: 12),
         _Section(
           title: '놓친 거래',
           children: [
-            for (final t in m.transactions.take(3)) _MissedRow(transaction: t),
-            if (m.transactions.length > 3)
-              TextButton(
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (context) => SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: ListView(
-                        children: [
-                          const Text('놓친 거래 전체', style: AppTextStyles.sectionTitle),
-                          const SizedBox(height: 12),
-                          for (final t in m.transactions) _MissedRow(transaction: t),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                child: Text('전체 ${m.transactions.length}건 보기'),
-              ),
+            for (final t in m.transactions) _MissedRow(transaction: t),
           ],
         ),
       ],
@@ -718,33 +713,29 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(g.preJoin ? '가입 전 혜택 비교' :
-                          g.habitBenefit == null ? '사용 방식 비교' : 'Benefit Gap', style: _cardLabel),
+                      Text('Benefit Gap', style: _cardLabel),
                       const SizedBox(height: 4),
                       if (g.gap != null)
                         Text(
-                          '${g.preJoin ? '실제 사용' : '기존 방식'} 대비 ${g.maximumProven ? '최대 ' : ''}예상 추가 혜택',
+                          '기존 방식 대비 ${g.maximumProven ? '최대 ' : ''}예상 추가 혜택',
                           style: _cardLabel,
                         ),
                       const SizedBox(height: 4),
                       Text(
-                        g.gap == null
-                            ? '비교 불가'
-                            : '+${formatWon(g.gap!)}',
+                        g.gap == null ? '비교 불가' : '+${formatWon(g.gap!)}',
                         style: _cardAmount,
                       ),
                     ],
                   ),
                 ),
-                if (g.improvement case final ratio? when ratio <= 1)
+                // 100%를 넘어도 계산값을 그대로 쓰고, 도넛은 가득 채운다.
+                if (g.improvement case final ratio?)
                   UsageDonut(
                     ratio: ratio,
                     topLabel: '예상 개선율',
-                    label: '달성',
-                    semanticsLabel: '혜택 개선율',
+                    label: null,
+                    semanticsLabel: '예상 개선율',
                   ),
-                if (g.improvement case final ratio? when ratio > 1)
-                  Text('예상 개선율 ${(ratio * 100).toStringAsFixed(0)}%', style: _cardLabel),
               ],
             ),
             const SizedBox(height: 10),
@@ -755,9 +746,11 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                 Expanded(
                   child: _GapAmount(
                     label: g.preJoin || g.habitBenefit == null
-                        ? '실제 사용 카드 기준' : '기존 사용 방식',
+                        ? '실제 사용 카드 기준'
+                        : '기존 사용 방식',
                     amount: g.preJoin || g.habitBenefit == null
-                        ? g.actualBenefit : g.habitBenefit,
+                        ? g.actualBenefit
+                        : g.habitBenefit,
                   ),
                 ),
                 if (!g.preJoin && g.habitBenefit != null) ...[
@@ -782,7 +775,9 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               const SizedBox(height: 10),
               Text(
                 g.gap == 0
-                    ? (g.maximumProven ? '계산 범위에서 더 받을 수 있는 혜택이 없었어요' : '추가 혜택을 확인하지 못했어요')
+                    ? (g.maximumProven
+                          ? '계산 범위에서 더 받을 수 있는 혜택이 없었어요.'
+                          : '추가 혜택을 확인하지 못했어요.')
                     : '${report.month.month}월에 같은 소비를 카드루트 추천 방식으로 결제했다면, 혜택을 ${g.maximumProven ? '최대 ' : ''}${formatWon(g.gap!)} 더 받을 수 있었어요.',
                 style: _cardLabel,
               ),
@@ -797,30 +792,15 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           children: [for (final c in g.changes) _ChangeRow(change: c)],
         ),
       ],
-      if (g.cardTransitions.isNotEmpty) ...[
-        const SizedBox(height: 12),
-        _Section(
-          title: '카드 전환 상세',
-          children: [
-            for (final transition in g.cardTransitions)
-              ListTile(
-                dense: true,
-                title: Text('${transition.fromCard?.name ?? '카드 확인 불가'} → ${transition.toCard?.name ?? '카드 확인 불가'}'),
-                subtitle: Text('${transition.transactionCount}건 · ${formatWon(transition.spendAmount)}'),
-                trailing: Text('${transition.benefitDifference >= 0 ? '+' : ''}${formatWon(transition.benefitDifference)}'),
-              ),
-          ],
-        ),
-      ],
-      if (report.comparisonNote != null) ...[
+      // 서버 안내는 비교 금액을 숨길 때만 보여 준다. (카드 기준 안내는 시뮬레이션 기준과 겹친다)
+      if (report.comparisonNote != null && g.gap == null) ...[
         const SizedBox(height: 12),
         _Box(title: '비교 안내', body: report.comparisonNote!),
       ],
       const SizedBox(height: 12),
       _Box(
         title: '시뮬레이션 기준',
-        body: '${g.cardBasis == 'CURRENT_CONNECTED_CARDS' ? '현재 연결된 카드 기준 시뮬레이션\n' : ''}'
-            '${report.sourceSnapshotDate == null ? '' : '혜택 자료 기준일: ${report.sourceSnapshotDate!.year}-${report.sourceSnapshotDate!.month.toString().padLeft(2, '0')}-${report.sourceSnapshotDate!.day.toString().padLeft(2, '0')}\n'}'
+        body:
             '• 실제 과거 거래금액과 업종을 그대로 사용\n'
             '• 실적·월 한도와 정량화 가능한 혜택만 반영\n'
             '• 마일리지·라운지·바우처는 계산에서 제외',
@@ -1047,38 +1027,7 @@ class _MissedRow extends StatelessWidget {
     );
     final sub = AppTextStyles.caption.copyWith(fontSize: 11, height: 1.45);
     final purple = sub.copyWith(color: AppColors.primary);
-    return InkWell(
-      onTap: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (context) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: ListView(
-              shrinkWrap: true,
-              children: [
-                Text(t.merchantName, style: AppTextStyles.sectionTitle),
-                const SizedBox(height: 12),
-                Text('${t.approvedAt.year}년 ${t.approvedAt.month}월 ${t.approvedAt.day}일 · ${t.category.label}'),
-                if (t.spendAmount != null) Text('결제 금액 ${formatWon(t.spendAmount!)}'),
-                Text('실제 카드: ${t.usedCard?.name ?? '카드 정보 없음'} · ${t.actualBenefit == null ? '혜택 미확인' : formatWon(t.actualBenefit!)}'),
-                Text('재배분 카드: ${t.betterCard?.name ?? '카드 정보 없음'} · ${t.reallocatedBenefit == null ? '혜택 미확인' : formatWon(t.reallocatedBenefit!)}'),
-                const SizedBox(height: 8),
-                Text('월 전체 거래를 재배분한 결과, 이 거래의 혜택 차이는 +${formatWon(t.missedBenefit)}입니다.'),
-                if (t.actualBenefitByRule.isNotEmpty || t.reallocatedBenefitByRule.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  const Text('적용된 계산 규칙', style: AppTextStyles.bodyStrong),
-                  for (final entry in t.actualBenefitByRule.entries)
-                    Text('실제 카드 · ${entry.key}: ${formatWon(entry.value)}'),
-                  for (final entry in t.reallocatedBenefitByRule.entries)
-                    Text('재배분 카드 · ${entry.key}: ${formatWon(entry.value)}'),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-      child: SizedBox(
+    return SizedBox(
       height: 58,
       child: Row(
         children: [
@@ -1107,7 +1056,7 @@ class _MissedRow extends StatelessWidget {
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                  t.usedCard?.name ?? '실제 카드',
+                        t.usedCard?.name ?? '실제 카드',
                         style: sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1137,16 +1086,20 @@ class _MissedRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Text(t.usedCard != null && t.betterCard != null &&
-                        t.usedCard!.id == t.betterCard!.id
-                        ? ' 같은 카드 재배분' : ' 사용했을 시', style: purple),
+                    Text(
+                      t.usedCard != null &&
+                              t.betterCard != null &&
+                              t.usedCard!.id == t.betterCard!.id
+                          ? ' 같은 카드 재배분'
+                          : ' 사용했을 시',
+                      style: purple,
+                    ),
                   ],
                 ),
               ],
             ),
           ),
         ],
-      ),
       ),
     );
   }
@@ -1223,9 +1176,11 @@ class _ChangeRow extends StatelessWidget {
               ],
             ),
           ),
-          _Chip(label: c.fromCard == null || c.toCard == null
-              ? '같은 카드 · 한도 배분 조정'
-              : '${c.fromCard!.company.shortName} → ${c.toCard!.company.shortName}${c.otherTransitionCount > 0 ? ' 외 ${c.otherTransitionCount}개 조합' : ''}'),
+          _Chip(
+            label: c.fromCard == null || c.toCard == null
+                ? '같은 카드 · 한도 배분 조정'
+                : '${c.fromCard!.company.shortName} → ${c.toCard!.company.shortName}${c.otherTransitionCount > 0 ? ' 외 ${c.otherTransitionCount}개 조합' : ''}',
+          ),
           const SizedBox(width: 8),
           SizedBox(
             width: 64,
@@ -1269,6 +1224,41 @@ class _Box extends StatelessWidget {
           Text(
             body,
             style: AppTextStyles.caption.copyWith(fontSize: 11, height: 1.45),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 계산 범위 안내 (예: "거래 42건 중 39건의 혜택을 계산했어요.").
+class _Notice extends StatelessWidget {
+  const _Notice(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.primarySubtle,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline, size: 16, color: AppColors.primary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 11,
+                height: 1.45,
+                color: AppColors.textPrimary,
+              ),
+            ),
           ),
         ],
       ),

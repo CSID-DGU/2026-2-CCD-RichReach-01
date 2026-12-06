@@ -11,10 +11,15 @@ class ReportMonths {
 
 /// 실제 계산에 사용된 거래의 범위.
 class ReportDataStatus {
-  const ReportDataStatus({required this.totalCount, required this.calculatedCount,
-    required this.collectionIncomplete});
+  const ReportDataStatus({
+    required this.totalCount,
+    required this.calculatedCount,
+    required this.collectionIncomplete,
+  });
   const ReportDataStatus.complete()
-    : totalCount = 0, calculatedCount = 0, collectionIncomplete = false;
+    : totalCount = 0,
+      calculatedCount = 0,
+      collectionIncomplete = false;
   final int totalCount;
   final int calculatedCount;
   final bool collectionIncomplete;
@@ -84,16 +89,23 @@ class ReportSummary {
   final List<BudgetAdjustment> nextMonthAdjustments;
   final String optimizationStatus;
 
-  /// 예상 혜택 대비 받은 혜택 (0 이상). 예상 혜택을 모르면 null.
-  double? get achievement => switch (expectedBenefit) {
-    final expected? when expected > 0 && receivedBenefit != null && optimizationStatus == 'OPTIMAL' => receivedBenefit! / expected,
+  /// 혜택 실현률: 재배분 혜택(O) 대비 실제 사용 카드 기준 혜택(A). 실행 가능한 해(FEASIBLE)도 보여 주고,
+  /// 재배분에 실패했거나 값을 모르면 null.
+  double? get achievement => switch ((receivedBenefit, expectedBenefit)) {
+    (final received?, final expected?)
+        when expected > 0 && optimizationStatus != 'FAILED' =>
+      received / expected,
     _ => null,
   };
 }
 
 class CardBenefit {
-  const CardBenefit({required this.card, required this.benefit,
-    this.spendAmount, this.transactionCount});
+  const CardBenefit({
+    required this.card,
+    required this.benefit,
+    this.spendAmount,
+    this.transactionCount,
+  });
 
   final OwnedCard card;
   final int? benefit;
@@ -238,16 +250,26 @@ class BenefitGap {
 
   int? get gap => additionalBenefit;
 
-  /// 기존 혜택 대비 늘어나는 비율 (0 이상). 기존 혜택이 0원이면 null.
-  double? get improvement => improvementRate != null ? improvementRate! / 100
-      : !preJoin && habitBenefit != null && habitBenefit! > 0 && gap != null
-          ? gap! / habitBenefit! : null;
+  /// 비교 기준(가입 후 B, 가입 전 A) 대비 늘어나는 비율 (0 이상). 기준을 모르거나 0원이면 null.
+  /// 가입 전에는 서버가 개선율을 주지 않아 (O − A) ÷ A로 계산한다.
+  double? get improvement {
+    if (improvementRate case final rate?) return rate / 100;
+    final baseline = preJoin ? actualBenefit : habitBenefit;
+    return switch ((gap, baseline)) {
+      (final g?, final b?) when b > 0 => g / b,
+      _ => null,
+    };
+  }
 }
 
 class CardTransition {
-  const CardTransition({required this.fromCard, required this.toCard,
-    required this.transactionCount, required this.spendAmount,
-    required this.benefitDifference});
+  const CardTransition({
+    required this.fromCard,
+    required this.toCard,
+    required this.transactionCount,
+    required this.spendAmount,
+    required this.benefitDifference,
+  });
 
   final OwnedCard? fromCard;
   final OwnedCard? toCard;
