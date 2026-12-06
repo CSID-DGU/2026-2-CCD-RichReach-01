@@ -367,9 +367,9 @@ class ReportApiTest {
         save(weak, LocalDateTime.of(2026, 11, 5, 9, 0), 20_000, 0);
         api(token, "/api/reports?month=2026-11").andExpect(jsonPath("$.data.summary.receivedBenefit").value(200));
 
-        // 카페 규칙만 있는 카드의 외식 결제는 확인된 0원이다.
-        save(strong, LocalDateTime.of(2026, 10, 5, 9, 0), 10_000, 0, SpendingCategory.DINING);
-        api(token, "/api/reports?month=2026-10").andExpect(jsonPath("$.data.summary.receivedBenefit").value(0))
+        // 카페 규칙만 있는 카드의 외식 결제는 확인된 0원이다. (달은 리포트를 볼 수 있는 범위 안이어야 한다)
+        save(strong, LocalDateTime.of(2026, 12, 5, 9, 0), 10_000, 0, SpendingCategory.DINING);
+        api(token, "/api/reports?month=2026-12").andExpect(jsonPath("$.data.summary.receivedBenefit").value(0))
             .andExpect(jsonPath("$.data.dataStatus.calculatedCount").value(1))
             .andExpect(jsonPath("$.data.dataStatus.noRuleCount").value(0))
             .andExpect(jsonPath("$.data.summary.cards[0].benefit").value(0))
@@ -443,6 +443,23 @@ class ReportApiTest {
             .andExpect(jsonPath("$.data.months[1]").value("2026-11"))
             .andExpect(jsonPath("$.data.months.length()").value(2))
             .andExpect(jsonPath("$.data.defaultMonth").value("2026-11"));
+    }
+
+    @Test
+    @DisplayName("달 목록에 없는 달(가입 월 직전 달보다 이전)은 거래가 있어도 리포트가 비어 있다")
+    void returnsNoReportForAMonthBeforeTheMonthBeforeJoining() throws Exception {
+        save(strong, LocalDateTime.of(2026, 9, 15, 9, 0), 10_000, 0);
+        save(strong, LocalDateTime.of(2026, 10, 20, 9, 0), 10_000, 0);
+        save(strong, LocalDateTime.of(2026, 11, 3, 9, 0), 10_000, 0);
+
+        // 10월 거래가 있어도 가입 월(12월) 직전 달(11월)보다 이전이라 data가 null이다
+        api(token, "/api/reports?month=2026-10").andExpect(status().isOk())
+            .andExpect(jsonPath("$.data").doesNotExist());
+        api(token, "/api/reports?month=2026-09").andExpect(status().isOk())
+            .andExpect(jsonPath("$.data").doesNotExist());
+        // 가입 직전 달(11월)은 그대로 나온다
+        api(token, "/api/reports?month=2026-11").andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.month").value("2026-11"));
     }
 
     @Test
