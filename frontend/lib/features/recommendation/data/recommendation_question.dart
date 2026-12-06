@@ -24,6 +24,7 @@ abstract final class RecommendationQuestion {
     SpendingCategory.shopping: ['쇼핑', '쿠팡', '무신사', '온라인', '인터넷', '백화점', '옷'],
     SpendingCategory.transport: ['교통', '택시', '버스', '지하철', 'KTX'],
     SpendingCategory.fuelVehicle: ['주유', '충전소', '세차'],
+    SpendingCategory.telecomSubscription: ['구독', 'OTT', '스트리밍'],
     SpendingCategory.cultureTravel: ['영화', '극장'],
   };
 
@@ -31,7 +32,8 @@ abstract final class RecommendationQuestion {
   static const _generic = {
     '카페', '커피', '빵집', '베이커리', '제과점', '제과', '편의점', '대형마트', '마트', '슈퍼', //
     '외식', '식당', '맛집', '레스토랑', '패밀리', '배달', '치킨', '쇼핑', '온라인', '인터넷', '백화점', //
-    '옷', '교통', '택시', '버스', '지하철', '주유', '충전소', '세차', '영화', '극장',
+    '옷', '교통', '택시', '버스', '지하철', '주유', '충전소', '세차', '영화', '극장', //
+    '구독', 'OTT', '스트리밍',
   };
 
   /// 브랜드마다 혜택이 달라 브랜드를 되묻는 묶음. 버튼은 묶음마다 최대 4개이고 이 순서대로 보여준다.
@@ -149,6 +151,20 @@ abstract final class RecommendationQuestion {
         (name: 'G마켓', words: ['G마켓', '지마켓', 'GMARKET']),
         (name: '옥션', words: ['옥션']),
         (name: '11번가', words: ['11번가']),
+      ],
+    ),
+    (
+      category: SpendingCategory.telecomSubscription,
+      subject: '구독 서비스',
+      ask: '어느 구독 서비스를 결제하시나요? 서비스마다 카드 혜택이 달라요.',
+      words: ['구독', 'OTT', '스트리밍'],
+      fallback: false,
+      shortLabel: false,
+      brands: [
+        (name: '유튜브프리미엄', words: ['유튜브프리미엄', '유튜브 프리미엄', '유튜브', 'YOUTUBE']),
+        (name: '넷플릭스', words: ['넷플릭스', 'NETFLIX']),
+        (name: '티빙', words: ['티빙', 'TVING']),
+        (name: '웨이브', words: ['웨이브', 'WAVVE']),
       ],
     ),
     (

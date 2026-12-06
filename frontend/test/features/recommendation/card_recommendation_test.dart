@@ -232,6 +232,15 @@ void main() {
       expect(labels('패밀리레스토랑 갈 건데'), ['아웃백', '빕스', '애슐리']);
       expect(_answer('애슐리퀸즈 4만원'), isA<CardRecommendation>());
       expect(labels('레스토랑 갈 건데'), ['아웃백', '빕스', '애슐리']);
+
+      expect(ask('구독 결제할 건데').message,
+          '어느 구독 서비스를 결제하시나요? 서비스마다 카드 혜택이 달라요.');
+      expect(labels('구독 결제할 건데'), ['유튜브프리미엄', '넷플릭스', '티빙', '웨이브']);
+      expect(ask('OTT 결제할 건데').category, SpendingCategory.telecomSubscription);
+      expect(ask('구독 결제할 건데').options[1].question, '넷플릭스 결제할 건데');
+      // 브랜드를 말하면 되묻지 않는다. (가짜 데이터에는 정기결제 혜택 카드가 없어 안내 문구로 답한다)
+      expect(_answer('넷플릭스 17000원'), isNot(isA<FollowUpQuestion>()));
+      expect(RecommendationQuestion.merchantOf('유튜브 프리미엄 14900원'), '유튜브프리미엄');
       expect(ask('레스토랑 갈 건데').options.first.question, '아웃백 갈 건데');
 
       // 브랜드를 말하면 바로 추천하고, 쿠팡이츠는 쿠팡(쇼핑)이 아니라 배달앱으로 읽는다.
