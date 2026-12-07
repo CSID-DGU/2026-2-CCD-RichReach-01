@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/more_link.dart';
 import '../../../core/widgets/progress_track.dart';
+import '../../../core/widgets/word_wrap_text.dart';
 import '../../onboarding/domain/transaction.dart';
 import '../../onboarding/presentation/category_tabs.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
@@ -464,17 +465,12 @@ class CardPlanRow extends StatelessWidget {
                     if (plan.excluded)
                       const _ExcludedTag()
                     else if (plan.idle)
-                      // 칸이 좁으면 줄을 바꾸지 않고 글자를 줄여 한 줄에 맞춘다.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          '이번 달 권장 사용 없음',
-                          maxLines: 1,
-                          style: AppTextStyles.caption.copyWith(
-                            fontWeight: FontWeight.w500,
-                            height: 1.35,
-                          ),
+                      // "~원 남음"과 같은 크기. 칸이 좁으면 글자를 줄이지 않고 단어 단위로 줄을 바꾼다.
+                      WordWrapText(
+                        '이번 달 권장 사용 없음',
+                        style: AppTextStyles.caption.copyWith(
+                          fontWeight: FontWeight.w500,
+                          height: 1.35,
                         ),
                       )
                     else
@@ -501,7 +497,8 @@ class CardPlanRow extends StatelessWidget {
               if (!(plan.idle && plan.usedAmount == 0)) ...[
                 const SizedBox(width: 8),
                 SizedBox(
-                  width: _barWidth,
+                  // 배분 없는 카드는 사용 금액만 있어 필요한 만큼만 차지한다.
+                  width: plan.idle ? null : _barWidth,
                   child: plan.excluded || plan.idle
                       ? _ExcludedUsage(usedAmount: plan.usedAmount)
                       : Column(
