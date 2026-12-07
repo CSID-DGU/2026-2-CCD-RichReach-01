@@ -5,6 +5,7 @@ import com.richreach.global.security.AuthenticatedUser;
 import com.richreach.transaction.dto.DemoPaymentRequest;
 import com.richreach.transaction.dto.TransactionResponse;
 import com.richreach.transaction.service.DemoPaymentService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -27,6 +28,8 @@ public class DemoPaymentController {
      * 시연용 결제 한 건을 거래로 저장하고 이번 달 플랜을 다시 계산한다. 응답은 거래 상세와 같다. 내 보유카드가 아니거나 금액이 0
      * 이하이거나 업종 코드가 틀리면 400({@code COMMON-400})이다.
      */
+    @Operation(summary = "시연용 결제 한 건 저장", description = "richreach.demo-payment.enabled(DEMO_PAYMENT_ENABLED)가 켜진 서버에만 있는 시연용 API다. "
+        + "운영 서버에는 없다. 거래로 저장하고 이번 달 플랜을 다시 계산한다.")
     @PostMapping("/demo")
     public ApiResponse<TransactionResponse> pay(@AuthenticationPrincipal AuthenticatedUser user,
                                                 @Valid @RequestBody DemoPaymentRequest request) {
