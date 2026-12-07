@@ -5,6 +5,7 @@ on:
     paths:
       - 'backend/**'
       - '.github/workflows/backend-ci.yml'
+      - 'docs/api/openapi.json'
   push:
     branches: [main, develop]
     paths:
@@ -71,7 +72,7 @@ jobs:
           if-no-files-found: warn
 
   # PR에서 API 명세가 base 브랜치와 어떻게 달라졌는지 알려 준다. 경고만 하고 머지를 막지 않는다.
-  # 기준은 base 브랜치에 커밋된 docs/api/openapi.json이고, 비교 대상은 이 PR의 테스트가 만든 명세다.
+  # 기준은 PR이 시작된 시점의 base 커밋에 커밋된 docs/api/openapi.json이고, 비교 대상은 이 PR의 테스트가 만든 명세다.
   openapi-diff:
     if: github.event_name == 'pull_request'
     needs: build
@@ -82,7 +83,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 명세가 만들어지지 않은 실행에서는 아티팩트가 없다. 이 job은 경고용이라 실패시키지 않고, 아래에서 파일이 없으면 건너뛴다.
       - name: Download generated OpenAPI spec
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: openapi-spec
@@ -91,37 +94,72 @@ jobs:
       - name: Compare with base
         env:
           BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
           # 버전을 고정한다. 새 버전은 검토 후 올린다.
           OASDIFF_IMAGE: tufin/oasdiff@sha256:ac2990408ddd6c6a52dd7db0f9bedbc51d9fc3d3d4c3105461216136b57102ab
         run: |
           new=openapi-new/openapi.json
+          committed_row="건너뜀 (생성된 명세 없음)"
+          base_row="건너뜀 (생성된 명세 없음)"
+
+          write_summary() {
+            {
+              echo "## API 명세 비교"
+              echo
+              echo "| 비교 | 결과 |"
+              echo "|---|---|"
+              echo "| 생성된 명세 ↔ 커밋된 docs/api/openapi.json | $committed_row |"
+              echo "| 생성된 명세 ↔ base 명세 ($BASE_REF) | $base_row |"
+              if [ -n "${details:-}" ]; then
+                echo
+                echo "### 호환이 깨질 수 있는 변경 목록"
+                echo "$details"
+              fi
+            } >> "$GITHUB_STEP_SUMMARY"
+          }
+
           if [ ! -f "$new" ]; then
             echo "::notice::생성된 명세가 없어 비교를 건너뜁니다."
+            write_summary
             exit 0
           fi
 
           # 1) 명세 파일 갱신 누락 확인. 백엔드 API를 바꿨는데 docs/api/openapi.json을 안 고쳤으면 알린다.
-          if ! cmp -s "$new" docs/api/openapi.json; then
-            echo "::warning title=docs/api/openapi.json 갱신 필요::이 PR의 API 명세가 docs/api/openapi.json과 다릅니다. 'Upload OpenAPI spec' 아티팩트(openapi-spec)의 openapi.json으로 덮어써서 함께 커밋하세요."
+          if cmp -s "$new" docs/api/openapi.json; then
+            committed_row="일치"
+          else
+            committed_row="⚠️ 다름: 갱신 필요"
+            echo "::warning title=docs/api/openapi.json 갱신 필요::이 PR의 API 명세가 docs/api/openapi.json과 다릅니다. 'openapi-spec' 아티팩트의 openapi.json으로 덮어써서 함께 커밋하세요."
           fi
 
-          # 2) base 브랜치의 명세와 비교해 호환이 깨지는 변경을 찾는다.
-          git fetch --depth=1 origin "$BASE_REF"
-          if ! git show "origin/$BASE_REF:docs/api/openapi.json" > base-openapi.json 2>/dev/null; then
-            echo "::notice::base 브랜치에 docs/api/openapi.json이 없어 비교를 건너뜁니다."
+          # 2) base 명세와 비교해 호환이 깨지는 변경을 찾는다. 브랜치 이름이 아니라 PR이 시작된 base 커밋을 쓴다.
+          #    그래야 PR 이후 base에 들어온 다른 변경이 이 PR의 삭제로 보이지 않는다.
+          git fetch --depth=1 origin "$BASE_SHA"
+          if ! git show "$BASE_SHA:docs/api/openapi.json" > base-openapi.json 2>/dev/null; then
+            echo "::notice::base에 docs/api/openapi.json이 없어 비교를 건너뜁니다."
+            base_row="건너뜀 (base에 명세 없음)"
+            write_summary
             exit 0
           fi
-          report=$(docker run --rm -v "$PWD:/x" "$OASDIFF_IMAGE" breaking \
-            /x/base-openapi.json "/x/$new" --format markup) || {
-            echo "::warning::명세 비교에 실패했습니다. 로그를 확인하세요."
+
+          # 도구 오류와 변경 목록을 구분하기 위해 구조화된 출력(JSON)으로 개수를 센다.
+          if ! json=$(docker run --rm -v "$PWD:/x" "$OASDIFF_IMAGE" breaking \
+              /x/base-openapi.json "/x/$new" --format json); then
+            echo "::warning::명세 비교 도구가 실패했습니다. 로그를 확인하세요."
+            base_row="⚠️ 비교 실패 (도구 오류)"
+            write_summary
             exit 0
-          }
-          {
-            echo "## API 호환성 변경 (base: $BASE_REF)"
-            echo "$report"
-          } >> "$GITHUB_STEP_SUMMARY"
-          if echo "$report" | grep -q "No changes detected"; then
+          fi
+          count=$(echo "$json" | jq 'length')
+          if [ "$count" -eq 0 ]; then
+            base_row="호환이 깨지는 변경 없음"
+            write_summary
             echo "호환이 깨지는 변경이 없습니다."
-          else
-            echo "::warning title=API 호환이 깨질 수 있는 변경::필드 삭제나 타입·필수 여부 변경이 있습니다. 실행 요약(Summary)에서 목록을 확인하고, 의도한 변경이면 PR 설명에 적어 프론트에 알려 주세요."
+            exit 0
           fi
+
+          base_row="⚠️ 호환이 깨질 수 있는 변경 ${count}건"
+          details=$(docker run --rm -v "$PWD:/x" "$OASDIFF_IMAGE" breaking \
+            /x/base-openapi.json "/x/$new" --format markup || true)
+          write_summary
+          echo "::warning title=API 호환이 깨질 수 있는 변경 ${count}건::필드 삭제나 타입·필수 여부 변경이 있습니다. 실행 요약(Summary)에서 목록을 확인하고, 의도한 변경이면 PR 설명에 적어 프론트에 알려 주세요."
