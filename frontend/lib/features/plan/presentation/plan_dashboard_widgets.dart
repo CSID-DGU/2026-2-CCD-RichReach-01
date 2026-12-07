@@ -9,6 +9,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/more_link.dart';
 import '../../../core/widgets/progress_track.dart';
+import '../../../core/widgets/word_wrap_text.dart';
 import '../../onboarding/domain/transaction.dart';
 import '../../onboarding/presentation/category_tabs.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
@@ -418,6 +419,14 @@ class CardPlanRow extends StatelessWidget {
 
   static const _barWidth = 118.0;
 
+  /// 카드 이름 아래 한 줄 ("~원 남음", "이번 달 권장 사용 없음"). 폭 360dp 폰에서
+  /// 백만 원대 남은 금액이 줄지 않고 들어가는 크기라, 모든 행이 같은 크기로 보인다.
+  static final _subtitleStyle = AppTextStyles.caption.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
+  );
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(14);
@@ -463,6 +472,9 @@ class CardPlanRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     if (plan.excluded)
                       const _ExcludedTag()
+                    else if (plan.idle)
+                      // "~원 남음"과 같은 크기. 칸이 좁으면 글자를 줄이지 않고 단어 단위로 줄을 바꾼다.
+                      WordWrapText('이번 달 권장 사용 없음', style: _subtitleStyle)
                     else
                       // 칸이 좁으면 줄을 바꾸지 않고 글자를 줄여 한 줄에 맞춘다.
                       FittedBox(
@@ -473,9 +485,7 @@ class CardPlanRow extends StatelessWidget {
                               ? '${formatWon(plan.overAmount)} 초과'
                               : '${formatWon(plan.remainingAmount)} 남음',
                           maxLines: 1,
-                          style: AppTextStyles.caption.copyWith(
-                            fontWeight: FontWeight.w500,
-                            height: 1.35,
+                          style: _subtitleStyle.copyWith(
                             color: plan.overAmount > 0 ? AppColors.error : null,
                           ),
                         ),
@@ -483,30 +493,34 @@ class CardPlanRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: _barWidth,
-                child: plan.excluded
-                    ? _ExcludedUsage(usedAmount: plan.usedAmount)
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '${formatNumber(plan.usedAmount)} / ${formatWon(plan.targetAmount)}',
-                            style: AppTextStyles.caption.copyWith(
-                              fontSize: 9,
-                              height: 1.35,
+              // 배분이 없고 이번 달에 쓰지도 않은 카드는 오른쪽 칸을 비워 안내 문구를 넓게 둔다.
+              if (!(plan.idle && plan.usedAmount == 0)) ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  // 배분 없는 카드는 사용 금액만 있어 필요한 만큼만 차지한다.
+                  width: plan.idle ? null : _barWidth,
+                  child: plan.excluded || plan.idle
+                      ? _ExcludedUsage(usedAmount: plan.usedAmount)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${formatNumber(plan.usedAmount)} / ${formatWon(plan.targetAmount)}',
+                              style: AppTextStyles.caption.copyWith(
+                                fontSize: 9,
+                                height: 1.35,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 3),
-                          ProgressTrack(
-                            fraction: plan.usageRatio,
-                            height: 11,
-                            backgroundColor: AppColors.primarySubtle,
-                          ),
-                        ],
-                      ),
-              ),
+                            const SizedBox(height: 3),
+                            ProgressTrack(
+                              fraction: plan.usageRatio,
+                              height: 11,
+                              backgroundColor: AppColors.primarySubtle,
+                            ),
+                          ],
+                        ),
+                ),
+              ],
             ],
           ),
         ),

@@ -403,6 +403,50 @@ void main() {
     expect(plan.cardPlans.last.usedAmount, 200000);
   });
 
+  test('배분이 없는 분석 대상 카드는 목표 0원으로 배분 카드 다음에 둔다', () async {
+    final server = _FakeServer(planServer);
+    final repo = ApiMonthlyPlanRepository(
+      ApiClient.create(
+        baseUrl: 'http://test',
+        tokens: MemoryTokenStorage(
+          const AuthTokens(accessToken: 'access', refreshToken: 'refresh'),
+        ),
+        onSessionExpired: () {},
+        adapter: server,
+      ),
+      _Cards([
+        ..._cards,
+        // 8번 카드는 플랜 배분이 없고 그달 거래 요약에만 있다.
+        _card('8', CardCompany.nh, 'NH 샘플 카드'),
+        // 분석에서 뺀 카드와 분석할 수 없는 카드는 넣지 않는다.
+        _card('9', CardCompany.woori, '우리 샘플 카드').copyWith(selected: false),
+        OwnedCard(
+          id: '10',
+          name: '분석 불가 카드',
+          company: CardCompany.bc,
+          maskedNumber: '1234',
+          type: CardType.credit,
+          analysisStatus: AnalysisStatus.unavailable,
+        ),
+      ]),
+      pollInterval: Duration.zero,
+    );
+
+    final plan = await repo.fetchPlan(DateTime(2026, 11, 10));
+
+    expect(plan!.cardPlans.map((p) => (p.card.id, p.targetAmount, p.idle)), [
+      ('4', 500000, false),
+      ('3', 300000, false),
+      ('8', 0, true),
+    ]);
+
+    // 상세는 목표·실적 없이 혜택과 이번 달 사용 금액만
+    final detail = await repo.fetchCardPlan(DateTime(2026, 11), '8');
+    expect(detail!.targetAmount, 0);
+    expect(detail.categoryUsages, isEmpty);
+    expect(detail.usedAmount, plan.cardPlans.last.usedAmount);
+  });
+
   test('그 달의 플랜이 없으면(PLAN-001) null이다', () async {
     final (repo, _) = repository(
       (options) => (
