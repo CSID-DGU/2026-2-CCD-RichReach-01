@@ -104,7 +104,7 @@ void main() {
   });
 
   group('PLAN-02 카드별 플랜 상세', () {
-    testWidgets('알 수 없는 실적·한도·혜택은 "-"로, 제외 조건은 안내로 보여준다', (tester) async {
+    testWidgets('알 수 없는 실적·한도·혜택은 "-"로 보여주고, 제외 조건 안내는 두지 않는다', (tester) async {
       await pumpAppAt(
         tester,
         AppRoute.monthlyPlan,
@@ -117,10 +117,8 @@ void main() {
       expect(findText('310,000 / -'), findsOneWidget);
       // 남은 혜택 한도, 현재 예상 혜택
       expect(findText('-'), findsNWidgets(2));
-      expect(
-        findText('* 실적에서 제외되는 결제가 있을 수 있어요 (상품권 구입액은 실적에서 제외)'),
-        findsOneWidget,
-      );
+      // 실적 인정액이 정확하지 않으면 제외 조건 안내를 두지 않는다.
+      expect(find.textContaining('실적에서 제외'), findsNothing);
       expect(find.textContaining('총 사용'), findsNothing);
 
       await tester.tap(findText('혜택 요약 보기'));

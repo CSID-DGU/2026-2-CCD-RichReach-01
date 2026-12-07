@@ -562,16 +562,9 @@ String _wonOrDash(int? amount) => amount == null ? '-' : formatWon(amount);
 String _numberOrDash(int? amount) =>
     amount == null ? '-' : formatNumber(amount);
 
-/// 목표 사용금액 카드 아래 안내.
-/// - 실적 인정 금액이 정확하면: 총 사용 중 실적에서 빠진 금액
-/// - 정확하지 않으면(서버가 제외 결제를 빼지 못함): 제외 조건이 있을 수 있다는 안내
-String? _performanceNote(CardPlanDetail detail) {
-  if (detail.performanceExact) {
-    return '* 총 사용 ${formatWon(detail.totalSpent)} 중 '
-        '실적 제외 ${formatWon(detail.excludedFromPerformance)}';
-  }
-  return switch (detail.exclusionNotes) {
-    [final first, ...] => '* 실적에서 제외되는 결제가 있을 수 있어요 ($first)',
-    _ => null,
-  };
-}
+/// 목표 사용금액 카드 아래 안내: 실적 인정 금액이 정확할 때만 총 사용 중 실적에서 빠진 금액.
+/// 정확하지 않으면(서버가 제외 결제를 빼지 못함) 카드마다 화면이 달라지지 않게 안내를 두지 않는다.
+String? _performanceNote(CardPlanDetail detail) => detail.performanceExact
+    ? '* 총 사용 ${formatWon(detail.totalSpent)} 중 '
+          '실적 제외 ${formatWon(detail.excludedFromPerformance)}'
+    : null;
