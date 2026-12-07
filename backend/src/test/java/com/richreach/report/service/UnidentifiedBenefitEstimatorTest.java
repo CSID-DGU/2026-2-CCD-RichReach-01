@@ -104,6 +104,21 @@ class UnidentifiedBenefitEstimatorTest {
     }
 
     @Test
+    void ignoresTheSharedLimitOfARuleForAnotherPerformanceTier() {
+        // 같은 그룹이지만 전월 실적 40만 원 이상 구간의 규칙(한도 100원)은 실적이 0원인 이 카드에는 적용되지 않는다.
+        // 지금 적용되는 규칙의 공유 한도(1,000원)로 계산해야 한다.
+        var current = new CalculationRule(1L, Set.of(), true, false, new BigDecimal("10"), "KRW", null, "G", 1_000L,
+            null, null, null, null, null, "BASE", null, null, true);
+        var otherTier = new CalculationRule(2L, Set.of(SpendingCategory.CAFE), false, false, new BigDecimal("5"),
+            "KRW", null, "G", 100L, null, null, null, null, null, "BASE", 400_000L, null, true);
+        when(ruleQuery.findForCalculation(PRODUCT)).thenReturn(List.of(current, otherTier));
+
+        var estimate = estimator.estimate(input(card(0, true), transaction(1, 50_000, false, 3)), actual());
+
+        assertThat(estimate.of(CARD)).isEqualTo(1_000L);
+    }
+
+    @Test
     void doesNotUseRulesThatCannotBeAppliedToAnUnknownMerchant() {
         var base = allMerchants(1, "5", null);
         List<CalculationRule> unusable = List.of(

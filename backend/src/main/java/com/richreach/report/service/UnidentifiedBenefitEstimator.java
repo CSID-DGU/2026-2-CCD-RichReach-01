@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -95,14 +96,17 @@ public class UnidentifiedBenefitEstimator {
             if (usable.isEmpty()) {
                 continue;
             }
-            byCard.put(card.cardId(), estimateCard(unidentified, allRules, usable, usedByRule(actual, card)));
+            byCard.put(card.cardId(), estimateCard(unidentified, allRules, usable, usedByRule(actual, card),
+                rule -> appliesNow(rule, card, readyOnly)));
         }
         return new Estimate(byCard);
     }
 
     private static long estimateCard(List<ReportTransaction> unidentified, List<CalculationRule> allRules,
-                                     List<CalculationRule> usable, Map<String, Long> usedByRule) {
-        // 한도는 확인된 거래가 먼저 쓴 만큼 줄어든다. 한도를 공유하는 규칙은 확인 여부와 상관없이 함께 센다.
+                                     List<CalculationRule> usable, Map<String, Long> usedByRule,
+                                     Predicate<CalculationRule> appliesNow) {
+        // 한도는 확인된 거래가 먼저 쓴 만큼 줄어든다. 사용량은 한도를 공유하는 모든 규칙(업종 전용 규칙 포함)을 함께 센다.
+        // 공유 한도의 크기는 거래별 계산과 같이 "지금 적용되는 규칙"에서만 정한다. 다른 실적 구간의 규칙 한도는 쓰지 않는다.
         Map<String, Long> groupUsed = new HashMap<>();
         Map<String, Long> groupCap = new HashMap<>();
         for (CalculationRule rule : allRules) {
@@ -111,7 +115,7 @@ public class UnidentifiedBenefitEstimator {
                 continue;
             }
             groupUsed.merge(group, usedByRule.getOrDefault(String.valueOf(rule.id()), 0L), Math::addExact);
-            if (rule.sharedMonthlyLimit() != null) {
+            if (rule.sharedMonthlyLimit() != null && appliesNow.test(rule)) {
                 groupCap.merge(group, rule.sharedMonthlyLimit(), Math::min);
             }
         }
@@ -167,6 +171,14 @@ public class UnidentifiedBenefitEstimator {
             return false;
         }
         return (rule.previousMonthMinKrw() == null || card.previousMonthSpend() >= rule.previousMonthMinKrw())
+            && (rule.previousMonthMaxExclusiveKrw() == null
+                || card.previousMonthSpend() < rule.previousMonthMaxExclusiveKrw());
+    }
+
+    /** 거래별 계산이 이 규칙을 지금 적용하는지(승인, 계산 가능한 형태, 전월 실적 구간). 공유 한도를 정할 때 쓴다. */
+    private static boolean appliesNow(CalculationRule rule, ReportCard card, boolean readyOnly) {
+        return (!readyOnly || rule.ruleEngineReady()) && BenefitRuleSupport.usableForPurchases(rule)
+            && (rule.previousMonthMinKrw() == null || card.previousMonthSpend() >= rule.previousMonthMinKrw())
             && (rule.previousMonthMaxExclusiveKrw() == null
                 || card.previousMonthSpend() < rule.previousMonthMaxExclusiveKrw());
     }
