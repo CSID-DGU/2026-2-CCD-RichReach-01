@@ -360,22 +360,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('거래가 전부 가맹점 미확인인 카드는 계산 불가 대신 기본 적립 추정을 보여준다', (tester) async {
+  testWidgets('거래가 전부 가맹점 미확인인 카드는 계산 불가 대신 "약 N원"(기본 적립 추정)을 보여준다', (
+    tester,
+  ) async {
     await pumpAppAt(tester, AppRoute.report, report: _EstimatedBenefit());
 
     expect(findText('약 1,350원'), findsOneWidget);
     expect(findText('계산 불가'), findsNothing);
+    // 추정 합계 문장과 카드별 혜택 아래 안내는 두지 않는다.
+    expect(find.textContaining('추정'), findsNothing);
     expect(
-      find.byWidgetPredicate(
-        (w) => w is WordWrapText && w.data.contains('기본 적립을 적용해 추정한 금액'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.byWidgetPredicate(
-        (w) => w is Text && (w.data ?? '').contains('기본 적립은 약 1,350원으로 추정돼요'),
-      ),
-      findsOneWidget,
+      find.byWidgetPredicate((w) => w is WordWrapText && w.data.contains('추정')),
+      findsNothing,
     );
     expect(tester.takeException(), isNull);
   });

@@ -451,10 +451,6 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
       if (report.inProgress) '$m월은 아직 진행 중이라 오늘까지의 거래로 계산했어요.',
       if (status.hasUncalculated)
         '거래 ${status.totalCount}건 중 ${status.calculatedCount}건의 혜택을 계산했어요.',
-      if (_showsEstimates(report))
-        if (status.unidentifiedEstimatedBenefit case final estimated?
-            when estimated > 0)
-          '가맹점을 확인하지 못한 거래의 기본 적립은 약 ${formatWon(estimated)}으로 추정돼요.',
       if (report.collectionState == 'FAILED')
         '$m월 거래를 불러오지 못해 비교 금액은 보여 드릴 수 없어요.'
       else if (incomplete && !report.inProgress)
@@ -578,16 +574,6 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                   (null, final estimated?) => '약 ${formatWon(estimated)}',
                   _ => '계산 불가',
                 },
-              ),
-            if (s.cardBenefits.any(
-              (c) => c.benefit == null && estimatedFor(c) != null,
-            ))
-              WordWrapText(
-                '* "약"이 붙은 금액은 가맹점을 확인하지 못한 거래에 카드의 기본 적립을 적용해 추정한 금액이에요.',
-                style: AppTextStyles.caption.copyWith(
-                  fontSize: 11,
-                  height: 1.45,
-                ),
               ),
           ],
         ),
