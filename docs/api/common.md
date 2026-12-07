@@ -27,7 +27,7 @@
   - 또는 `npx serve docs/api`로 띄운 뒤 `index.html`을 엽니다. (파일을 직접 열면 브라우저 보안 때문에 JSON을 읽지 못할 수 있습니다.) 실제 호출(Try it out)은 꺼져 있습니다.
 - **서버를 띄웠다면**: `http://localhost:8080/swagger-ui.html`이 항상 최신입니다.
 - `openapi.json`은 백엔드가 API를 바꿀 때 PR마다 갱신하는 파일입니다. 그래도 **최신이 아닐 수 있으니** 다르면 서버의 Swagger와 백엔드 코드를 기준으로 합니다.
-  - 갱신 방법(백엔드): `cd backend && ./gradlew test --tests "com.richreach.global.config.SwaggerApiDocsTest"` 실행 후 `backend/build/openapi/openapi.json`을 `docs/api/openapi.json`에 덮어씁니다. (Docker 필요)
+  - 갱신 방법(백엔드): `backend` 폴더에서 Windows는 `./gradlew.bat test --tests "com.richreach.global.config.SwaggerApiDocsTest"`, Mac·Linux는 `sh ./gradlew test --tests "com.richreach.global.config.SwaggerApiDocsTest"`를 실행한 뒤 `backend/build/openapi/openapi.json`을 `docs/api/openapi.json`에 덮어씁니다. (Docker 필요)
   - 갱신을 빠뜨리면 PR의 Backend CI가 경고하고, base 브랜치 명세와 비교해 호환이 깨지는 변경(필드 삭제, 타입·필수 여부 변경)도 실행 요약에 보여 줍니다. 머지를 막지는 않습니다.
 
 ## 실제 서버로 확인하기 (`USE_FAKE_API=false`)

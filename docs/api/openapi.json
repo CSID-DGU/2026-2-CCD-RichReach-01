@@ -305,7 +305,11 @@
             "type" : "string"
           },
           "data" : {
-            "$ref" : "#/components/schemas/MonthlyReportResponse"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MonthlyReportResponse"
+            }, {
+              "type" : "null"
+            } ]
           },
           "message" : {
             "type" : "string"
@@ -966,14 +970,20 @@
             "type" : "array"
           },
           "performance" : {
-            "$ref" : "#/components/schemas/RecommendationPerformance",
-            "description" : "이번 결제를 반영한 이번 달 실적과 다음 실적 구간. 카드의 실적 구간을 알 수 없으면 null",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RecommendationPerformance"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "이번 결제를 반영한 이번 달 실적과 다음 실적 구간. 카드의 실적 구간을 알 수 없으면 null"
           },
           "planImpact" : {
-            "$ref" : "#/components/schemas/PlanImpact",
-            "description" : "이 카드로 이번 결제를 한 뒤 이번 달 월간 플랜이 어떻게 바뀌는지. 이번 달 플랜이 없으면 null",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PlanImpact"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "이 카드로 이번 결제를 한 뒤 이번 달 월간 플랜이 어떻게 바뀌는지. 이번 달 플랜이 없으면 null"
           },
           "reasons" : {
             "description" : "추천 이유. 서버가 정한 고정 문구이고 숫자는 서버가 계산한 값",
@@ -1849,6 +1859,33 @@
         },
         "type" : "object"
       },
+      "DemoPaymentRequest" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "maximum" : 100000000,
+            "type" : "integer"
+          },
+          "approvedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cardId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "merchantName" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "cardId", "merchantName" ],
+        "type" : "object"
+      },
       "Exclusion" : {
         "properties" : {
           "appliesTo" : {
@@ -2000,9 +2037,12 @@
             "type" : "string"
           },
           "card" : {
-            "$ref" : "#/components/schemas/Card",
-            "description" : "가장 유리한 카드. type이 CARD일 때만 있다.",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Card"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "가장 유리한 카드. type이 CARD일 때만 있다."
           },
           "followUp" : {
             "description" : "RANGE일 때 구간 아래에 이어서 보여줄 안내",
@@ -2017,9 +2057,12 @@
             "description" : "서버가 받아들인 입력. RANGE이면 amount가 null"
           },
           "planRecommendation" : {
-            "$ref" : "#/components/schemas/PlanRecommendation",
-            "description" : "이번 달 플랜을 따를 때 쓸 카드. CARD이고 가장 유리한 카드와 다를 때만 있고, 그 밖에는 null",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PlanRecommendation"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "이번 달 플랜을 따를 때 쓸 카드. CARD이고 가장 유리한 카드와 다를 때만 있고, 그 밖에는 null"
           },
           "ranges" : {
             "description" : "RANGE일 때 금액 구간별로 가장 유리한 카드. 유리한 카드가 없는 구간은 빠진다.",
@@ -3147,14 +3190,20 @@
         "description" : "월간 요약(REPORT-01)",
         "properties" : {
           "bestCard" : {
-            "$ref" : "#/components/schemas/CardBenefit",
-            "description" : "혜택이 가장 큰 카드. 혜택이 없으면 null",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CardBenefit"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "혜택이 가장 큰 카드. 혜택이 없으면 null"
           },
           "bestCategory" : {
-            "$ref" : "#/components/schemas/CategoryBenefit",
-            "description" : "혜택이 가장 큰 업종. 혜택이 없으면 null",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CategoryBenefit"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "혜택이 가장 큰 업종. 혜택이 없으면 null"
           },
           "cards" : {
             "description" : "거래가 있는 카드별 혜택. 혜택이 큰 순서이고 같으면 사용액이 큰 카드, 그다음 카드 ID 순",
@@ -3183,9 +3232,12 @@
             "type" : "array"
           },
           "nextMonthProposedBudget" : {
-            "$ref" : "#/components/schemas/Budget",
-            "description" : "새 달 플랜 화면에 선택적으로 적용할 전체 업종 제안 예산. 없으면 null",
-            "type" : "null"
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Budget"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "새 달 플랜 화면에 선택적으로 적용할 전체 업종 제안 예산. 없으면 null"
           },
           "receivedBenefit" : {
             "description" : "실제 사용한 카드 기준의 예상 혜택(A). 계산한 거래가 하나도 없으면 null('계산할 수 없어요'), 0은 확인된 0원. 가맹점을 확인하지 못한 거래의 추정은 더하지 않는다.",
@@ -4349,9 +4401,11 @@
         "description" : "그 달의 가장 최신 버전 플랜을 돌려준다. 읽기 전용이다. 오류: 400 COMMON-400(월 없음 또는 형식 오류), 404 PLAN-001(그 달의 플랜 없음).",
         "operationId" : "monthly",
         "parameters" : [ {
+          "description" : "플랜 달(yyyy-MM)",
+          "example" : "2026-12",
           "in" : "query",
           "name" : "month",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "type" : "string"
           }
@@ -4771,7 +4825,7 @@
           "example" : "2026-11",
           "in" : "query",
           "name" : "month",
-          "required" : false,
+          "required" : true,
           "schema" : {
             "type" : "string"
           }
@@ -4891,6 +4945,36 @@
           }
         },
         "tags" : [ "transaction-controller" ]
+      }
+    },
+    "/api/transactions/demo" : {
+      "post" : {
+        "description" : "richreach.demo-payment.enabled(DEMO_PAYMENT_ENABLED)가 켜진 서버에만 있는 시연용 API다. 운영 서버에는 없다. 거래로 저장하고 이번 달 플랜을 다시 계산한다.",
+        "operationId" : "pay",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemoPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTransactionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "시연용 결제 한 건 저장",
+        "tags" : [ "demo-payment-controller" ]
       }
     },
     "/api/transactions/summary" : {
@@ -5142,7 +5226,7 @@
   } ],
   "servers" : [ {
     "description" : "Generated server url",
-    "url" : "http://localhost"
+    "url" : "http://localhost:8080"
   } ],
   "tags" : [ {
     "description" : "월간 플랜 생성·재계산·조회(PLAN-01~03). 로그인이 필요하다.",
