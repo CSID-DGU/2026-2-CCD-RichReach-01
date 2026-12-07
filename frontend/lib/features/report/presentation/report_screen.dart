@@ -584,10 +584,9 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             ))
               WordWrapText(
                 '* "약"이 붙은 금액은 가맹점을 확인하지 못한 거래에 카드의 기본 적립을 적용해 추정한 금액이에요.',
-                style: _cardLabel.copyWith(
+                style: AppTextStyles.caption.copyWith(
                   fontSize: 11,
                   height: 1.45,
-                  fontWeight: FontWeight.w400,
                 ),
               ),
           ],
