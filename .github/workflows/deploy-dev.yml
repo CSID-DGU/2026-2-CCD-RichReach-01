@@ -30,7 +30,7 @@ jobs:
     runs-on: [self-hosted, richreach-dev]
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # 실패 알림 시험용. Actions에서 force_fail을 켜고 수동 실행하면 배포 전에 실패해서 서버에는 영향이 없다.
       - name: Simulate failure (notification test)
