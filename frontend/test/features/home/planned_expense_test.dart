@@ -79,6 +79,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(PlannedExpenseFormScreen), findsOneWidget);
       expect(findText('이번 달 예정지출을 입력해 주세요'), findsOneWidget);
+      // 고정지출은 이미 예산에 들어 있어 입력하지 않도록 안내한다.
+      expect(findText('고정지출은 입력하지 않아도 돼요'), findsOneWidget);
       expect(_button(tester, '소비 플랜에 반영하기').onPressed, isNull);
 
       await tester.enterText(_field('예정 지출명'), '노트북');
@@ -92,14 +94,21 @@ void main() {
       await tester.pump();
       expect(findText('매월 약 100,000원씩 예산에 반영돼요'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('쇼핑'));
       // 아래 깔린 HOME-07의 칩에도 같은 글자가 있어 입력 화면 안에서 찾는다.
       final extra = find.descendant(
         of: find.byType(PlannedExpenseFormScreen),
         matching: findText('예산 밖 추가 지출'),
       );
-      await tester.ensureVisible(extra);
+      await tester.dragUntilVisible(
+        extra,
+        find.descendant(
+          of: find.byType(PlannedExpenseFormScreen),
+          matching: find.byType(ListView),
+        ),
+        const Offset(0, -200),
+      );
       await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('쇼핑'));
       await tester.tap(extra);
       await tester.pump();
       expect(_button(tester, '소비 플랜에 반영하기').onPressed, isNotNull);
@@ -129,6 +138,7 @@ void main() {
       expect(find.byType(PlannedExpenseFormScreen), findsOneWidget);
       expect(findText('친구 생일선물'), findsOneWidget);
       expect(findText('130,000'), findsOneWidget);
+      expect(findText('고정지출은 입력하지 않아도 돼요'), findsNothing);
 
       await tester.enterText(_field('예상 금액'), '150000');
       await tester.pump();
