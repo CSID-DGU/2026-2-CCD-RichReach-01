@@ -501,6 +501,15 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                 topLabel: '예상 혜택',
                 label: '달성',
                 semanticsLabel: '예상 혜택 달성률',
+              )
+            else
+              // 그 달 플랜이 없어 달성률을 모르면, 놓친 혜택 카드처럼 카드 그림으로 자리를 채운다.
+              Image.asset(
+                AppAssets.firstPlanGeneration,
+                width: 109,
+                height: 79,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
               ),
           ],
         ),

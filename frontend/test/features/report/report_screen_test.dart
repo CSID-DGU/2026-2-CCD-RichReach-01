@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/app/app_route.dart';
+import 'package:frontend/core/assets/app_assets.dart';
 import 'package:frontend/core/widgets/word_wrap_text.dart';
 import 'package:frontend/features/onboarding/domain/card_company.dart';
 import 'package:frontend/features/onboarding/domain/owned_card.dart';
@@ -66,6 +67,31 @@ class _LongCardNames extends FakeReportRepository {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 그 달 플랜이 없어 예상 혜택을 모르는 리포트.
+class _NoExpectedBenefit extends FakeReportRepository {
+  _NoExpectedBenefit()
+    : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final report = (await super.fetchReport(month))!;
+    final s = report.summary;
+    return MonthlyReport(
+      month: report.month,
+      summary: ReportSummary(
+        receivedBenefit: s.receivedBenefit,
+        expectedBenefit: null,
+        bestCard: s.bestCard,
+        bestCategory: s.bestCategory,
+        cardBenefits: s.cardBenefits,
+        nextMonthAdjustments: s.nextMonthAdjustments,
+      ),
+      missed: report.missed,
+      gap: report.gap,
     );
   }
 }
@@ -291,6 +317,23 @@ void main() {
     // 다음 달(이번 달) 플랜이 이미 있으면 플랜 버튼을 두지 않는다.
     expect(find.textContaining('플랜 만들기'), findsNothing);
     expect(find.textContaining('플랜 보기'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('그 달 플랜이 없어 달성률을 모르면 도넛 대신 카드 그림을 보여준다', (tester) async {
+    await pumpAppAt(tester, AppRoute.report, report: _NoExpectedBenefit());
+
+    expect(findText('9월 달 받은 혜택'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('예상 혜택 달성률')), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName == AppAssets.firstPlanGeneration,
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
