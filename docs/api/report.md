@@ -25,7 +25,8 @@
   "inProgress": false,
   "aggregatedAt": "2026-12-04T10:00:00",
   "dataStatus": { "partial": false, "totalCount": 42, "calculatedCount": 42, "unsupportedCardCount": 0,
-                  "unidentifiedCount": 0, "unidentifiedAmount": 0, "noRuleCount": 0, "collectionIncomplete": false,
+                  "unidentifiedCount": 0, "unidentifiedAmount": 0, "unidentifiedEstimatedBenefit": null,
+                  "noRuleCount": 0, "collectionIncomplete": false,
                   "collectedFrom": "2026-09-01" },
   "confirmedOnly": true,
   "summary": {
@@ -44,6 +45,12 @@
 - `expectedBenefit`: 그 달 플랜의 예상 혜택(`GET /api/plans`의 `expectedBenefit`, 마지막 버전). 그 달에 플랜이 없었으면 `null`이고, 이때 앱은 보조 금액과 달성률 도넛을 숨깁니다. 같은 소비를 다시 배분한 혜택은 `comparison.reallocatedBenefit`입니다.
 - 계산할 수 있는 혜택 규칙이 없는 카드의 거래는 계산하지 않은 것으로 보고 `noRuleCount`에 셉니다. 그런 카드·업종의 `benefit`은 **`null`**이고(화면은 "계산할 수 없어요"), 규칙이 있는데 업종이나 실적이 맞지 않아 받지 못한 것은 `0`입니다. 판단은 카드 단위입니다.
 - 가맹점을 확인하지 못한 거래(기타 업종으로 남은 거래)는 혜택을 계산하지 않고 `unidentifiedCount`(건수), `unidentifiedAmount`(순사용액 합계, 원)에 셉니다. 이 거래는 **비교(재배분 혜택, 놓친 혜택, 업종별 비교)에서도 빠집니다.** 확인한 거래가 하나라도 있으면 그 거래만으로 비교가 나오므로, 화면에 "가맹점을 확인하지 못한 N건(M원)은 제외했어요" 같은 안내를 함께 보여 주세요. 확인한 거래가 하나도 없으면 비교는 계산 불가(`null`)입니다. 비교는 이 밖에도 수집 기간이 그 달을 채우고, 전월 실적을 알고, 규칙이 있는 카드의 거래일 때만 나옵니다.
+- **미확인 거래의 기본 적립 추정**: 카드의 "전 가맹점 기본 적립"(예: 이지캐시백 0.2%, IBK 기본 1.5%)은 가맹점과 상관없이 받는 혜택이라, 미확인 거래가 받았을 몫을 **별도로 추정**해서 내려 줍니다. `dataStatus.unidentifiedEstimatedBenefit`은 전체 합계, `summary.cards[].estimatedBenefit`은 카드별 값이고, 추정할 수 없으면 `null`입니다.
+  - 이 값은 `receivedBenefit`, 카드의 `benefit`, 비교에 **더해지지 않습니다.** 앱은 "미확인 거래 기본 적립 약 N원(추정)"처럼 따로 보여 주세요. 카드의 `benefit`이 `null`(거래가 전부 미확인)이고 `estimatedBenefit`이 있으면 "계산 불가" 대신 "약 N원(추정)"으로 보여 줄 수 있습니다.
+  - 적립에서 제외되는 거래(세금, 공과금, 상품권 등)가 미확인 거래에 섞여 있을 수 있어서 **실제보다 클 수 있습니다.** 그래서 "추정"입니다.
+  - `dataStatus.collectionIncomplete`인 달(카드사 거래를 일부만 수집한 달)은 **수집된 거래 기준의 추정**입니다. 빠진 확인 거래가 이미 쓴 월·공유 한도를 모르기 때문에 남은 한도가 실제보다 클 수 있고, 빠진 미확인 거래는 추정을 낮춥니다. 두 방향이 섞여서 방향을 알 수 없는 값입니다. 필요하면 앱이 이런 달의 추정 표시를 줄이거나 생략할 수 있습니다.
+  - `dataStatus.unidentifiedEstimatedBenefit`은 추정에 쓸 수 있는 규칙이 있는 카드의 추정만 합한 값이고, `dataStatus.unidentifiedAmount`는 **모든** 미확인 거래의 금액 합계입니다. 두 값은 대상이 달라서 직접 비교하거나 "금액 × 비율"로 맞춰 보면 안 됩니다.
+  - 추정에는 승인된 규칙 중 전 가맹점·기본(BASE)·비율 혜택만 씁니다. 가맹점·결제수단이 지정된 규칙, 우대·추가 혜택, 일 한도·횟수 한도가 있는 규칙, 전월 실적 조건을 채우지 못한(또는 전월 실적을 모르는) 규칙은 쓰지 않습니다. 월 한도와 공유 한도는 확인된 거래가 이미 쓴 만큼 뺀 남은 한도까지만 씁니다.
 - `bestCard`, `bestCategory`: 혜택이 없으면 `null`. `cards`, `categories`는 거래가 있는 것 전부이고 혜택, 사용액이 큰 순서입니다.
 - `dataStatus.partial`: 진행 중인 달이거나, 수집 기간이 부족하거나, 계산하지 못한 거래가 있으면 `true`. 화면의 "42건 중 39건을 계산했어요"는 `calculatedCount`, `totalCount`로 만듭니다.
 - `nextMonthAdjustments`: 계산 규칙이 정해지기 전이라 항상 빈 목록입니다.

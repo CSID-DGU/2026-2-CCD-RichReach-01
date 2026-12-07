@@ -175,6 +175,17 @@ class ReportApiTest {
             "report-rule-" + SEQUENCE.incrementAndGet(), rate, monthlyLimit);
     }
 
+    /** 업종과 상관없이 모든 소비에 적용되는 승인된 기본 규칙을 그 카드 상품에 더한다. */
+    private void addBaseRuleForAllMerchants(long card, double rate) {
+        long productId = jdbc.queryForObject("select card_product_id from user_cards where id = ?", Long.class, card);
+        jdbc.update("INSERT INTO benefit_rules (card_product_id, source_benefit_id, benefit_type, category, "
+                + "category_name, merchants, target_raw, rate_percent, monthly_limit, monthly_limit_unit, "
+                + "monthly_limit_status, review_status, rule_engine_ready, source_scope_id, extraction_method) "
+                + "VALUES (?, ?, 'DISCOUNT', 'ALL_MERCHANTS', '전 가맹점', NULL, '국내외 전 가맹점', ?, 1000000, 'KRW', "
+                + "'LIMITED', 'SNAPSHOT_FIELDS_REVIEWED', true, 'scope-report', 'TABLE')", productId,
+            "report-rule-" + SEQUENCE.incrementAndGet(), rate);
+    }
+
     private void save(long card, LocalDateTime at, long amount, long canceled) {
         save(card, at, amount, canceled, SpendingCategory.CAFE);
     }
@@ -265,6 +276,48 @@ class ReportApiTest {
             .andExpect(jsonPath("$.data.missedBenefit.transactions.length()").value(1))
             .andExpect(jsonPath("$.data.comparison.categories.length()").value(1))
             .andExpect(jsonPath("$.data.comparison.categories[0].category").value("CAFE"));
+    }
+
+    @Test
+    @DisplayName("거래가 전부 가맹점 미확인인 카드는 혜택은 계산 불가이고, 전 가맹점 기본 적립은 추정으로 내려 준다")
+    void estimatesTheBaseBenefitForACardWhoseTransactionsAreAllUnidentified() throws Exception {
+        addBaseRuleForAllMerchants(weak, 0.2);
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 8_100, 0, SpendingCategory.ETC);
+
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.summary.cards[0].cardId").value(weak))
+            .andExpect(jsonPath("$.data.summary.cards[0].benefit").doesNotExist())
+            .andExpect(jsonPath("$.data.summary.cards[0].estimatedBenefit").value(16)) // 8,100원 x 0.2%
+            .andExpect(jsonPath("$.data.dataStatus.unidentifiedCount").value(1))
+            .andExpect(jsonPath("$.data.dataStatus.unidentifiedEstimatedBenefit").value(16));
+    }
+
+    @Test
+    @DisplayName("미확인 거래의 추정은 확인된 거래의 받은 혜택에 더해지지 않는다")
+    void theEstimateIsNotAddedToTheReceivedBenefit() throws Exception {
+        addBaseRuleForAllMerchants(weak, 0.2);
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0);                          // 확인된 카페
+        save(weak, LocalDateTime.of(2026, 11, 18, 9, 0), 5_000, 0, SpendingCategory.ETC);     // 미확인
+
+        api(token, "/api/reports?month=2026-11")
+            // 확인된 20,000원: 카페 1% 200원 + 전 가맹점 0.2% 40원
+            .andExpect(jsonPath("$.data.summary.receivedBenefit").value(240))
+            .andExpect(jsonPath("$.data.summary.cards[0].benefit").value(240))
+            // 미확인 5,000원: 전 가맹점 0.2%만 적용되어 10원
+            .andExpect(jsonPath("$.data.summary.cards[0].estimatedBenefit").value(10))
+            .andExpect(jsonPath("$.data.dataStatus.unidentifiedEstimatedBenefit").value(10));
+    }
+
+    @Test
+    @DisplayName("미확인 거래가 없으면 추정은 없다")
+    void hasNoEstimateWithoutUnidentifiedTransactions() throws Exception {
+        addBaseRuleForAllMerchants(weak, 0.2);
+        save(weak, LocalDateTime.of(2026, 11, 17, 9, 0), 20_000, 0);
+
+        api(token, "/api/reports?month=2026-11")
+            .andExpect(jsonPath("$.data.summary.cards[0].estimatedBenefit").doesNotExist())
+            .andExpect(jsonPath("$.data.dataStatus.unidentifiedEstimatedBenefit").doesNotExist());
     }
 
     @Test
