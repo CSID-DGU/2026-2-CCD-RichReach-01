@@ -122,6 +122,8 @@ class ApiReportRepository implements ReportRepository {
         totalCount: status['totalCount'] as int? ?? 0,
         calculatedCount: status['calculatedCount'] as int? ?? 0,
         collectionIncomplete: status['collectionIncomplete'] == true,
+        unidentifiedCount: status['unidentifiedCount'] as int? ?? 0,
+        unidentifiedAmount: status['unidentifiedAmount'] as int? ?? 0,
       ),
       collectedFrom: status['collectedFrom'] == null
           ? null

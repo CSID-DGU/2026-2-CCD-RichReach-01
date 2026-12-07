@@ -104,10 +104,14 @@ class _PartialReport extends FakeReportRepository {
     return MonthlyReport(
       month: report.month,
       summary: report.summary,
+      missed: report.missed,
+      gap: report.gap,
       dataStatus: const ReportDataStatus(
         totalCount: 42,
         calculatedCount: 39,
         collectionIncomplete: false,
+        unidentifiedCount: 3,
+        unidentifiedAmount: 52000,
       ),
     );
   }
@@ -223,6 +227,15 @@ void main() {
 
     expect(findText('거래 42건 중 39건의 혜택을 계산했어요.'), findsOneWidget);
     expect(findText('혜택 금액 기준'), findsNothing);
+    // 가맹점 미확인 거래 안내는 비교 탭(놓친 혜택·과거 비교)에만 보인다.
+    const unidentified = '가맹점을 확인하지 못한 3건(52,000원)은 비교에서 제외했어요.';
+    expect(findText(unidentified), findsNothing);
+    await tester.tap(findText('놓친 혜택'));
+    await tester.pumpAndSettle();
+    expect(findText(unidentified), findsOneWidget);
+    await tester.tap(findText('과거 비교'));
+    await tester.pumpAndSettle();
+    expect(findText(unidentified), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

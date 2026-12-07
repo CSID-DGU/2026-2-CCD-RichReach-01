@@ -599,10 +599,24 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
 
   // ---- REPORT-02 놓친 혜택 ----
 
+  /// 비교(REPORT-02·03)에서 뺀 가맹점 미확인 거래 안내. 없으면 빈 목록.
+  static List<Widget> _unidentifiedNotice(MonthlyReport report) {
+    final status = report.dataStatus;
+    if (status.unidentifiedCount <= 0) return const [];
+    final amount = status.unidentifiedAmount > 0
+        ? '(${formatWon(status.unidentifiedAmount)})'
+        : '';
+    return [
+      _Notice('가맹점을 확인하지 못한 ${status.unidentifiedCount}건$amount은 비교에서 제외했어요.'),
+      const SizedBox(height: 12),
+    ];
+  }
+
   List<Widget> _missed(BuildContext context, MonthlyReport report) {
     final m = report.missed!;
     final maxReason = m.reasons.fold(0, (x, r) => r.amount > x ? r.amount : x);
     return [
+      ..._unidentifiedNotice(report),
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
         child: Column(
@@ -689,6 +703,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
   List<Widget> _gap(MonthlyReport report) {
     final g = report.gap!;
     return [
+      ..._unidentifiedNotice(report),
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(

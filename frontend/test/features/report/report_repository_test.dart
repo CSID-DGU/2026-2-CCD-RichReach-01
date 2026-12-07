@@ -89,6 +89,7 @@ final _report = {
     'calculatedCount': 39,
     'unsupportedCardCount': 0,
     'unidentifiedCount': 1,
+    'unidentifiedAmount': 12000,
     'noRuleCount': 2,
     'collectionIncomplete': false,
     'collectedFrom': '2026-09-01',
@@ -172,6 +173,8 @@ void main() {
     expect(report.dataStatus.hasUncalculated, isTrue);
     expect(report.dataStatus.totalCount, 42);
     expect(report.dataStatus.calculatedCount, 39);
+    expect(report.dataStatus.unidentifiedCount, 1);
+    expect(report.dataStatus.unidentifiedAmount, 12000);
 
     final s = report.summary;
     expect(s.receivedBenefit, 14200);

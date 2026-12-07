@@ -15,14 +15,22 @@ class ReportDataStatus {
     required this.totalCount,
     required this.calculatedCount,
     required this.collectionIncomplete,
+    this.unidentifiedCount = 0,
+    this.unidentifiedAmount = 0,
   });
   const ReportDataStatus.complete()
     : totalCount = 0,
       calculatedCount = 0,
-      collectionIncomplete = false;
+      collectionIncomplete = false,
+      unidentifiedCount = 0,
+      unidentifiedAmount = 0;
   final int totalCount;
   final int calculatedCount;
   final bool collectionIncomplete;
+
+  /// 가맹점을 확인하지 못한 거래 수와 순사용액 합계. 이 거래는 비교(REPORT-02·03)에서 빠진다.
+  final int unidentifiedCount;
+  final int unidentifiedAmount;
   bool get hasUncalculated => calculatedCount < totalCount;
 }
 
