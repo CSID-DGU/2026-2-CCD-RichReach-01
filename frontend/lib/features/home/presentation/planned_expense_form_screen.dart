@@ -11,6 +11,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_checkbox.dart';
 import '../../../core/widgets/labeled_text_field.dart';
+import '../../../core/widgets/notice_box.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../onboarding/domain/transaction.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
@@ -34,7 +35,8 @@ class PlannedExpenseFormScreen extends ConsumerStatefulWidget {
 
 class _PlannedExpenseFormScreenState
     extends ConsumerState<PlannedExpenseFormScreen> {
-  /// 카테고리 격자 순서 (Figma HOME-06, 4칸씩)
+  /// 카테고리 격자 순서 (Figma HOME-06, 4칸씩).
+  /// 정기결제(통신·구독)는 매달 나가는 고정지출이라 예정지출로 받지 않는다.
   static const _categories = [
     SpendingCategory.dining,
     SpendingCategory.cafe,
@@ -43,7 +45,6 @@ class _PlannedExpenseFormScreenState
     SpendingCategory.convenienceStore,
     SpendingCategory.education,
     SpendingCategory.lifeHealth,
-    SpendingCategory.telecomSubscription,
     SpendingCategory.cultureTravel,
     SpendingCategory.fuelVehicle,
     SpendingCategory.etc,
@@ -180,6 +181,14 @@ class _PlannedExpenseFormScreenState
                     style: AppTextStyles.caption.copyWith(height: 18 / 12),
                   ),
                   const SizedBox(height: 14),
+                  // 고정지출은 평소 소비(플랜 예산)에 이미 들어 있어, 입력하면 두 번 반영된다.
+                  const NoticeBox(
+                    title: '고정지출은 입력하지 않아도 돼요',
+                    description:
+                        '월세·통신비·구독료처럼 매달 나가는 지출은 이미 예산에 들어 있어요. '
+                        '여행·경조사처럼 평소와 다른 추가 지출만 입력해 주세요.',
+                  ),
+                  const SizedBox(height: 14),
                 ],
                 LabeledTextField(
                   label: '예정 지출명',
@@ -213,7 +222,13 @@ class _PlannedExpenseFormScreenState
                 Text('카테고리', style: sectionTitle),
                 const SizedBox(height: 8),
                 _CategoryGrid(
-                  categories: _categories,
+                  categories: [
+                    ..._categories,
+                    // 예전에 정기결제로 등록한 예정지출을 고칠 때는 선택이 보이도록 남긴다.
+                    if (_editing?.category case final initial?
+                        when !_categories.contains(initial))
+                      initial,
+                  ],
                   selected: _category,
                   onSelected: (category) =>
                       setState(() => _category = category),
