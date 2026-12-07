@@ -99,15 +99,16 @@ class ApiReportRepository implements ReportRepository {
     ];
     final increases =
         transactions.where((tx) => (tx['difference'] as int) > 0).toList()
+          // 최근 거래가 위로, 같은 시각이면 놓친 금액이 큰 거래가 위로.
           ..sort((a, b) {
-            final byBenefit = (b['difference'] as int).compareTo(
-              a['difference'] as int,
-            );
-            if (byBenefit != 0) return byBenefit;
             final byTime = (b['approvedAt'] as String).compareTo(
               a['approvedAt'] as String,
             );
             if (byTime != 0) return byTime;
+            final byBenefit = (b['difference'] as int).compareTo(
+              a['difference'] as int,
+            );
+            if (byBenefit != 0) return byBenefit;
             return (a['transactionId'] as int).compareTo(
               b['transactionId'] as int,
             );

@@ -268,7 +268,8 @@ void main() {
     expect(missed.eligibleCount, 4);
     expect(missed.missedCount, 2);
     expect(missed.total, 900);
-    expect([for (final t in missed.transactions) t.missedBenefit], [600 - 100, 500]);
+    // 최근 거래(11월 5일)가 위로
+    expect([for (final t in missed.transactions) t.missedBenefit], [500, 600 - 100]);
   });
 
   test('그 달 거래가 없으면 null', () async {

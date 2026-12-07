@@ -1030,9 +1030,9 @@ class _MissedRow extends StatelessWidget {
 
   final MissedTransaction transaction;
 
-  /// 가운데 회색 글자(날짜·쓴 카드)와 오른쪽 보라색 글자(더 유리한 카드)의 너비 비율 (9 : 11)
-  static const _usedFlex = 9;
-  static const _betterFlex = 11;
+  /// 가운데 회색 글자(날짜·쓴 카드)와 오른쪽 보라색 글자(더 유리한 카드)의 너비 비율 (11 : 9)
+  static const _usedFlex = 11;
+  static const _betterFlex = 9;
 
   @override
   Widget build(BuildContext context) {
