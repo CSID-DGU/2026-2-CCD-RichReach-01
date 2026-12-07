@@ -81,6 +81,14 @@ void main() {
       expect(findText('이번 달 예정지출을 입력해 주세요'), findsOneWidget);
       // 고정지출은 이미 예산에 들어 있어 입력하지 않도록 안내한다.
       expect(findText('고정지출은 입력하지 않아도 돼요'), findsOneWidget);
+      // 고정지출인 정기결제는 고를 수 없다.
+      expect(
+        find.descendant(
+          of: find.byType(PlannedExpenseFormScreen),
+          matching: find.bySemanticsLabel('정기결제'),
+        ),
+        findsNothing,
+      );
       expect(_button(tester, '소비 플랜에 반영하기').onPressed, isNull);
 
       await tester.enterText(_field('예정 지출명'), '노트북');

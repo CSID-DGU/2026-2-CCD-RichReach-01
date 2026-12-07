@@ -35,7 +35,8 @@ class PlannedExpenseFormScreen extends ConsumerStatefulWidget {
 
 class _PlannedExpenseFormScreenState
     extends ConsumerState<PlannedExpenseFormScreen> {
-  /// 카테고리 격자 순서 (Figma HOME-06, 4칸씩)
+  /// 카테고리 격자 순서 (Figma HOME-06, 4칸씩).
+  /// 정기결제(통신·구독)는 매달 나가는 고정지출이라 예정지출로 받지 않는다.
   static const _categories = [
     SpendingCategory.dining,
     SpendingCategory.cafe,
@@ -44,7 +45,6 @@ class _PlannedExpenseFormScreenState
     SpendingCategory.convenienceStore,
     SpendingCategory.education,
     SpendingCategory.lifeHealth,
-    SpendingCategory.telecomSubscription,
     SpendingCategory.cultureTravel,
     SpendingCategory.fuelVehicle,
     SpendingCategory.etc,
@@ -222,7 +222,13 @@ class _PlannedExpenseFormScreenState
                 Text('카테고리', style: sectionTitle),
                 const SizedBox(height: 8),
                 _CategoryGrid(
-                  categories: _categories,
+                  categories: [
+                    ..._categories,
+                    // 예전에 정기결제로 등록한 예정지출을 고칠 때는 선택이 보이도록 남긴다.
+                    if (_editing?.category case final initial?
+                        when !_categories.contains(initial))
+                      initial,
+                  ],
                   selected: _category,
                   onSelected: (category) =>
                       setState(() => _category = category),
