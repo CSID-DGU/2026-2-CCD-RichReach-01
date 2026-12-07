@@ -732,7 +732,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                       // Figma: 가입 전 리포트(A/O 두 칸)만 금액 아래에 설명 문장을 둔다.
                       if (g.preJoin && g.gap != null) ...[
                         const SizedBox(height: 10),
-                        Text(
+                        WordWrapText(
                           g.gap == 0
                               ? (g.maximumProven
                                     ? '계산 범위에서 더 받을 수 있는 혜택이 없었어요.'

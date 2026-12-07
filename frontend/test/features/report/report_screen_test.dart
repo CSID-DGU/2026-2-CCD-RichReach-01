@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/app/app_route.dart';
+import 'package:frontend/core/widgets/word_wrap_text.dart';
 import 'package:frontend/features/onboarding/domain/card_company.dart';
 import 'package:frontend/features/onboarding/domain/owned_card.dart';
 import 'package:frontend/features/onboarding/domain/transaction.dart';
@@ -253,7 +254,12 @@ void main() {
     expect(findText('+2,600원'), findsOneWidget);
     // 서버가 개선율을 주지 않아도 (O − A) ÷ A = 2,600 ÷ 29,800 ≈ 9%
     expect(find.bySemanticsLabel('예상 개선율 9%'), findsOneWidget);
-    expect(find.textContaining('2,600원 더 받을 수 있었어요.'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is WordWrapText && w.data.endsWith('2,600원 더 받을 수 있었어요.'),
+      ),
+      findsOneWidget,
+    );
     // 시뮬레이션 기준은 Figma 세 줄 그대로 (카드 기준·자료 기준일 줄 없음)
     await tester.scrollUntilVisible(findText('시뮬레이션 기준'), 200);
     expect(
