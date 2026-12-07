@@ -22,6 +22,16 @@ final plannedExpensesProvider =
       PlannedExpenses.new,
     );
 
+/// [month] 소비예산에 더해 보여 줄 "예산 밖 추가 지출" 합계 (이번 달 반영 금액, 할부는 월 금액).
+///
+/// 플랜 응답의 소비예산(확정 예산)에는 예정지출이 들어 있지 않아서 (#302), 화면에 보여 줄 때만 더한다.
+/// 예정지출은 이번 달 것만 불러오므로 다른 달이거나 아직 불러오지 못했으면 0이다.
+final plannedExtraProvider = Provider.family<int, DateTime>((ref, month) {
+  if (month != ref.watch(currentMonthProvider)) return 0;
+  final expenses = ref.watch(plannedExpensesProvider).value;
+  return expenses == null ? 0 : PlannedExpenseSummary.of(expenses).extra;
+});
+
 class PlannedExpenses extends AsyncNotifier<List<PlannedExpense>> {
   PlannedExpenseRepository get _repository =>
       ref.read(plannedExpenseRepositoryProvider);
