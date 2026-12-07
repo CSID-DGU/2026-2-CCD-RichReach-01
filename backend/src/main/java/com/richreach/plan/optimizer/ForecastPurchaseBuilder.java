@@ -79,7 +79,7 @@ public final class ForecastPurchaseBuilder {
                 Long sourceCard = sourceCardByPurchaseId.get(share.source().id());
                 if (sourceCard != null) preferred.put(nextId, sourceCard);
                 // 가맹점 이름도 이어 준다. 그래야 가맹점이 지정된 혜택을 예상 거래에 맞춰 볼 수 있다. 결제 경로는 알 수 없어서
-                // 확인되지 않은 것(오프라인 직접결제 아님)으로 둔다.
+                // 대형마트 지점명이면 BenefitPurchase가 매장 결제로 추정하고, 그 외에는 확인되지 않은 것으로 둔다.
                 result.add(new BenefitPurchase(nextId--, projected.isBefore(earliest) ? earliest : projected,
                     category, scaled, share.source().merchantIdentified(), true, share.source().merchantName()));
             }

@@ -4,6 +4,7 @@ import com.richreach.benefit.dto.BenefitPurchase;
 import com.richreach.card.dto.CalculationRule;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /** Matches only purchase facts supplied by the user or the approval record. Unknown facts never qualify. */
 public final class PurchaseRuleMatcher {
@@ -11,7 +12,23 @@ public final class PurchaseRuleMatcher {
         "EMART", "이마트", "LOTTE_MART", "롯데마트", "HOMEPLUS", "홈플러스",
         "HANARO", "하나로마트");
 
+    // (주), ㈜, 주식회사, (유), 유한회사 같은 법인 표기
+    private static final Pattern CORPORATE_MARK = Pattern.compile("[(（]\\s*[주유]\\s*[)）]|㈜|주식회사|유한회사");
+
     private PurchaseRuleMatcher() {
+    }
+
+    /**
+     * 대형마트 브랜드의 지점(예: 이마트일산점)으로 확인되면 true. 카드 승인 내역에는 매장·온라인 구분이 없어서
+     * 지점명이 붙은 경우만 매장 결제로 추정한다. 브랜드명만 있는 경우(온라인일 수 있음)와 온라인·상품권 등은 false.
+     */
+    public static boolean isLargeMartBranch(String merchantName) {
+        if (!hasText(merchantName)) return false;
+        String actual = normalize(merchantName);
+        for (String brand : BRAND_CODES.values()) {
+            if (branchOf(actual, normalize(brand))) return true;
+        }
+        return false;
     }
 
     public static boolean matches(CalculationRule rule, BenefitPurchase purchase) {
@@ -41,7 +58,8 @@ public final class PurchaseRuleMatcher {
         if (!BRAND_CODES.containsValue(expected) || !actual.startsWith(expected)) return false;
         String suffix = actual.substring(expected.length());
         // A branch label is evidence of the brand; a format such as 이마트에브리데이 is not.
-        return suffix.length() >= 2 && suffix.endsWith("점")
+        // 이마트24 같은 편의점 상호는 브랜드 뒤에 숫자가 바로 붙는다. 대형마트 지점이 아니다.
+        return suffix.length() >= 2 && suffix.endsWith("점") && !Character.isDigit(suffix.charAt(0))
             && !suffix.contains("에브리데이") && !suffix.contains("익스프레스")
             && !suffix.contains("온라인") && !suffix.contains("상품권")
             && !suffix.contains("임대매장");
@@ -69,7 +87,9 @@ public final class PurchaseRuleMatcher {
     }
 
     private static String normalize(String value) {
-        return value.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
+        // 법인 표기는 기호를 지우기 전에 뗀다. 지운 뒤에 "주"만 떼면 "주유소" 같은 이름이 깨진다.
+        return CORPORATE_MARK.matcher(value).replaceAll("").toLowerCase(Locale.ROOT)
+            .replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
     private static boolean hasText(String value) {
