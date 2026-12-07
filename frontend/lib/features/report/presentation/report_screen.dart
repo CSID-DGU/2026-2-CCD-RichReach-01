@@ -13,6 +13,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/progress_track.dart';
 import '../../../core/widgets/summary_card.dart';
+import '../../../core/widgets/word_wrap_text.dart';
 import '../../onboarding/application/budget_plan_providers.dart';
 import '../../onboarding/presentation/load_failure_view.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
@@ -774,14 +775,13 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                 ),
               ],
             ),
-            if (g.preJoin && g.gap != null) ...[
+            // 추가 혜택이 없을 때만 이유를 한 줄로 알려 준다.
+            if (g.preJoin && g.gap == 0) ...[
               const SizedBox(height: 10),
               Text(
-                g.gap == 0
-                    ? (g.maximumProven
-                          ? '계산 범위에서 더 받을 수 있는 혜택이 없었어요.'
-                          : '추가 혜택을 확인하지 못했어요.')
-                    : '${report.month.month}월에 같은 소비를 카드루트 추천 방식으로 결제했다면, 혜택을 ${g.maximumProven ? '최대 ' : ''}${formatWon(g.gap!)} 더 받을 수 있었어요.',
+                g.maximumProven
+                    ? '계산 범위에서 더 받을 수 있는 혜택이 없었어요.'
+                    : '추가 혜택을 확인하지 못했어요.',
                 style: _cardLabel,
               ),
             ],
@@ -1183,7 +1183,7 @@ class _ChangeRow extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                Text(
+                WordWrapText(
                   '동일한 소비금액 기준',
                   style: AppTextStyles.caption.copyWith(
                     fontSize: 10,
