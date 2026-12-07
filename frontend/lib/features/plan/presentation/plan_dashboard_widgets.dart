@@ -463,6 +463,20 @@ class CardPlanRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     if (plan.excluded)
                       const _ExcludedTag()
+                    else if (plan.idle)
+                      // 칸이 좁으면 줄을 바꾸지 않고 글자를 줄여 한 줄에 맞춘다.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '이번 달 권장 사용 없음',
+                          maxLines: 1,
+                          style: AppTextStyles.caption.copyWith(
+                            fontWeight: FontWeight.w500,
+                            height: 1.35,
+                          ),
+                        ),
+                      )
                     else
                       // 칸이 좁으면 줄을 바꾸지 않고 글자를 줄여 한 줄에 맞춘다.
                       FittedBox(
@@ -483,30 +497,33 @@ class CardPlanRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: _barWidth,
-                child: plan.excluded
-                    ? _ExcludedUsage(usedAmount: plan.usedAmount)
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '${formatNumber(plan.usedAmount)} / ${formatWon(plan.targetAmount)}',
-                            style: AppTextStyles.caption.copyWith(
-                              fontSize: 9,
-                              height: 1.35,
+              // 배분이 없고 이번 달에 쓰지도 않은 카드는 오른쪽 칸을 비워 안내 문구를 넓게 둔다.
+              if (!(plan.idle && plan.usedAmount == 0)) ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: _barWidth,
+                  child: plan.excluded || plan.idle
+                      ? _ExcludedUsage(usedAmount: plan.usedAmount)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${formatNumber(plan.usedAmount)} / ${formatWon(plan.targetAmount)}',
+                              style: AppTextStyles.caption.copyWith(
+                                fontSize: 9,
+                                height: 1.35,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 3),
-                          ProgressTrack(
-                            fraction: plan.usageRatio,
-                            height: 11,
-                            backgroundColor: AppColors.primarySubtle,
-                          ),
-                        ],
-                      ),
-              ),
+                            const SizedBox(height: 3),
+                            ProgressTrack(
+                              fraction: plan.usageRatio,
+                              height: 11,
+                              backgroundColor: AppColors.primarySubtle,
+                            ),
+                          ],
+                        ),
+                ),
+              ],
             ],
           ),
         ),
