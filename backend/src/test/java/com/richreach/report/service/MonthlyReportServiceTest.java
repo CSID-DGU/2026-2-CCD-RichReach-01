@@ -55,10 +55,12 @@ class MonthlyReportServiceTest {
         var coverage = mock(ReportCoverage.class);
         var transactions = mock(TransactionSummaryService.class);
         var plans = mock(PlanQueryService.class);
+        var estimator = mock(UnidentifiedBenefitEstimator.class);
+        when(estimator.estimate(any(), any())).thenReturn(UnidentifiedBenefitEstimator.Estimate.none());
         var ranges = mock(CollectionRangeQueryService.class);
         var clock = Clock.fixed(Instant.parse("2026-12-06T03:00:00Z"), ZoneId.of("Asia/Seoul"));
         var service = new MonthlyReportService(loader, actual, habit, reallocation, history, users,
-            rules, meta, budgets, coverage, transactions, plans, ranges, clock);
+            rules, meta, budgets, coverage, estimator, transactions, plans, ranges, clock);
         var month = YearMonth.of(2026, 11);
         when(plans.findExpectedBenefit(1, month)).thenReturn(OptionalLong.of(4_321));
         var input = new ReportInput(1, month, List.of(

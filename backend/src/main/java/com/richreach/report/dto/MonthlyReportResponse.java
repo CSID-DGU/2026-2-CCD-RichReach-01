@@ -30,6 +30,8 @@ public record MonthlyReportResponse(String month, boolean inProgress, LocalDateT
      * @param unsupportedCardCount    카드 상품을 알 수 없어 뺀 거래 수
      * @param unidentifiedCount       업종을 확인하지 못해 계산하지 않은 거래 수. 비교(재배분·놓친 혜택)에서도 빠진다.
      * @param unidentifiedAmount      그 거래들의 순사용액 합계(원)
+     * @param unidentifiedEstimatedBenefit 그 거래들이 받았을 "전 가맹점 기본 적립"의 추정 합계(원). 받은 혜택에는 더하지 않는다.
+     *                                적립 제외 거래(세금 등)가 섞여 있을 수 있어 실제보다 클 수 있다. 추정할 카드가 없으면 {@code null}이다.
      * @param noRuleCount             업종은 확인했지만 카드에 계산할 수 있는 혜택 규칙이 없는 거래 수
      * @param collectionIncomplete    카드사에서 수집한 기간이 그 달 전체를 채우지 못했는지
      * @param collectedFrom           거래를 수집한 기간의 시작일. 알 수 없으면 {@code null}이다.
@@ -37,8 +39,8 @@ public record MonthlyReportResponse(String month, boolean inProgress, LocalDateT
      * @param collectedThrough       모든 활성 카드사에서 수집 완료한 공통 종료일
      */
     public record DataStatus(boolean partial, int totalCount, int calculatedCount, int unsupportedCardCount,
-                             int unidentifiedCount, long unidentifiedAmount, int noRuleCount,
-                             boolean collectionIncomplete,
+                             int unidentifiedCount, long unidentifiedAmount, Long unidentifiedEstimatedBenefit,
+                             int noRuleCount, boolean collectionIncomplete,
                              LocalDate collectedFrom, String collectionState, LocalDate collectedThrough) {
 
     }
@@ -61,8 +63,13 @@ public record MonthlyReportResponse(String month, boolean inProgress, LocalDateT
 
     }
 
-    /** 카드 한 장의 사용액과 혜택. {@code cardId}는 보유카드 ID다. 계산한 거래가 없으면 {@code benefit}은 {@code null}이다. */
-    public record CardBenefit(long cardId, long spendAmount, int transactionCount, Long benefit) {
+    /**
+     * 카드 한 장의 사용액과 혜택. {@code cardId}는 보유카드 ID다. 계산한 거래가 없으면 {@code benefit}은 {@code null}이다.
+     * {@code estimatedBenefit}은 가맹점을 확인하지 못한 거래의 "전 가맹점 기본 적립" 추정이다. {@code benefit}에 포함되지 않으며,
+     * 미확인 거래가 없거나 추정에 쓸 수 있는 규칙이 없으면 {@code null}이다.
+     */
+    public record CardBenefit(long cardId, long spendAmount, int transactionCount, Long benefit,
+                              Long estimatedBenefit) {
 
     }
 

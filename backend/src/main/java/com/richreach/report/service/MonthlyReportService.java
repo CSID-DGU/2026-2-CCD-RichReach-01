@@ -59,6 +59,7 @@ public class MonthlyReportService {
     private final BenefitMetaService benefitMeta;
     private final ReportBudgetAdjustmentService budgetAdjustments;
     private final ReportCoverage coverage;
+    private final UnidentifiedBenefitEstimator estimator;
     private final TransactionSummaryService transactions;
     private final PlanQueryService plans;
     private final CollectionRangeQueryService collectionRanges;
@@ -110,6 +111,8 @@ public class MonthlyReportService {
             return Optional.empty();
         }
         AssignmentResult result = actual.calculate(input);
+        // 가맹점을 확인하지 못한 거래의 기본 적립 추정. 받은 혜택(A)과 비교에는 쓰지 않고 별도 값으로만 내려 준다.
+        UnidentifiedBenefitEstimator.Estimate estimate = estimator.estimate(input, result);
         boolean preJoin = month.isBefore(YearMonth.from(joinedAt));
         AssignmentResult baseline = preJoin ? null : habit.calculate(input, historyLoader.load(input, joinedAt));
         AssignmentResult optimized = reallocation.calculate(input, Duration.ofSeconds(3), baseline);
@@ -143,13 +146,13 @@ public class MonthlyReportService {
             inProgress || collectionState != CollectionRangeQueryService.MonthCoverage.COMPLETE
                 || calculated < input.validTransactionCount() || performanceUnknown,
             input.validTransactionCount(), calculated, input.unsupportedCardCount(), input.unidentifiedCount(),
-            input.unidentifiedAmount(), noRule, collectionState != CollectionRangeQueryService.MonthCoverage.COMPLETE,
+            input.unidentifiedAmount(), estimate.total(), noRule, collectionState != CollectionRangeQueryService.MonthCoverage.COMPLETE,
             collected.collectedFrom(), collectionState.name(),
             collectionRanges.collectedThrough(userId).orElse(null));
         var budgetProposal = performanceUnknown ? null : budgetAdjustments.proposal(input);
         // 예상 혜택은 그 달 플랜의 값이다. 플랜이 없으면 null이고, 재배분 혜택(O)은 comparison에 따로 있다.
         Long plannedBenefit = plans.findExpectedBenefit(userId, month).stream().boxed().findFirst().orElse(null);
-        Summary summary = summarize(input, result, plannedBenefit, calculable, calculated, budgetProposal);
+        Summary summary = summarize(input, result, plannedBenefit, calculable, calculated, budgetProposal, estimate);
         return Optional.of(new MonthlyReportResponse(month.toString(), inProgress,
             LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS), status,
             result.confirmedOnly() && optimized.confirmedOnly()
@@ -163,7 +166,8 @@ public class MonthlyReportService {
 
     private static Summary summarize(ReportInput input, AssignmentResult result, Long plannedBenefit,
                                      Predicate<ReportTransaction> calculable, int calculated,
-                                     ReportBudgetAdjustmentService.Proposal proposal) {
+                                     ReportBudgetAdjustmentService.Proposal proposal,
+                                     UnidentifiedBenefitEstimator.Estimate estimate) {
         Map<Long, Long> benefits = result.assignments().stream()
             .collect(Collectors.toMap(TransactionAssignment::transactionId, TransactionAssignment::benefit));
         Map<Long, Totals> byCard = new LinkedHashMap<>();
@@ -176,7 +180,8 @@ public class MonthlyReportService {
                 .add(transaction.netAmount(), benefit);
         }
         List<CardBenefit> cards = new ArrayList<>();
-        byCard.forEach((cardId, t) -> cards.add(new CardBenefit(cardId, t.spend, t.count, t.benefit)));
+        byCard.forEach((cardId, t) -> cards.add(new CardBenefit(cardId, t.spend, t.count, t.benefit,
+            estimate.of(cardId))));
         cards.sort(byBenefit(CardBenefit::benefit)
             .thenComparing(Comparator.comparingLong(CardBenefit::spendAmount).reversed())
             .thenComparingLong(CardBenefit::cardId));
