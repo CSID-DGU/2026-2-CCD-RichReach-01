@@ -89,6 +89,7 @@ final _report = {
     'calculatedCount': 39,
     'unsupportedCardCount': 0,
     'unidentifiedCount': 1,
+    'unidentifiedAmount': 12000,
     'noRuleCount': 2,
     'collectionIncomplete': false,
     'collectedFrom': '2026-09-01',
@@ -172,6 +173,8 @@ void main() {
     expect(report.dataStatus.hasUncalculated, isTrue);
     expect(report.dataStatus.totalCount, 42);
     expect(report.dataStatus.calculatedCount, 39);
+    expect(report.dataStatus.unidentifiedCount, 1);
+    expect(report.dataStatus.unidentifiedAmount, 12000);
 
     final s = report.summary;
     expect(s.receivedBenefit, 14200);
@@ -265,7 +268,8 @@ void main() {
     expect(missed.eligibleCount, 4);
     expect(missed.missedCount, 2);
     expect(missed.total, 900);
-    expect([for (final t in missed.transactions) t.missedBenefit], [600 - 100, 500]);
+    // 최근 거래(11월 5일)가 위로
+    expect([for (final t in missed.transactions) t.missedBenefit], [500, 600 - 100]);
   });
 
   test('그 달 거래가 없으면 null', () async {

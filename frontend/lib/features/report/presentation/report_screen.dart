@@ -13,6 +13,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/primary_button.dart';
 import '../../../core/widgets/progress_track.dart';
 import '../../../core/widgets/summary_card.dart';
+import '../../../core/widgets/word_wrap_text.dart';
 import '../../onboarding/application/budget_plan_providers.dart';
 import '../../onboarding/presentation/load_failure_view.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
@@ -554,13 +555,13 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           when adjustments.isNotEmpty) ...[
         const SizedBox(height: 12),
         _Box(
-          title: '다음 달 예산 조정 제안',
+          title: '다음 달에 반영할 내용',
           body: adjustments
               .map(
                 (a) =>
                     '${a.category.label} 예산 ${a.amount > 0 ? '+' : '-'}${formatWon(a.amount.abs())}',
               )
-              .join('\n'),
+              .join(' · '),
         ),
       ],
       ..._nextPlanButton(context, ref, report),
@@ -599,10 +600,24 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
 
   // ---- REPORT-02 놓친 혜택 ----
 
+  /// 비교(REPORT-02·03)에서 뺀 가맹점 미확인 거래 안내. 없으면 빈 목록.
+  static List<Widget> _unidentifiedNotice(MonthlyReport report) {
+    final status = report.dataStatus;
+    if (status.unidentifiedCount <= 0) return const [];
+    final amount = status.unidentifiedAmount > 0
+        ? '(${formatWon(status.unidentifiedAmount)})'
+        : '';
+    return [
+      _Notice('가맹점을 확인하지 못한 ${status.unidentifiedCount}건$amount은 비교에서 제외했어요.'),
+      const SizedBox(height: 12),
+    ];
+  }
+
   List<Widget> _missed(BuildContext context, MonthlyReport report) {
     final m = report.missed!;
     final maxReason = m.reasons.fold(0, (x, r) => r.amount > x ? r.amount : x);
     return [
+      ..._unidentifiedNotice(report),
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(18, 17, 18, 17),
         child: Column(
@@ -689,6 +704,7 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
   List<Widget> _gap(MonthlyReport report) {
     final g = report.gap!;
     return [
+      ..._unidentifiedNotice(report),
       SummaryCard(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
         child: Column(
@@ -713,6 +729,24 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                         g.gap == null ? '비교 불가' : '+${formatWon(g.gap!)}',
                         style: _cardAmount,
                       ),
+                      // Figma: 가입 전 리포트(A/O 두 칸)만 금액 아래에 설명 문장을 둔다.
+                      if (g.preJoin && g.gap != null) ...[
+                        const SizedBox(height: 10),
+                        WordWrapText(
+                          g.gap == 0
+                              ? (g.maximumProven
+                                    ? '계산 범위에서 더 받을 수 있는 혜택이 없었어요.'
+                                    : '추가 혜택을 확인하지 못했어요.')
+                              : '${report.month.month}월에 같은 소비를 카드루트 추천 방식으로 '
+                                    '결제했다면, 혜택을 ${g.maximumProven ? '최대 ' : ''}'
+                                    '${formatWon(g.gap!)} 더 받을 수 있었어요.',
+                          style: _cardLabel.copyWith(
+                            fontSize: 11,
+                            height: 1.45,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -729,47 +763,41 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             const SizedBox(height: 10),
             const Divider(height: 1, color: Color(0x4DFFFFFF)),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _GapAmount(
-                    label: g.preJoin || g.habitBenefit == null
-                        ? '실제 사용 카드 기준'
-                        : '기존 사용 방식',
-                    amount: g.preJoin || g.habitBenefit == null
-                        ? g.actualBenefit
-                        : g.habitBenefit,
-                  ),
-                ),
-                if (!g.preJoin && g.habitBenefit != null) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _GapAmount(
-                      label: '실제 사용 카드 기준',
-                      amount: g.actualBenefit,
+            Builder(
+              builder: (context) {
+                // 가입 후 리포트이고 B를 계산했으면 세 칸(기존 방식·실제·최적), 아니면 두 칸(실제·최적).
+                final threeColumns = !g.preJoin && g.habitBenefit != null;
+                return Row(
+                  children: [
+                    if (threeColumns) ...[
+                      Expanded(
+                        child: _GapAmount(
+                          label: '기존 사용 방식',
+                          amount: g.habitBenefit,
+                          compact: true,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: _GapAmount(
+                        label: '실제 사용 카드 기준',
+                        amount: g.actualBenefit,
+                        compact: threeColumns,
+                      ),
                     ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _GapAmount(
-                    label: g.maximumProven ? '최적 배분 시' : '재배분 시',
-                    amount: g.optimalBenefit,
-                  ),
-                ),
-              ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _GapAmount(
+                        label: '최적 배분 시',
+                        amount: g.optimalBenefit,
+                        compact: threeColumns,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-            if (g.preJoin && g.gap != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                g.gap == 0
-                    ? (g.maximumProven
-                          ? '계산 범위에서 더 받을 수 있는 혜택이 없었어요.'
-                          : '추가 혜택을 확인하지 못했어요.')
-                    : '${report.month.month}월에 같은 소비를 카드루트 추천 방식으로 결제했다면, 혜택을 ${g.maximumProven ? '최대 ' : ''}${formatWon(g.gap!)} 더 받을 수 있었어요.',
-                style: _cardLabel,
-              ),
-            ],
           ],
         ),
       ),
@@ -996,15 +1024,15 @@ class _BarRow extends StatelessWidget {
   }
 }
 
-/// 놓친 거래 한 줄: 업종 아이콘, 가맹점, "11월 17일 · 카드", 더 받을 혜택, "○○ 사용했을 시".
+/// 놓친 거래 한 줄: 업종 아이콘, 가맹점, "11월 17일 · 카드", 더 받을 혜택, "○○ 사용 시".
 class _MissedRow extends StatelessWidget {
   const _MissedRow({required this.transaction});
 
   final MissedTransaction transaction;
 
-  /// 가운데 회색 글자(날짜·쓴 카드)와 오른쪽 보라색 글자(더 유리한 카드)의 너비 비율 (9 : 11)
-  static const _usedFlex = 9;
-  static const _betterFlex = 11;
+  /// 가운데 회색 글자(날짜·쓴 카드)와 오른쪽 보라색 글자(더 유리한 카드)의 너비 비율 (11 : 9)
+  static const _usedFlex = 11;
+  static const _betterFlex = 9;
 
   @override
   Widget build(BuildContext context) {
@@ -1022,7 +1050,7 @@ class _MissedRow extends StatelessWidget {
           CategoryIcon(category: t.category, size: 40, iconSize: 18),
           const SizedBox(width: 12),
           // 회색(날짜·쓴 카드)과 보라색(더 유리한 카드) 글자의 너비를 나눠 둔다.
-          // 카드 이름이 길면 카드 이름만 "…"로 줄이고, 날짜와 "사용했을 시"는 항상 보이게 한다.
+          // 카드 이름이 길면 카드 이름만 "…"로 줄이고, 날짜와 "사용 시"는 항상 보이게 한다.
           Expanded(
             flex: _usedFlex,
             child: Column(
@@ -1079,7 +1107,7 @@ class _MissedRow extends StatelessWidget {
                               t.betterCard != null &&
                               t.usedCard!.id == t.betterCard!.id
                           ? ' 같은 카드 재배분'
-                          : ' 사용했을 시',
+                          : ' 사용 시',
                       style: purple,
                     ),
                   ],
@@ -1094,24 +1122,37 @@ class _MissedRow extends StatelessWidget {
 }
 
 class _GapAmount extends StatelessWidget {
-  const _GapAmount({required this.label, required this.amount});
+  const _GapAmount({
+    required this.label,
+    required this.amount,
+    this.compact = false,
+  });
 
   final String label;
   final int? amount;
 
+  /// 세 칸(기존 방식·실제·최적)일 때. 라벨이 한 줄에 들어가도록 여백과 글자를 줄인다.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 10, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: AppTextStyles.caption.copyWith(
-              fontSize: 12,
-              height: 1.45,
-              color: SummaryCard.labelColor,
+          // 세 칸(기존 방식·실제·최적)이어도 라벨은 한 줄로, 좁으면 글자를 줄인다.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: compact ? 10 : 12,
+                height: 1.45,
+                color: SummaryCard.labelColor,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -1168,11 +1209,16 @@ class _ChangeRow extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                Text(
-                  '동일한 소비금액 기준',
-                  style: AppTextStyles.caption.copyWith(
-                    fontSize: 10,
-                    height: 1.45,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '동일한 소비금액 기준',
+                    maxLines: 1,
+                    style: AppTextStyles.caption.copyWith(
+                      fontSize: 10,
+                      height: 1.45,
+                    ),
                   ),
                 ),
               ],

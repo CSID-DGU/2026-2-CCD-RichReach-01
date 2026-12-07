@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/app/app_route.dart';
+import 'package:frontend/core/widgets/word_wrap_text.dart';
 import 'package:frontend/features/onboarding/domain/card_company.dart';
 import 'package:frontend/features/onboarding/domain/owned_card.dart';
 import 'package:frontend/features/onboarding/domain/transaction.dart';
@@ -104,10 +105,14 @@ class _PartialReport extends FakeReportRepository {
     return MonthlyReport(
       month: report.month,
       summary: report.summary,
+      missed: report.missed,
+      gap: report.gap,
       dataStatus: const ReportDataStatus(
         totalCount: 42,
         calculatedCount: 39,
         collectionIncomplete: false,
+        unidentifiedCount: 3,
+        unidentifiedAmount: 52000,
       ),
     );
   }
@@ -223,6 +228,15 @@ void main() {
 
     expect(findText('거래 42건 중 39건의 혜택을 계산했어요.'), findsOneWidget);
     expect(findText('혜택 금액 기준'), findsNothing);
+    // 가맹점 미확인 거래 안내는 비교 탭(놓친 혜택·과거 비교)에만 보인다.
+    const unidentified = '가맹점을 확인하지 못한 3건(52,000원)은 비교에서 제외했어요.';
+    expect(findText(unidentified), findsNothing);
+    await tester.tap(findText('놓친 혜택'));
+    await tester.pumpAndSettle();
+    expect(findText(unidentified), findsOneWidget);
+    await tester.tap(findText('과거 비교'));
+    await tester.pumpAndSettle();
+    expect(findText(unidentified), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -240,7 +254,12 @@ void main() {
     expect(findText('+2,600원'), findsOneWidget);
     // 서버가 개선율을 주지 않아도 (O − A) ÷ A = 2,600 ÷ 29,800 ≈ 9%
     expect(find.bySemanticsLabel('예상 개선율 9%'), findsOneWidget);
-    expect(find.textContaining('2,600원 더 받을 수 있었어요.'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is WordWrapText && w.data.endsWith('2,600원 더 받을 수 있었어요.'),
+      ),
+      findsOneWidget,
+    );
     // 시뮬레이션 기준은 Figma 세 줄 그대로 (카드 기준·자료 기준일 줄 없음)
     await tester.scrollUntilVisible(findText('시뮬레이션 기준'), 200);
     expect(
@@ -267,7 +286,8 @@ void main() {
     expect(findText('29,800원'), findsOneWidget);
     expect(find.bySemanticsLabel('예상 혜택 달성률 92%'), findsOneWidget);
     expect(findText('카드별 혜택'), findsOneWidget);
-    expect(findText('쇼핑 예산 -20,000원\n교통 예산 +10,000원'), findsOneWidget);
+    expect(findText('다음 달에 반영할 내용'), findsOneWidget);
+    expect(findText('쇼핑 예산 -20,000원 · 교통 예산 +10,000원'), findsOneWidget);
     // 다음 달(이번 달) 플랜이 이미 있으면 플랜 버튼을 두지 않는다.
     expect(find.textContaining('플랜 만들기'), findsNothing);
     expect(find.textContaining('플랜 보기'), findsNothing);
