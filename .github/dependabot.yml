@@ -1,0 +1,61 @@
+# 의존성 업데이트와 보안 업데이트를 PR로 올려 준다. (보안 업데이트는 저장소 설정의 Dependabot security updates와 별개로 동작한다.)
+# PR이 한꺼번에 쏟아지지 않게 minor·patch는 묶고, 열려 있는 PR 수를 제한한다. major는 호환이 깨질 수 있어 따로 올라온다.
+version: 2
+
+updates:
+  # 백엔드 (Spring Boot, Gradle)
+  - package-ecosystem: gradle
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      backend-minor-patch:
+        update-types: [minor, patch]
+
+  # 프론트엔드 (Flutter, pub)
+  - package-ecosystem: pub
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      frontend-minor-patch:
+        update-types: [minor, patch]
+
+  # GitHub Actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  # 백엔드 Docker 이미지
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: "chore(deps)"
