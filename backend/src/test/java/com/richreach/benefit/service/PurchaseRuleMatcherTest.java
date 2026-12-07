@@ -44,6 +44,8 @@ class PurchaseRuleMatcherTest {
         assertThat(actual("이마트 온라인점").inStoreDirect()).isFalse();
         assertThat(actual("이마트 상품권점").inStoreDirect()).isFalse();
         assertThat(actual("이마트 에브리데이 강남점").inStoreDirect()).isFalse();
+        assertThat(actual("이마트24강남점").inStoreDirect()).isFalse();
+        assertThat(actual("(주)이마트24 강남점").inStoreDirect()).isFalse();
         assertThat(actual("신선계란").inStoreDirect()).isFalse();
         assertThat(actual(null).inStoreDirect()).isFalse();
     }
@@ -70,5 +72,8 @@ class PurchaseRuleMatcherTest {
         Map<Long, BenefitResult> brandOnly = PurchaseBenefitMath.calculate(List.of(rule),
             List.of(actual("이마트")), 0L, true);
         assertThat(brandOnly.get(1L).totalBenefit()).isZero();
+        // 편의점 이마트24는 대형마트 혜택을 받지 않는다.
+        assertThat(PurchaseBenefitMath.calculate(List.of(rule), List.of(actual("이마트24강남점")), 0L, true)
+            .get(1L).totalBenefit()).isZero();
     }
 }

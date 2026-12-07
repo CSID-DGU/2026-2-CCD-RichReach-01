@@ -58,7 +58,8 @@ public final class PurchaseRuleMatcher {
         if (!BRAND_CODES.containsValue(expected) || !actual.startsWith(expected)) return false;
         String suffix = actual.substring(expected.length());
         // A branch label is evidence of the brand; a format such as 이마트에브리데이 is not.
-        return suffix.length() >= 2 && suffix.endsWith("점")
+        // 이마트24 같은 편의점 상호는 브랜드 뒤에 숫자가 바로 붙는다. 대형마트 지점이 아니다.
+        return suffix.length() >= 2 && suffix.endsWith("점") && !Character.isDigit(suffix.charAt(0))
             && !suffix.contains("에브리데이") && !suffix.contains("익스프레스")
             && !suffix.contains("온라인") && !suffix.contains("상품권")
             && !suffix.contains("임대매장");
