@@ -1,0 +1,57 @@
+name: CodeQL
+
+# 코드 취약점을 GitHub Code scanning으로 점검한다. 결과는 저장소의 Security → Code scanning에서 본다.
+# 머지를 막지 않는다. Dart(Flutter)는 CodeQL이 지원하지 않아 프론트는 Dependabot만 적용한다.
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/**'
+      - '.github/dependabot.yml'
+  push:
+    branches: [develop]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/**'
+      - '.github/dependabot.yml'
+  schedule:
+    # 매주 월요일 09:00(KST). 새 검사 규칙이 추가되면 기존 코드에도 적용되도록 주기적으로 돌린다.
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: java-kotlin
+            build-mode: none
+          - language: actions
+            build-mode: none
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
