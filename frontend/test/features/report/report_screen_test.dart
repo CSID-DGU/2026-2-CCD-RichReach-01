@@ -253,8 +253,7 @@ void main() {
     expect(findText('+2,600원'), findsOneWidget);
     // 서버가 개선율을 주지 않아도 (O − A) ÷ A = 2,600 ÷ 29,800 ≈ 9%
     expect(find.bySemanticsLabel('예상 개선율 9%'), findsOneWidget);
-    // 추가 혜택 문장은 두지 않는다 (금액·개선율로 충분하다)
-    expect(find.textContaining('더 받을 수 있었어요'), findsNothing);
+    expect(find.textContaining('2,600원 더 받을 수 있었어요.'), findsOneWidget);
     // 시뮬레이션 기준은 Figma 세 줄 그대로 (카드 기준·자료 기준일 줄 없음)
     await tester.scrollUntilVisible(findText('시뮬레이션 기준'), 200);
     expect(

@@ -729,6 +729,22 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                         g.gap == null ? '비교 불가' : '+${formatWon(g.gap!)}',
                         style: _cardAmount,
                       ),
+                      // Figma: 가입 전 리포트(A/O 두 칸)만 금액 아래에 설명 문장을 둔다.
+                      if (g.preJoin && g.gap != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          g.gap == 0
+                              ? (g.maximumProven
+                                    ? '계산 범위에서 더 받을 수 있는 혜택이 없었어요.'
+                                    : '추가 혜택을 확인하지 못했어요.')
+                              : '${report.month.month}월에 같은 소비를 카드루트 추천 방식으로 '
+                                    '결제했다면, 혜택을 ${g.maximumProven ? '최대 ' : ''}'
+                                    '${formatWon(g.gap!)} 더 받을 수 있었어요.',
+                          style: _cardLabel.copyWith(
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -775,16 +791,6 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                 ),
               ],
             ),
-            // 추가 혜택이 없을 때만 이유를 한 줄로 알려 준다.
-            if (g.preJoin && g.gap == 0) ...[
-              const SizedBox(height: 10),
-              Text(
-                g.maximumProven
-                    ? '계산 범위에서 더 받을 수 있는 혜택이 없었어요.'
-                    : '추가 혜택을 확인하지 못했어요.',
-                style: _cardLabel,
-              ),
-            ],
           ],
         ),
       ),
