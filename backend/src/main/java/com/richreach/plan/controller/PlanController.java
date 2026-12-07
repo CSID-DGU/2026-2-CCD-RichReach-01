@@ -17,6 +17,7 @@ import com.richreach.plan.service.PlanGenerationService;
 import com.richreach.plan.service.PlanMonthDraftService;
 import com.richreach.plan.service.PlanQueryService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -103,6 +104,7 @@ public class PlanController {
             + "404 PLAN-001(그 달의 플랜 없음).")
     @GetMapping
     public ApiResponse<PlanResponse> monthly(@AuthenticationPrincipal AuthenticatedUser user,
+                                             @Parameter(description = "플랜 달(yyyy-MM)", example = "2026-12", required = true)
                                              @RequestParam(required = false) String month) {
         return ApiResponse.ok(queryService.getMonthlyPlan(user.userId(), month));
     }

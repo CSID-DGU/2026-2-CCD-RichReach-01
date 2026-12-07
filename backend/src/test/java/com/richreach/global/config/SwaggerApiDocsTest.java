@@ -32,6 +32,8 @@ class SwaggerApiDocsTest {
         byte[] key = new byte[32];
         new SecureRandom().nextBytes(key);
         registry.add("app.encryption.key", () -> Base64.getEncoder().encodeToString(key));
+        // 시연용 결제 API도 전체 명세에 남기려고 이 테스트에서만 켠다. 일반 서버의 기본값(꺼짐)은 그대로다.
+        registry.add("richreach.demo-payment.enabled", () -> "true");
     }
 
     @Autowired
@@ -41,12 +43,42 @@ class SwaggerApiDocsTest {
     @Test
     @DisplayName("API 문서(OpenAPI JSON)를 build/openapi/openapi.json으로 저장한다")
     void writesTheOpenApiSpecForDownload() throws Exception {
-        String spec = mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse()
-            .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String spec = mockMvc.perform(get("/v3/api-docs").with(request -> {
+                // 서버 주소가 포트 없이 만들어지지 않게, 로컬 기본 주소(localhost:8080)로 요청한 것처럼 만든다.
+                request.setServerName("localhost");
+                request.setServerPort(8080);
+                return request;
+            })).andExpect(status().isOk()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         java.nio.file.Path out = java.nio.file.Path.of("build", "openapi", "openapi.json");
         java.nio.file.Files.createDirectories(out.getParent());
-        java.nio.file.Files.writeString(out, spec, java.nio.charset.StandardCharsets.UTF_8);
+        // 키를 정렬하고 들여써서 저장한다. 그래야 docs/api/openapi.json과 줄 단위로 비교되고 변경이 diff에 그대로 보인다.
+        tools.jackson.databind.json.JsonMapper mapper = tools.jackson.databind.json.JsonMapper.builder()
+            .enable(tools.jackson.databind.SerializationFeature.INDENT_OUTPUT)
+            .enable(tools.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
+        String normalized = mapper.writeValueAsString(mapper.readValue(spec, Object.class)) + "\n";
+        java.nio.file.Files.writeString(out, normalized, java.nio.charset.StandardCharsets.UTF_8);
         org.assertj.core.api.Assertions.assertThat(out).isNotEmptyFile();
+    }
+
+    @Test
+    @DisplayName("객체 또는 null인 필드는 anyOf로 표현하고, 서버 주소·필수 파라미터·시연 경로가 명세에 있다")
+    void nullableReferencesAreAnyOfAndRequiredAndDemoAreDocumented() throws Exception {
+        mockMvc.perform(get("/v3/api-docs").with(request -> {
+                request.setServerName("localhost");
+                request.setServerPort(8080);
+                return request;
+            }))
+            .andExpect(status().isOk())
+            // $ref와 type null을 한 스키마에 같이 두면 어떤 값도 통과하지 못한다.
+            .andExpect(jsonPath("$.components.schemas.ReportSummary.properties.bestCard.$ref").doesNotExist())
+            .andExpect(jsonPath("$.components.schemas.ReportSummary.properties.bestCard.anyOf.length()").value(2))
+            .andExpect(jsonPath("$.components.schemas.ManualRecommendationResponse.properties.card.anyOf.length()").value(2))
+            // 거래가 없는 달의 리포트는 data가 null이다.
+            .andExpect(jsonPath("$.components.schemas.ApiResponseMonthlyReportResponse.properties.data.anyOf.length()").value(2))
+            .andExpect(jsonPath("$.servers[0].url").value("http://localhost:8080"))
+            .andExpect(jsonPath("$.paths['/api/reports'].get.parameters[?(@.name=='month')].required").value(hasItem(true)))
+            .andExpect(jsonPath("$.paths['/api/plans'].get.parameters[?(@.name=='month')].required").value(hasItem(true)))
+            .andExpect(jsonPath("$.paths['/api/transactions/demo'].post.summary").isNotEmpty());
     }
 
     @Test

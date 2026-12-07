@@ -44,7 +44,8 @@ public class ReportController {
     @GetMapping
     public ApiResponse<MonthlyReportResponse> report(
         @AuthenticationPrincipal AuthenticatedUser user,
-        @Parameter(description = "리포트 달(yyyy-MM)", example = "2026-11") @RequestParam(required = false) String month) {
+        @Parameter(description = "리포트 달(yyyy-MM)", example = "2026-11", required = true)
+        @RequestParam(required = false) String month) {
         return ApiResponse.ok(service.report(user.userId(), month).orElse(null));
     }
 
