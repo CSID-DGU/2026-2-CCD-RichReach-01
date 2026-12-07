@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/app/app_route.dart';
+import 'package:frontend/features/home/application/planned_expense_providers.dart';
+import 'package:frontend/features/home/domain/planned_expense.dart';
 import 'package:frontend/features/home/presentation/home_screen.dart';
 import 'package:frontend/features/onboarding/domain/transaction.dart';
 import 'package:frontend/features/report/presentation/report_screen.dart';
@@ -122,10 +125,12 @@ void main() {
       await pumpAppAt(tester, AppRoute.monthlyPlan);
 
       expect(findText('2026년 10월'), findsOneWidget);
-      expect(findText('820,000원'), findsOneWidget);
+      // 확정 예산 820,000원 + 예산 밖 추가 지출(제주도 숙소) 300,000원
+      expect(findText('1,120,000원'), findsOneWidget);
       expect(findText('현재 사용  486,000원'), findsOneWidget);
       expect(findText('예상 혜택  32,400원'), findsOneWidget);
-      expect(find.bySemanticsLabel('예산 사용률 59%'), findsOneWidget);
+      // 486,000 ÷ 1,120,000
+      expect(find.bySemanticsLabel('예산 사용률 43%'), findsOneWidget);
       expect(findText('음식·배달, 편의·마트 플랜이 변경됐어요'), findsOneWidget);
 
       expect(findText('신한 Deep Dream'), findsWidgets);
@@ -167,7 +172,7 @@ void main() {
       await tester.tap(find.byTooltip('이전 달'));
       await tester.pumpAndSettle();
       expect(findText('2026년 10월'), findsOneWidget);
-      expect(findText('820,000원'), findsOneWidget);
+      expect(findText('1,120,000원'), findsOneWidget);
     });
 
     testWidgets('지난달 플랜이 있으면 넘어가고, 그보다 이전 달로는 넘어가지 않는다', (tester) async {
@@ -206,6 +211,32 @@ void main() {
 
       expect(findText('월간 플랜을 불러오지 못했어요.'), findsOneWidget);
     });
+  });
+
+  testWidgets('예산 밖 추가 지출을 고치거나 지우면 소비예산에 바로 반영한다', (tester) async {
+    await pumpAppAt(tester, AppRoute.monthlyPlan);
+    expect(findText('1,120,000원'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MonthlyPlanScreen)),
+    );
+    final expenses = container.read(plannedExpensesProvider.notifier);
+
+    // 제주도 숙소 300,000원 → 6개월 할부 (이번 달 50,000원)
+    final saving = expenses.save(
+      expenses.byId('sample-2')!.copyWithInstallment(6),
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await saving;
+    await tester.pumpAndSettle();
+    expect(findText('870,000원'), findsOneWidget);
+
+    // 지우면 확정 예산만 남는다.
+    final removing = expenses.remove('sample-2');
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await removing;
+    await tester.pumpAndSettle();
+    expect(findText('820,000원'), findsOneWidget);
   });
 
   group('PLAN-01A·01B 플랜 변경', () {
@@ -280,7 +311,8 @@ void main() {
       await tester.tap(findText('변경된 플랜 확인'));
       await tester.pumpAndSettle();
 
-      expect(findText('1,000,000원'), findsOneWidget);
+      // 바꾼 확정 예산 1,000,000원 + 예산 밖 추가 지출 300,000원
+      expect(findText('1,300,000원'), findsOneWidget);
       expect(findText('소비예산에 맞춰 플랜이 변경됐어요'), findsNothing);
     });
 
@@ -366,4 +398,15 @@ void main() {
       expect(find.byType(Scaffold), findsWidgets);
     });
   });
+}
+
+extension on PlannedExpense {
+  PlannedExpense copyWithInstallment(int months) => PlannedExpense(
+    id: id,
+    name: name,
+    amount: amount,
+    category: category,
+    budgetMethod: budgetMethod,
+    installmentMonths: months,
+  );
 }

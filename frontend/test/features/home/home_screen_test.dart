@@ -57,7 +57,8 @@ void main() {
     await pumpAppAt(tester, AppRoute.home);
 
     expect(findText('이번 달 계획'), findsOneWidget);
-    expect(findText('820,000원'), findsOneWidget);
+    // 소비예산 820,000원 + 예산 밖 추가 지출(제주도 숙소) 300,000원
+    expect(findText('1,120,000원'), findsOneWidget);
     expect(findText('음식·배달, 편의·마트 플랜이 변경됐어요'), findsOneWidget);
     expect(findText('결제 전 카드 추천'), findsOneWidget);
     expect(findText('예정지출 관리'), findsOneWidget);

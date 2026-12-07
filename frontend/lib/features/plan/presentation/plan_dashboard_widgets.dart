@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/assets/app_assets.dart';
@@ -9,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/more_link.dart';
 import '../../../core/widgets/progress_track.dart';
+import '../../home/application/planned_expense_providers.dart';
 import '../../../core/widgets/word_wrap_text.dart';
 import '../../onboarding/domain/transaction.dart';
 import '../../onboarding/presentation/category_tabs.dart';
@@ -93,7 +95,10 @@ class _ArrowButton extends StatelessWidget {
 }
 
 /// 보라 요약 카드: 소비예산, 현재 사용, 예상 혜택, 사용률 도넛.
-class PlanSummaryCard extends StatelessWidget {
+///
+/// 소비예산은 확정 예산에 이번 달 "예산 밖 추가 지출"을 더해 보여 주고, 사용률도 그 금액으로 계산한다.
+/// 소비예산 수정에는 확정 예산을 그대로 쓴다 (예정지출을 얹어 보내면 서버가 한 번 더 더한다).
+class PlanSummaryCard extends ConsumerWidget {
   const PlanSummaryCard({
     super.key,
     required this.plan,
@@ -107,11 +112,13 @@ class PlanSummaryCard extends StatelessWidget {
   static const _mutedColor = Color(0xFFDBD4F2);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final white = AppTextStyles.caption.copyWith(
       color: AppColors.onPrimary,
       height: 1.35,
     );
+    final int extra = ref.watch(plannedExtraProvider(plan.month));
+    final budget = plan.budget + extra;
     return Container(
       constraints: const BoxConstraints(minHeight: 154),
       padding: const EdgeInsets.fromLTRB(18, 17, 16, 14),
@@ -152,7 +159,7 @@ class PlanSummaryCard extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  formatWon(plan.budget),
+                  formatWon(budget),
                   style: white.copyWith(
                     fontSize: 22,
                     fontWeight: FontWeight.w600,
@@ -184,7 +191,7 @@ class PlanSummaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          UsageDonut(ratio: plan.usageRatio),
+          UsageDonut(ratio: budget == 0 ? 0 : plan.spentAmount / budget),
           const SizedBox(width: 24),
         ],
       ),
