@@ -81,6 +81,7 @@ class ApiReportRepository implements ReportRepository {
               benefit: item['benefit'] as int?,
               spendAmount: item['spendAmount'] as int?,
               transactionCount: item['transactionCount'] as int?,
+              estimatedBenefit: item['estimatedBenefit'] as int?,
             );
     }
 
@@ -125,6 +126,8 @@ class ApiReportRepository implements ReportRepository {
         collectionIncomplete: status['collectionIncomplete'] == true,
         unidentifiedCount: status['unidentifiedCount'] as int? ?? 0,
         unidentifiedAmount: status['unidentifiedAmount'] as int? ?? 0,
+        unidentifiedEstimatedBenefit:
+            status['unidentifiedEstimatedBenefit'] as int?,
       ),
       collectedFrom: status['collectedFrom'] == null
           ? null

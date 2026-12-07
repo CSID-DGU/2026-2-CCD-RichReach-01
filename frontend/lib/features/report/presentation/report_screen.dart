@@ -434,6 +434,13 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
       );
 
   /// 계산 범위 안내. 진행 중인 달, 계산하지 못한 거래, 수집 실패·기간 부족을 알린다. 없으면 null.
+  /// 가맹점 미확인 거래의 기본 적립 추정을 보여 줄지. 거래를 일부만 수집한 달은
+  /// 남은 한도를 몰라 추정이 어느 쪽으로 틀릴지 알 수 없어 보여 주지 않는다 (백엔드 #470 안내).
+  static bool _showsEstimates(MonthlyReport report) =>
+      !report.collectionIncomplete &&
+      !report.dataStatus.collectionIncomplete &&
+      report.collectionState != 'FAILED';
+
   static String? _coverageNote(MonthlyReport report) {
     final m = report.month.month;
     final status = report.dataStatus;
@@ -444,6 +451,10 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
       if (report.inProgress) '$m월은 아직 진행 중이라 오늘까지의 거래로 계산했어요.',
       if (status.hasUncalculated)
         '거래 ${status.totalCount}건 중 ${status.calculatedCount}건의 혜택을 계산했어요.',
+      if (_showsEstimates(report))
+        if (status.unidentifiedEstimatedBenefit case final estimated?
+            when estimated > 0)
+          '가맹점을 확인하지 못한 거래의 기본 적립은 약 ${formatWon(estimated)}으로 추정돼요.',
       if (report.collectionState == 'FAILED')
         '$m월 거래를 불러오지 못해 비교 금액은 보여 드릴 수 없어요.'
       else if (incomplete && !report.inProgress)
@@ -462,6 +473,13 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
     MonthlyReport report,
   ) {
     final s = report.summary;
+    // 거래가 전부 미확인이라 혜택을 계산하지 못한 카드에만 추정을 보여 준다.
+    int? estimatedFor(CardBenefit c) => _showsEstimates(report)
+        ? switch (c.estimatedBenefit) {
+            final e? when e > 0 => e,
+            _ => null,
+          }
+        : null;
     final maxBenefit = s.cardBenefits.fold(
       0,
       (m, c) => (c.benefit ?? 0) > m ? c.benefit! : m,
@@ -555,7 +573,22 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
               _BarRow(
                 label: c.card.name,
                 fraction: maxBenefit == 0 ? 0 : (c.benefit ?? 0) / maxBenefit,
-                amount: c.benefit == null ? '계산 불가' : formatWon(c.benefit!),
+                amount: switch ((c.benefit, estimatedFor(c))) {
+                  (final benefit?, _) => formatWon(benefit),
+                  (null, final estimated?) => '약 ${formatWon(estimated)}',
+                  _ => '계산 불가',
+                },
+              ),
+            if (s.cardBenefits.any(
+              (c) => c.benefit == null && estimatedFor(c) != null,
+            ))
+              WordWrapText(
+                '* "약"이 붙은 금액은 가맹점을 확인하지 못한 거래에 카드의 기본 적립을 적용해 추정한 금액이에요.',
+                style: _cardLabel.copyWith(
+                  fontSize: 11,
+                  height: 1.45,
+                  fontWeight: FontWeight.w400,
+                ),
               ),
           ],
         ),
@@ -1021,10 +1054,16 @@ class _BarRow extends StatelessWidget {
           const SizedBox(width: 8),
           SizedBox(
             width: 58,
-            child: Text(
-              amount,
-              textAlign: TextAlign.right,
-              style: text.copyWith(fontWeight: FontWeight.w600),
+            // "약 12,345원"처럼 길면 줄을 바꾸지 않고 글자를 줄인다.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(
+                amount,
+                maxLines: 1,
+                textAlign: TextAlign.right,
+                style: text.copyWith(fontWeight: FontWeight.w600),
+              ),
             ),
           ),
         ],
