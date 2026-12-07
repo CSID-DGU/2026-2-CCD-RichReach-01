@@ -1,0 +1,82 @@
+name: Gitleaks
+
+# 커밋에 비밀값(DB 비밀번호, API 키, 토큰, 웹훅 주소 등)이 들어갔는지 검사한다.
+# PR은 이 PR이 추가한 커밋만, develop 푸시는 그 푸시의 커밋만 검사한다. (기존 이력 때문에 막히지 않게)
+# 주 1회와 수동 실행은 전체 이력을 검사한다. 발견되면 실패 처리하고, 비밀 값은 가려서(redact) 출력한다.
+# 조직 저장소는 공식 gitleaks-action에 라이선스가 필요할 수 있어, 버전을 고정한 컨테이너 이미지를 직접 실행한다.
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  schedule:
+    # 매주 월요일 09:30(KST)
+    - cron: '30 0 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: gitleaks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # v8.30.1. 새 버전은 검토 후 올린다.
+      GITLEAKS_IMAGE: zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          log_opts=""
+          case "$EVENT_NAME" in
+            pull_request)
+              log_opts="${PR_BASE_SHA}..${PR_HEAD_SHA}"
+              ;;
+            push)
+              if [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
+                log_opts="-n 1 ${PUSH_AFTER}"
+              else
+                log_opts="${PUSH_BEFORE}..${PUSH_AFTER}"
+              fi
+              ;;
+          esac
+          echo "검사 범위: ${log_opts:-전체 이력}"
+
+          args=(git /repo --redact=100 --no-banner --report-format json --report-path /repo/gitleaks-report.json)
+          [ -n "$log_opts" ] && args+=("--log-opts=${log_opts}")
+
+          # 컨테이너가 root로 돌아 git이 소유자 경고를 내므로 이 경로를 안전한 디렉터리로 지정한다.
+          status=0
+          docker run --rm -v "$PWD:/repo" \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            "$GITLEAKS_IMAGE" "${args[@]}" || status=$?
+
+          if [ "$status" -ne 0 ]; then
+            {
+              echo "## 비밀값이 의심되는 항목"
+              echo "값은 가려서 표시합니다. 규칙, 파일, 줄, 커밋만 확인하세요."
+              echo
+              if [ -f gitleaks-report.json ]; then
+                jq -r '.[] | "- `\(.RuleID)` \(.File):\(.StartLine) (커밋 \(.Commit[0:7]))"' gitleaks-report.json
+              fi
+              echo
+              echo "**실제 비밀이면** 이 PR에서 지우는 것만으로는 부족합니다. 이미 커밋에 남았으니 해당 키를 즉시 폐기·재발급한 뒤 이력 정리를 상의하세요."
+              echo "**오탐이면** 실제 비밀이 아님을 확인한 뒤 \`.gitleaksignore\`에 \`커밋:파일:규칙:줄\`을 추가하세요."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=비밀값 의심::실행 요약(Summary)에서 항목을 확인하세요."
+            exit "$status"
+          fi
+          echo "비밀값이 발견되지 않았습니다."
