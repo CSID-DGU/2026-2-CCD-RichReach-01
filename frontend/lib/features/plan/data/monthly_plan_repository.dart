@@ -137,17 +137,32 @@ class ApiMonthlyPlanRepository implements MonthlyPlanRepository {
           plan.targets.fold(0, (sum, t) => sum + t.amount),
       spentAmount: spent.total,
       expectedBenefit: plan.expectedBenefit,
-      // 분석에서 뺀 카드(쓴 금액만 남은 카드)는 맨 아래로 보낸다.
+      // 배분 카드 → 배분 없는 분석 대상 카드 → 분석에서 뺀 카드(쓴 금액만 남은 카드) 순서.
       cardPlans: [
-        for (final excluded in [false, true])
-          for (final target in plan.targets)
-            if (cardsById[target.cardId] case final card?
-                when card.selected != excluded)
-              CardPlan(
-                card: card,
-                targetAmount: target.amount,
-                usedAmount: spent.byCard[target.cardId] ?? 0,
-              ),
+        for (final target in plan.targets)
+          if (cardsById[target.cardId] case final card? when card.selected)
+            CardPlan(
+              card: card,
+              targetAmount: target.amount,
+              usedAmount: spent.byCard[target.cardId] ?? 0,
+            ),
+        // 서버 플랜에는 배분이 있는 카드만 있다. 분석할 수 있는 카드인데 빠졌으면 "권장 사용 없음"으로 둔다.
+        for (final card in cards)
+          if (card.selected &&
+              card.analysisStatus != AnalysisStatus.unavailable &&
+              !plan.targets.any((t) => t.cardId == card.id))
+            CardPlan(
+              card: card,
+              targetAmount: 0,
+              usedAmount: spent.byCard[card.id] ?? 0,
+            ),
+        for (final target in plan.targets)
+          if (cardsById[target.cardId] case final card? when !card.selected)
+            CardPlan(
+              card: card,
+              targetAmount: target.amount,
+              usedAmount: spent.byCard[target.cardId] ?? 0,
+            ),
       ],
       categoryPlans: {
         for (final category in categories)
@@ -254,7 +269,23 @@ class ApiMonthlyPlanRepository implements MonthlyPlanRepository {
           : _fetchBenefits(productId),
     ).wait;
     final target = targets.where((t) => t.cardId == cardId).firstOrNull;
-    if (target == null) return null;
+    if (target == null) {
+      // 배분이 없는 카드는 목표·실적 정보 없이 혜택 요약과 이번 달 사용 금액만 보여준다.
+      if (!cardPlan.idle) return null;
+      return CardPlanDetail(
+        card: cardPlan.card,
+        targetAmount: 0,
+        usedAmount: cardPlan.usedAmount,
+        performanceAmount: cardPlan.usedAmount,
+        performanceRequirement: null,
+        benefitLimit: null,
+        remainingBenefitLimit: null,
+        expectedBenefit: null,
+        totalSpent: cardPlan.usedAmount,
+        benefits: benefits,
+        categoryUsages: const [],
+      );
+    }
     final performance = target.performance;
 
     return CardPlanDetail(

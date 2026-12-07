@@ -55,6 +55,21 @@ void main() {
     expect(_plan(target: 306000, used: 0).overAmount, 0);
   });
 
+  testWidgets('배분이 없는 카드는 권장 사용 없음과 이번 달 사용 금액만 보여준다', (tester) async {
+    await _pump(tester, _plan(target: 0, used: 12000));
+
+    expect(findText('이번 달 권장 사용 없음'), findsOneWidget);
+    expect(findText('12,000원'), findsOneWidget);
+    expect(find.byType(ProgressTrack), findsNothing);
+  });
+
+  testWidgets('배분이 없고 이번 달에 쓰지 않은 카드는 사용 금액 칸을 비운다', (tester) async {
+    await _pump(tester, _plan(target: 0, used: 0));
+
+    expect(findText('이번 달 권장 사용 없음'), findsOneWidget);
+    expect(findText('이번 달 사용'), findsNothing);
+  });
+
   testWidgets('목표 안이면 남은 금액을 보여준다', (tester) async {
     await _pump(tester, _plan(target: 306000, used: 6000));
 

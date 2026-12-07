@@ -9,6 +9,7 @@ import '../../../core/formatters/money_formatter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/progress_track.dart';
+import '../../../core/widgets/word_wrap_text.dart';
 import '../../onboarding/presentation/load_failure_view.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
 import '../application/monthly_plan_providers.dart';
@@ -71,13 +72,18 @@ class _CardPlanContent extends StatelessWidget {
         const SizedBox(height: 14),
         const DetailSectionTitle('목표 사용금액'),
         const SizedBox(height: 12),
-        _GoalCard(detail: detail),
-        const SizedBox(height: 11),
-        const DetailSectionTitle('권장 사용 업종'),
-        const SizedBox(height: 12),
-        for (final usage in detail.categoryUsages) ...[
-          _CategoryUsageCard(usage: usage),
+        // 이번 달 배분이 없는 카드는 목표·권장 업종 대신 안내만 둔다.
+        if (detail.targetAmount == 0 && detail.categoryUsages.isEmpty)
+          _IdleNotice(usedAmount: detail.usedAmount)
+        else ...[
+          _GoalCard(detail: detail),
+          const SizedBox(height: 11),
+          const DetailSectionTitle('권장 사용 업종'),
           const SizedBox(height: 12),
+          for (final usage in detail.categoryUsages) ...[
+            _CategoryUsageCard(usage: usage),
+            const SizedBox(height: 12),
+          ],
         ],
         const SizedBox(height: 12),
         Text(
@@ -568,3 +574,48 @@ String? _performanceNote(CardPlanDetail detail) => detail.performanceExact
     ? '* 총 사용 ${formatWon(detail.totalSpent)} 중 '
           '실적 제외 ${formatWon(detail.excludedFromPerformance)}'
     : null;
+
+/// 이번 달 배분이 없는 카드의 목표 사용금액 자리 안내.
+class _IdleNotice extends StatelessWidget {
+  const _IdleNotice({required this.usedAmount});
+
+  final int usedAmount;
+
+  @override
+  Widget build(BuildContext context) {
+    return DetailCard(
+      radius: 18,
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '이번 달 권장 사용 없음',
+            style: AppTextStyles.bodyStrong.copyWith(fontSize: 14, height: 1.4),
+          ),
+          const SizedBox(height: 6),
+          WordWrapText(
+            '이번 달 소비는 다른 카드로 결제하는 게 혜택이 더 커서 이 카드에는 목표 사용금액을 두지 않았어요.',
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 11,
+              height: 1.45,
+              color: detailMutedColor,
+            ),
+          ),
+          if (usedAmount > 0) ...[
+            const SizedBox(height: 10),
+            Text(
+              '이번 달 사용 ${formatWon(usedAmount)}',
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 11,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
