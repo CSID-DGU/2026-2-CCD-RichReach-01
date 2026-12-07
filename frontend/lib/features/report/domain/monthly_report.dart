@@ -17,13 +17,15 @@ class ReportDataStatus {
     required this.collectionIncomplete,
     this.unidentifiedCount = 0,
     this.unidentifiedAmount = 0,
+    this.unidentifiedEstimatedBenefit,
   });
   const ReportDataStatus.complete()
     : totalCount = 0,
       calculatedCount = 0,
       collectionIncomplete = false,
       unidentifiedCount = 0,
-      unidentifiedAmount = 0;
+      unidentifiedAmount = 0,
+      unidentifiedEstimatedBenefit = null;
   final int totalCount;
   final int calculatedCount;
   final bool collectionIncomplete;
@@ -31,6 +33,10 @@ class ReportDataStatus {
   /// 가맹점을 확인하지 못한 거래 수와 순사용액 합계. 이 거래는 비교(REPORT-02·03)에서 빠진다.
   final int unidentifiedCount;
   final int unidentifiedAmount;
+
+  /// 가맹점을 확인하지 못한 거래가 받았을 "전 가맹점 기본 적립"의 추정 합계.
+  /// 받은 혜택에는 더하지 않는다. 적립 제외 거래가 섞여 있을 수 있어 실제보다 클 수 있다. 모르면 null.
+  final int? unidentifiedEstimatedBenefit;
   bool get hasUncalculated => calculatedCount < totalCount;
 }
 
@@ -119,12 +125,16 @@ class CardBenefit {
     required this.benefit,
     this.spendAmount,
     this.transactionCount,
+    this.estimatedBenefit,
   });
 
   final OwnedCard card;
   final int? benefit;
   final int? spendAmount;
   final int? transactionCount;
+
+  /// 가맹점을 확인하지 못한 거래의 "전 가맹점 기본 적립" 추정. [benefit]에 들어 있지 않다. 모르면 null.
+  final int? estimatedBenefit;
 }
 
 class CategoryBenefit {

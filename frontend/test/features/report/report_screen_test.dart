@@ -71,6 +71,46 @@ class _LongCardNames extends FakeReportRepository {
   }
 }
 
+/// 거래가 전부 가맹점 미확인인 카드가 있는 리포트. [incomplete]면 거래를 일부만 수집한 달.
+class _EstimatedBenefit extends FakeReportRepository {
+  _EstimatedBenefit({this.incomplete = false})
+    : super(currentMonth: testCurrentMonth, delay: Duration.zero);
+
+  final bool incomplete;
+
+  @override
+  Future<MonthlyReport?> fetchReport(DateTime month) async {
+    final report = (await super.fetchReport(month))!;
+    final s = report.summary;
+    final last = s.cardBenefits.last;
+    return MonthlyReport(
+      month: report.month,
+      collectionIncomplete: incomplete,
+      dataStatus: const ReportDataStatus(
+        totalCount: 10,
+        calculatedCount: 8,
+        collectionIncomplete: false,
+        unidentifiedCount: 2,
+        unidentifiedAmount: 90000,
+        unidentifiedEstimatedBenefit: 1350,
+      ),
+      summary: ReportSummary(
+        receivedBenefit: s.receivedBenefit,
+        expectedBenefit: s.expectedBenefit,
+        bestCard: s.bestCard,
+        bestCategory: s.bestCategory,
+        cardBenefits: [
+          ...s.cardBenefits.take(s.cardBenefits.length - 1),
+          CardBenefit(card: last.card, benefit: null, estimatedBenefit: 1350),
+        ],
+        nextMonthAdjustments: s.nextMonthAdjustments,
+      ),
+      missed: report.missed,
+      gap: report.gap,
+    );
+  }
+}
+
 /// 그 달 플랜이 없어 예상 혜택을 모르는 리포트.
 class _NoExpectedBenefit extends FakeReportRepository {
   _NoExpectedBenefit()
@@ -318,6 +358,33 @@ void main() {
     expect(find.textContaining('플랜 만들기'), findsNothing);
     expect(find.textContaining('플랜 보기'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('거래가 전부 가맹점 미확인인 카드는 계산 불가 대신 "약 N원"(기본 적립 추정)을 보여준다', (
+    tester,
+  ) async {
+    await pumpAppAt(tester, AppRoute.report, report: _EstimatedBenefit());
+
+    expect(findText('약 1,350원'), findsOneWidget);
+    expect(findText('계산 불가'), findsNothing);
+    // 추정 합계 문장과 카드별 혜택 아래 안내는 두지 않는다.
+    expect(find.textContaining('추정'), findsNothing);
+    expect(
+      find.byWidgetPredicate((w) => w is WordWrapText && w.data.contains('추정')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('거래를 일부만 수집한 달은 기본 적립 추정을 보여주지 않는다', (tester) async {
+    await pumpAppAt(
+      tester,
+      AppRoute.report,
+      report: _EstimatedBenefit(incomplete: true),
+    );
+
+    expect(findText('계산 불가'), findsOneWidget);
+    expect(find.textContaining('추정'), findsNothing);
   });
 
   testWidgets('그 달 플랜이 없어 달성률을 모르면 도넛 대신 카드 그림을 보여준다', (tester) async {

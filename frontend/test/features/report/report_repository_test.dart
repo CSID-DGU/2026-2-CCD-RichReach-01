@@ -90,6 +90,7 @@ final _report = {
     'unsupportedCardCount': 0,
     'unidentifiedCount': 1,
     'unidentifiedAmount': 12000,
+    'unidentifiedEstimatedBenefit': 180,
     'noRuleCount': 2,
     'collectionIncomplete': false,
     'collectedFrom': '2026-09-01',
@@ -124,6 +125,7 @@ final _report = {
         'spendAmount': 90000,
         'transactionCount': 22,
         'benefit': null,
+        'estimatedBenefit': 180,
       },
     ],
     'categories': [],
@@ -185,6 +187,11 @@ void main() {
     expect(s.bestCategory!.benefit, 11800);
     expect([for (final c in s.cardBenefits) c.card.id], ['3', '4']);
     expect(s.cardBenefits.last.benefit, isNull);
+    // 가맹점 미확인 거래의 기본 적립 추정 (받은 혜택에는 더하지 않는다)
+    expect(s.cardBenefits.last.estimatedBenefit, 180);
+    expect(s.cardBenefits.first.estimatedBenefit, isNull);
+    expect(report.dataStatus.unidentifiedEstimatedBenefit, 180);
+    expect(s.receivedBenefit, 14200);
     expect(s.nextMonthAdjustments, isEmpty);
     expect(report.missed, isNull);
     expect(report.gap, isNull);
