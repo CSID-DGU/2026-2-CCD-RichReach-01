@@ -57,16 +57,18 @@ crontab -e
 ```
 
 - 배포가 `~/richreach` 폴더를 통째로 교체하므로, 교체되는 순간 몇 초 동안은 cron이 실패할 수 있다. 다음 주기에 정상으로 돌아오니 무시해도 된다.
-- 기준은 기본 80%다. 바꾸려면 cron 줄 앞에 `DISK_ALERT_THRESHOLD=70`처럼 붙인다.
-- 같은 상태에서는 하루에 한 번만 경고한다. 기준 아래로 내려오면 복구 알림을 한 번 보낸다.
+- 기준은 기본 80%이고, 사용률이 기준을 **넘으면(초과)** 경고한다. (80%는 정상, 81%부터 경고) 바꾸려면 cron 줄 앞에 `DISK_ALERT_THRESHOLD=70`처럼 붙인다.
+- 같은 상태에서는 하루에 한 번만 경고한다. 기준 이하로 내려오면 복구 알림을 한 번 보낸다.
+- 알림이 **실제로 전송된 뒤에만** 상태를 기록한다. 웹훅이 잠깐 실패해도 다음 실행(30분 뒤)에 다시 시도한다.
 
 ### 시험
 
 ```bash
-# 보내지 않고 메시지만 확인 (웹훅 없이도 가능)
+# 보내지 않고 메시지만 확인 (웹훅 없이도 가능). 미리보기는 상태를 기록하지 않는다.
 NOTIFY_DRY_RUN=1 DISK_ALERT_THRESHOLD=1 DISK_ALERT_STATE=/tmp/disk-test.state bash ~/richreach/ops/disk-alert.sh
 
 # 실제로 보내서 채널에 오는지 확인: 기준을 1%로 낮춰 실행하고, 이어서 100%로 바꿔 복구 알림도 확인
+rm -f /tmp/disk-test.state
 DISK_ALERT_THRESHOLD=1 DISK_ALERT_STATE=/tmp/disk-test.state bash ~/richreach/ops/disk-alert.sh
 DISK_ALERT_THRESHOLD=100 DISK_ALERT_STATE=/tmp/disk-test.state bash ~/richreach/ops/disk-alert.sh
 rm -f /tmp/disk-test.state
@@ -100,5 +102,5 @@ CloudWatch → 경보 → 경보 생성에서 아래를 만든다. 알림은 SNS
 |---|---|
 | 알림이 안 온다 | Secret 이름이 정확히 `DEPLOY_WEBHOOK_URL`인지, 주소 끝이 잘리지 않았는지. 워크플로 로그의 Notify 단계에 "알림을 건너뜁니다"가 있으면 주소가 비어 있는 것 |
 | "HTTP 4xx" 경고 | 웹훅이 삭제되었거나 주소가 틀림. Discord에서 새로 만들어 Secret을 다시 등록 |
-| "HTTP 429" | Discord 전송 제한. 잠시 후 정상 |
+| "HTTP 429" | Discord 전송 제한. 잠시 후 정상. 디스크 알람은 전송이 성공할 때까지 다음 실행에서 다시 시도한다 |
 | cron 알림이 안 온다 | `bash ~/richreach/ops/disk-alert.sh`를 직접 실행해 오류를 본다. `~/.richreach-ops.env` 파일과 권한을 확인 |
