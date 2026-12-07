@@ -57,14 +57,14 @@ jobs:
 
       - name: Upload test reports
         if: failure() && steps.detect.outputs.exists == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: backend/build/reports/tests/
 
       - name: Upload OpenAPI spec
         if: success() && steps.detect.outputs.exists == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: openapi-spec
           path: backend/build/openapi/openapi.json
