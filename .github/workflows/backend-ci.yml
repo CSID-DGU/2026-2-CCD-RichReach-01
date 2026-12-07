@@ -61,3 +61,11 @@ jobs:
         with:
           name: test-reports
           path: backend/build/reports/tests/
+
+      - name: Upload OpenAPI spec
+        if: success() && steps.detect.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-spec
+          path: backend/build/openapi/openapi.json
+          if-no-files-found: warn
