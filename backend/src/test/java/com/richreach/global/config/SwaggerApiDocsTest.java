@@ -45,7 +45,12 @@ class SwaggerApiDocsTest {
             .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
         java.nio.file.Path out = java.nio.file.Path.of("build", "openapi", "openapi.json");
         java.nio.file.Files.createDirectories(out.getParent());
-        java.nio.file.Files.writeString(out, spec, java.nio.charset.StandardCharsets.UTF_8);
+        // 키를 정렬하고 들여써서 저장한다. 그래야 docs/api/openapi.json과 줄 단위로 비교되고 변경이 diff에 그대로 보인다.
+        tools.jackson.databind.json.JsonMapper mapper = tools.jackson.databind.json.JsonMapper.builder()
+            .enable(tools.jackson.databind.SerializationFeature.INDENT_OUTPUT)
+            .enable(tools.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
+        String normalized = mapper.writeValueAsString(mapper.readValue(spec, Object.class)) + "\n";
+        java.nio.file.Files.writeString(out, normalized, java.nio.charset.StandardCharsets.UTF_8);
         org.assertj.core.api.Assertions.assertThat(out).isNotEmptyFile();
     }
 
