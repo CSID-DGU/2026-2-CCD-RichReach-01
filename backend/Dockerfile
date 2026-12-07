@@ -1,5 +1,5 @@
 # ── build ──
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
 
 # lombok.config는 @RequiredArgsConstructor가 만든 생성자에 @Qualifier를 복사하게 한다. 빠지면 같은 타입의 빈(TaskExecutor)을 이름으로 고르지 못해 앱이 시작되지 않는다.
@@ -13,7 +13,7 @@ RUN --mount=type=cache,target=/root/.gradle \
 
 # ── run ──
 # OR-Tools 등 네이티브 라이브러리가 glibc를 필요로 하므로 alpine(musl)은 사용하지 않는다.
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
