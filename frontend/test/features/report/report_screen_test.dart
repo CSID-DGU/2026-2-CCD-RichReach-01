@@ -286,7 +286,8 @@ void main() {
     expect(findText('29,800원'), findsOneWidget);
     expect(find.bySemanticsLabel('예상 혜택 달성률 92%'), findsOneWidget);
     expect(findText('카드별 혜택'), findsOneWidget);
-    expect(findText('쇼핑 예산 -20,000원\n교통 예산 +10,000원'), findsOneWidget);
+    expect(findText('다음 달에 반영할 내용'), findsOneWidget);
+    expect(findText('쇼핑 예산 -20,000원 · 교통 예산 +10,000원'), findsOneWidget);
     // 다음 달(이번 달) 플랜이 이미 있으면 플랜 버튼을 두지 않는다.
     expect(find.textContaining('플랜 만들기'), findsNothing);
     expect(find.textContaining('플랜 보기'), findsNothing);

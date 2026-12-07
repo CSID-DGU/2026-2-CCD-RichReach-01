@@ -555,13 +555,13 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
           when adjustments.isNotEmpty) ...[
         const SizedBox(height: 12),
         _Box(
-          title: '다음 달 예산 조정 제안',
+          title: '다음 달에 반영할 내용',
           body: adjustments
               .map(
                 (a) =>
                     '${a.category.label} 예산 ${a.amount > 0 ? '+' : '-'}${formatWon(a.amount.abs())}',
               )
-              .join('\n'),
+              .join(' · '),
         ),
       ],
       ..._nextPlanButton(context, ref, report),
@@ -741,6 +741,8 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
                                     '결제했다면, 혜택을 ${g.maximumProven ? '최대 ' : ''}'
                                     '${formatWon(g.gap!)} 더 받을 수 있었어요.',
                           style: _cardLabel.copyWith(
+                            fontSize: 11,
+                            height: 1.45,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
@@ -761,35 +763,40 @@ class _ReportBodyState extends ConsumerState<_ReportBody> {
             const SizedBox(height: 10),
             const Divider(height: 1, color: Color(0x4DFFFFFF)),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _GapAmount(
-                    label: g.preJoin || g.habitBenefit == null
-                        ? '실제 사용 카드 기준'
-                        : '기존 사용 방식',
-                    amount: g.preJoin || g.habitBenefit == null
-                        ? g.actualBenefit
-                        : g.habitBenefit,
-                  ),
-                ),
-                if (!g.preJoin && g.habitBenefit != null) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _GapAmount(
-                      label: '실제 사용 카드 기준',
-                      amount: g.actualBenefit,
+            Builder(
+              builder: (context) {
+                // 가입 후 리포트이고 B를 계산했으면 세 칸(기존 방식·실제·최적), 아니면 두 칸(실제·최적).
+                final threeColumns = !g.preJoin && g.habitBenefit != null;
+                return Row(
+                  children: [
+                    if (threeColumns) ...[
+                      Expanded(
+                        child: _GapAmount(
+                          label: '기존 사용 방식',
+                          amount: g.habitBenefit,
+                          compact: true,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: _GapAmount(
+                        label: '실제 사용 카드 기준',
+                        amount: g.actualBenefit,
+                        compact: threeColumns,
+                      ),
                     ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _GapAmount(
-                    label: g.maximumProven ? '최적 배분 시' : '재배분 시',
-                    amount: g.optimalBenefit,
-                  ),
-                ),
-              ],
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _GapAmount(
+                        label: '최적 배분 시',
+                        amount: g.optimalBenefit,
+                        compact: threeColumns,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -1017,7 +1024,7 @@ class _BarRow extends StatelessWidget {
   }
 }
 
-/// 놓친 거래 한 줄: 업종 아이콘, 가맹점, "11월 17일 · 카드", 더 받을 혜택, "○○ 사용했을 시".
+/// 놓친 거래 한 줄: 업종 아이콘, 가맹점, "11월 17일 · 카드", 더 받을 혜택, "○○ 사용 시".
 class _MissedRow extends StatelessWidget {
   const _MissedRow({required this.transaction});
 
@@ -1043,7 +1050,7 @@ class _MissedRow extends StatelessWidget {
           CategoryIcon(category: t.category, size: 40, iconSize: 18),
           const SizedBox(width: 12),
           // 회색(날짜·쓴 카드)과 보라색(더 유리한 카드) 글자의 너비를 나눠 둔다.
-          // 카드 이름이 길면 카드 이름만 "…"로 줄이고, 날짜와 "사용했을 시"는 항상 보이게 한다.
+          // 카드 이름이 길면 카드 이름만 "…"로 줄이고, 날짜와 "사용 시"는 항상 보이게 한다.
           Expanded(
             flex: _usedFlex,
             child: Column(
@@ -1100,7 +1107,7 @@ class _MissedRow extends StatelessWidget {
                               t.betterCard != null &&
                               t.usedCard!.id == t.betterCard!.id
                           ? ' 같은 카드 재배분'
-                          : ' 사용했을 시',
+                          : ' 사용 시',
                       style: purple,
                     ),
                   ],
@@ -1115,24 +1122,37 @@ class _MissedRow extends StatelessWidget {
 }
 
 class _GapAmount extends StatelessWidget {
-  const _GapAmount({required this.label, required this.amount});
+  const _GapAmount({
+    required this.label,
+    required this.amount,
+    this.compact = false,
+  });
 
   final String label;
   final int? amount;
 
+  /// 세 칸(기존 방식·실제·최적)일 때. 라벨이 한 줄에 들어가도록 여백과 글자를 줄인다.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 4 : 10, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: AppTextStyles.caption.copyWith(
-              fontSize: 12,
-              height: 1.45,
-              color: SummaryCard.labelColor,
+          // 세 칸(기존 방식·실제·최적)이어도 라벨은 한 줄로, 좁으면 글자를 줄인다.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: AppTextStyles.caption.copyWith(
+                fontSize: compact ? 10 : 12,
+                height: 1.45,
+                color: SummaryCard.labelColor,
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -1189,11 +1209,16 @@ class _ChangeRow extends StatelessWidget {
                     height: 1.45,
                   ),
                 ),
-                WordWrapText(
-                  '동일한 소비금액 기준',
-                  style: AppTextStyles.caption.copyWith(
-                    fontSize: 10,
-                    height: 1.45,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '동일한 소비금액 기준',
+                    maxLines: 1,
+                    style: AppTextStyles.caption.copyWith(
+                      fontSize: 10,
+                      height: 1.45,
+                    ),
                   ),
                 ),
               ],
