@@ -37,7 +37,7 @@ docs/
 | 카드 추천 | [결제 전 카드 추천](api/recommendation.md), [추천 AI](api/recommendation-chat.md) | RECOMMEND-00 ~ 03 |
 | 리포트 | [리포트](api/report.md) | REPORT-01 ~ 03 |
 | 설정 | [설정](api/settings.md) | SETTINGS-01 ~ 08 |
-| 질문 | [백엔드와 정할 것](api/questions.md) | Q1 ~ Q22 |
+| 질문 | [백엔드와 정한 것](api/questions.md) | Q1 ~ Q22 |
 
 ## 문서를 고칠 때
 
