@@ -10,7 +10,9 @@ docs/
 │   └── archive/    지난 제안과 작업 메모 (현재 기준 아님)
 ├── architecture/   백엔드 구조, 시스템 구성도, ERD
 ├── algorithm/      카드 배분 알고리즘
-└── convention/     브랜치·커밋·이슈·PR 규칙
+├── convention/     브랜치·커밋·이슈·PR 규칙
+└── images/
+    └── screens/    루트 README의 "화면" 절에 쓰는 앱 캡처
 ```
 
 ## 무엇을 찾나요?
@@ -22,8 +24,28 @@ docs/
 | 전체 REST API의 정확한 필드 | [openapi.json](api/openapi.json) ([보는 방법](api/common.md#api-명세-보기)) |
 | 백엔드 패키지 구조와 데이터 흐름 | [백엔드 구조](architecture/backend-structure.md) |
 | 시스템 구성도, ERD | [system-architecture.png](architecture/system-architecture.png), [erd.png](architecture/erd.png) |
+| 앱 화면 캡처 | [images/screens](images/screens) ([설명](#앱-화면-캡처)) |
 | 월간 플랜 배분(CP-SAT)과 결제 한 건 추천 계산 | [카드 배분 알고리즘](algorithm/card-allocation.md) |
 | 브랜치 이름, 커밋 메시지, 이슈·PR 제목과 라벨 | [브랜치](convention/branch.md), [커밋](convention/commit.md), [이슈·PR](convention/issue-pr.md) |
+
+## 앱 화면 캡처
+
+`images/screens/`에는 [루트 README의 화면 절](../README.md#화면)에 보여 주는 캡처 8장이 있습니다. 모두 가짜 데이터(`USE_FAKE_API=true`)로 실행한 화면이라 카드와 금액은 예시입니다.
+
+| 파일 | 화면 |
+|---|---|
+| `onboarding-budget.png` | ONB-06 소비패턴·월간 예산 |
+| `home.png` | HOME-01 홈 |
+| `plan.png` | PLAN-01 월간 플랜 |
+| `plan-card.png` | PLAN-02 카드별 플랜 상세 |
+| `recommend-chat.png` | RECOMMEND-01 카드 추천 (브랜드 질문, 금액 구간별 추천) |
+| `recommend-result.png` | RECOMMEND-01 카드 추천 (결과) |
+| `report-summary.png` | REPORT-01 월간 요약 |
+| `report-missed.png` | REPORT-02 놓친 혜택 |
+
+- 크기는 가로 540 × 세로 1212(PNG)로 맞춥니다. 비율이 같아야 README의 표가 고르게 나옵니다.
+- 캡처를 바꿀 때는 같은 파일 이름으로 덮어쓰면 README를 고치지 않아도 됩니다.
+- 실제 계정으로 찍은 화면은 이름, 카드 번호, 소비 금액이 드러나므로 올리지 않습니다.
 
 ## API 문서
 
