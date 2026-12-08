@@ -56,6 +56,43 @@ jobs:
         if: steps.detect.outputs.exists == 'true'
         run: ./gradlew build
 
+      # 측정만 하고 기준 미달로 실패시키지 않는다. 리포트가 없으면(빌드 실패 등) 건너뛴다.
+      - name: Coverage summary
+        if: success() && steps.detect.outputs.exists == 'true'
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import os, xml.etree.ElementTree as ET
+          path = "build/reports/jacoco/test/jacocoTestReport.xml"
+          if not os.path.exists(path):
+              print("## 테스트 커버리지\n\n리포트가 없어 건너뜁니다.")
+              raise SystemExit
+          root = ET.parse(path).getroot()
+          total = {c.get("type"): c for c in root.findall("counter")}
+          def pct(c):
+              missed, covered = int(c.get("missed")), int(c.get("covered"))
+              return f"{covered / (missed + covered) * 100:.1f}% ({covered}/{missed + covered})" if missed + covered else "-"
+          print("## 테스트 커버리지 (JaCoCo)\n")
+          print("측정만 하며 기준 미달로 실패시키지 않습니다. 상세 리포트는 `jacoco-report` 아티팩트(index.html)에서 볼 수 있습니다.\n")
+          print("| 구분 | 커버리지 |\n|---|---|")
+          for key, label in (("LINE", "라인"), ("BRANCH", "분기"), ("METHOD", "메서드"), ("CLASS", "클래스")):
+              if key in total:
+                  print(f"| {label} | {pct(total[key])} |")
+          print("\n### 패키지별 라인 커버리지\n")
+          print("| 패키지 | 라인 |\n|---|---|")
+          for p in root.findall("package"):
+              line = next((c for c in p.findall("counter") if c.get("type") == "LINE"), None)
+              if line is not None:
+                  print(f"| {p.get('name').replace('/', '.')} | {pct(line)} |")
+          PY
+
+      - name: Upload coverage report
+        if: success() && steps.detect.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: backend/build/reports/jacoco/test/html/
+          if-no-files-found: warn
+
       - name: Upload test reports
         if: failure() && steps.detect.outputs.exists == 'true'
         uses: actions/upload-artifact@v4
