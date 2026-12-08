@@ -140,7 +140,7 @@ CODEF
 - Spring Security와 JWT(액세스 30분, 리프레시 14일), 비밀번호는 BCrypt입니다.
 - 리프레시 토큰은 해시만 저장하고(`refresh_tokens`), 로그인 실패가 쌓이면 잠금 처리합니다.
 - CODEF 연결 ID는 암호화해 저장합니다.
-- 설정과 비밀값은 환경변수로만 주입하고 저장소에 두지 않습니다. 저장소에는 gitleaks와 CodeQL 검사가 돌아갑니다.
+- 설정과 비밀값은 환경변수로만 주입하고 저장소에 두지 않습니다. 저장소에는 gitleaks와 CodeQL 검사가 돌아가고, 배포 이미지는 Trivy로 취약점을 검사합니다.
 
 ## 6. 알려진 구조 부채
 
@@ -157,4 +157,4 @@ CODEF
 
 - 테스트는 JUnit 5, 통합 테스트는 Testcontainers(MySQL)를 씁니다. Docker가 실행 중이어야 합니다.
 - OR-Tools 네이티브 라이브러리 문제로 **Windows에서는 CP-SAT 관련 테스트가 실패합니다.** 이 부분은 Linux에서 도는 CI가 기준입니다.
-- CI는 빌드·테스트, OpenAPI 변경 비교(oasdiff), CodeQL, gitleaks를 실행합니다. `develop`에 머지되면 EC2에서 자동 배포하고, 헬스체크가 실패하면 롤백하며, 결과는 Discord로 알립니다.
+- CI는 빌드·테스트(JaCoCo 커버리지 측정 포함), OpenAPI 변경 비교(oasdiff), CodeQL, gitleaks, Trivy(이미지 취약점)를 실행합니다. `develop`에 머지되면 EC2에서 자동 배포하고, 헬스체크가 실패하면 롤백하며, 결과는 Discord로 알립니다.
