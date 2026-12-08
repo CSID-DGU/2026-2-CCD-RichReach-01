@@ -158,3 +158,4 @@ CODEF
 - 테스트는 JUnit 5, 통합 테스트는 Testcontainers(MySQL)를 씁니다. Docker가 실행 중이어야 합니다.
 - OR-Tools 네이티브 라이브러리 문제로 **Windows에서는 CP-SAT 관련 테스트가 실패합니다.** 이 부분은 Linux에서 도는 CI가 기준입니다.
 - CI는 빌드·테스트(JaCoCo 커버리지 측정 포함), OpenAPI 변경 비교(oasdiff), CodeQL, gitleaks, Trivy(이미지 취약점)를 실행합니다. `develop`에 머지되면 EC2에서 자동 배포하고, 헬스체크가 실패하면 롤백하며, 결과는 Discord로 알립니다.
+- 테스트 커버리지는 JaCoCo로 측정합니다. CI 실행 요약에 표가 나오고, 상세 리포트는 `jacoco-report` 아티팩트로 받을 수 있습니다. 2026-12-08 기준 라인 93.9%, 분기 80.8%, 메서드 95.9%입니다. 수치는 현황 파악용이며 기준 미달로 빌드를 실패시키지는 않습니다. 비율이 상대적으로 낮은 곳은 계획 최적화(`plan.optimizer`)의 예외·경계 분기와 스테이징 CSV 적재(`card.staging`)입니다.
