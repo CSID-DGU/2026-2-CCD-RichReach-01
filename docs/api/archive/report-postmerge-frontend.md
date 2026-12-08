@@ -1,5 +1,7 @@
 # 월간 리포트 백엔드 후속 수정: 프론트 확인 사항
 
+> **지난 기록입니다.** 내용은 [리포트](../report.md)에 반영했습니다.
+
 기존 `GET /api/reports?month=yyyy-MM` 경로와 A/B/O·카드 전환 응답 구조는 유지합니다.
 
 - `dataStatus.collectedThrough`가 추가됩니다. 활성 카드사 전체가 공통으로 수집을 마친 마지막 날짜이며, 확인되지 않으면 `null`입니다. 진행 중인 달은 그날까지 수집이 끝났을 때 `collectionState=COMPLETE`가 될 수 있습니다. `dataStatus.partial`은 진행 중인 달에는 계속 `true`입니다.
