@@ -21,6 +21,12 @@
 | Gmail SMTP | 인증 메일 발송. |
 | Discord | 배포 결과, 디스크 점검, 프론트 CI 실패 알림. |
 
+### 데이터 모델 (ERD)
+
+Flyway V1~V36 기준의 테이블과 관계입니다.
+
+![ERD](erd.png)
+
 ## 2. 패키지 구조
 
 소스는 `backend/src/main/java/com/richreach/` 아래에 도메인 단위로 나뉩니다. 도메인 패키지는 대개 `controller`, `service`, `repository`, `entity`, `dto`로 구성됩니다.
@@ -66,19 +72,7 @@
 
 카드사에서 거래를 가져와 추천으로 이어지는 큰 흐름입니다.
 
-```mermaid
-flowchart TD
-    codef["CODEF"]
-    collect["승인 거래 수집"]
-    save["거래 저장 · 업종 분류<br/>(transaction)"]
-    table[("card_transactions")]
-    plan["월간 플랜 재계산<br/>(plan)"]
-
-    codef -->|"① 연결 · 동기화 (codef)"| collect
-    collect --> save
-    save --> table
-    table -->|"거래 변경 이벤트 (global/event)"| plan
-```
+![데이터 흐름](data-flow.svg)
 
 1. **연결·동기화 (`codef`):** 사용자가 카드사를 연결하면 승인 거래를 수집합니다. 매일 06:00 자동 동기화는 기본으로 꺼져 있고 환경변수로 켭니다.
 2. **저장·분류 (`transaction`):** 가맹점 이름을 업종으로 분류해 `card_transactions`에 저장합니다. 사용자가 업종을 고치면 `category_override`에 남습니다.
@@ -86,29 +80,7 @@ flowchart TD
 
 ## 4. 추천은 어떻게 만들어지는가
 
-```mermaid
-flowchart LR
-    subgraph prepare["① 데이터 준비 (재료를 모은다)"]
-        tx["CODEF 카드 거래<br/>(승인 내역 수집)"]
-        rule["카드 혜택 규칙<br/>(원문 → 검토 → 승인)"]
-    end
-
-    subgraph calc["② 혜택 계산 (소비를 업종으로 나눠 카드별 혜택을 계산)"]
-        classify["업종 분류<br/>(가맹점 → 업종)"]
-        engine["혜택 계산 엔진<br/>· 승인된 규칙만 사용<br/>· 건별 최소금액<br/>· 월 한도, 전월실적"]
-    end
-
-    subgraph recommend["③ 사용자에게 추천 (두 가지 방식)"]
-        pay["A. 결제 전 추천<br/>지금 이 결제, 어느 카드가 유리?"]
-        monthly["B. 월간 플랜<br/>이번 달 업종별로 어느 카드를 쓸까?"]
-    end
-
-    tx --> classify
-    rule --> classify
-    classify --> engine
-    engine --> pay
-    engine --> monthly
-```
+![추천이 만들어지는 과정](recommendation-flow.svg)
 
 ### ① 데이터 준비
 

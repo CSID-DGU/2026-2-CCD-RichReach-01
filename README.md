@@ -59,8 +59,7 @@
 
 ## 시스템 구성
 
-<!-- 이미지: 아키텍처 다이어그램 -->
-> 📷 **[이미지 자리] 아키텍처 다이어그램**
+![시스템 구성도](docs/architecture/system-architecture.png)
 
 ```
 Flutter 앱 ──HTTPS·JWT──▶ Nginx ──▶ Spring Boot API ──▶ MySQL
