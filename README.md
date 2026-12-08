@@ -92,7 +92,7 @@ Flutter 앱 ──HTTPS·JWT──▶ Nginx ──▶ Spring Boot API ──▶ 
 │   └── lib/
 │       ├── app/               라우팅, 앱 설정
 │       ├── core/              네트워크, 테마, 공통 위젯
-│       └── features/          auth, onboarding, home, plan, recommendation, settings
+│       └── features/          auth, onboarding, home, plan, recommendation, report, settings
 ├── backend/                   Spring Boot API 서버
 │   └── src/main/java/com/richreach/
 │       ├── auth/  user/       계정, 인증, 내 정보, 알림 설정, 탈퇴
@@ -105,7 +105,7 @@ Flutter 앱 ──HTTPS·JWT──▶ Nginx ──▶ Spring Boot API ──▶ 
 │       ├── demo/              시연용 카드·거래 데이터 (로컬 DB)
 │       └── global/            보안, 예외, 공통 응답, 로깅
 ├── ai/                        AI 연동 안내
-├── docs/                      API 문서, 알고리즘, 협업 규칙
+├── docs/                      API 문서, 구조, 알고리즘, 협업 규칙
 ├── .github/                   이슈·PR 템플릿, CI
 ├── docker-compose.yml         로컬 실행 (MySQL, backend)
 └── docker-compose.dev.yml     AWS 개발 서버
@@ -153,12 +153,13 @@ cd frontend && flutter analyze && flutter test
 
 | 문서 | 내용 |
 |---|---|
-| [API 문서](docs/api/README.md) | 화면 흐름별 API 문서 목록과 연동 현황 (공통 약속, 인증, 온보딩, 월간 플랜, 홈, 카드 추천, 설정, 추천 AI, 월 예산 챗봇) |
+| [문서 안내](docs/README.md) | `docs` 폴더 구성과 찾는 문서 바로가기 |
+| [API 문서](docs/api/README.md) | 화면 흐름별 API 문서 목록과 연동 현황 (공통 약속, 인증, 온보딩, 월간 플랜, 홈, 카드 추천, 리포트, 설정, 추천 AI, 월 예산 챗봇) |
 | [API 명세 (OpenAPI)](docs/api/openapi.json) | 전체 REST API |
 | [카드 배분 알고리즘](docs/algorithm/card-allocation.md) | 월간 플랜 최적화(CP-SAT)와 결제 한 건 추천 계산 |
 | [백엔드 구조](docs/architecture/backend-structure.md) | 패키지 역할, 의존 방향, 데이터가 추천으로 이어지는 흐름, 시스템 구성도와 ERD |
 | [백엔드 안내](backend/README.md) | 패키지 구조, 로컬 실행, 개발 서버(AWS) 배포, 테스트 |
-| [프론트엔드 안내](frontend/README.md) | 앱 실행 방법, 백엔드 접속 주소, 특정 화면부터 실행·시연 모드(개발용) |
+| [프론트엔드 안내](frontend/README.md) | 앱 실행 방법과 실행 옵션, 서버 연결, 폴더 구조, 개발용 기능, 화면 목록 |
 | [AI 연결](ai/README.md) | 백엔드 안의 AI 호출 코드와 범위 |
 
 ## 협업 규칙

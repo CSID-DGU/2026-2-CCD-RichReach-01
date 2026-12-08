@@ -14,12 +14,23 @@
 | [결제 전 카드 추천](recommendation.md) | 카드 추천, 대화 기록, 시연용 결제 (RECOMMEND-00 ~ 03) |
 | [추천 AI](recommendation-chat.md) | 자연어 질문 `/chat`, 카드사 원문 검색 (백엔드) |
 | [월 예산 챗봇](plan-chat.md) | 예산 대화 미리보기·확정 (백엔드) |
-| [리포트](report.md) | 월간 요약, 놓친 혜택, 과거 비교 (REPORT-01 ~ 03). 월간 요약은 연동, 놓친 혜택·과거 비교는 **API 제안 단계** |
+| [리포트](report.md) | 월간 요약, 놓친 혜택, 과거 비교 (REPORT-01 ~ 03) |
 | [설정](settings.md) | 설정 홈, 카드 연결 관리, 카드 정보, 내 정보, 비밀번호 변경, 알림 설정, 로그아웃, 회원 탈퇴 (SETTINGS-01 ~ 08) |
 | [백엔드와 정할 것](questions.md) | 남은 질문과 정리된 질문 (Q1 ~ Q22) |
 | [API 명세](openapi.json) | 전체 REST API (OpenAPI). 보는 방법은 [공통 약속](common.md#api-명세-보기) |
 
-앱은 `USE_FAKE_API=true`(기본값)면 가짜 데이터로, `false`면 실제 서버로 동작합니다.
+앱은 `USE_FAKE_API=true`(기본값)면 가짜 데이터로, `false`면 실제 서버로 동작합니다. ([frontend/README.md](../../frontend/README.md))
+
+### 지난 기록 (archive)
+
+현재 기준이 아닌 문서입니다. 결정 과정을 확인할 때만 봅니다.
+
+| 문서 | 내용 |
+|---|---|
+| [카드 추천 API 처음 제안](archive/recommendation-draft.md) | 구현 전 프론트 제안 형식과 질문 R1 ~ R8 |
+| [리포트 API 제안](archive/report-draft.md) | 구현 전 프론트 제안(`missed`, `gap`)과 질문 P1 ~ P5 |
+| [리포트 O·B 계산 연결 메모](archive/report-ob-integration.md) | 재배분·기존 방식 계산기를 붙일 때의 백엔드 메모 |
+| [리포트 후속 수정 메모](archive/report-postmerge-frontend.md) | `collectedThrough`, 비교 건수 추가 때 프론트 확인 사항 |
 
 ## 연동 현황
 
@@ -48,7 +59,7 @@
 | 설정 | SETTINGS-03 카드 정보 | `GET /api/cards/{cardId}/settings`, `PUT /api/connections/{connectionId}/auto-sync`, `PUT /api/cards/selection` | ✅ | ✅ (선택 변경 뒤 서버 재계산·변경 안내 11-30) |
 | 설정 | SETTINGS-04 내 정보 · 06 알림 설정 | `GET`·`PATCH /api/users/me`, `GET`·`PUT /api/users/me/notification-settings` | ✅ | ✅ (11-30) |
 | 설정 | 혜택 자료 기준일 | `GET /api/benefits/meta` | ✅ | ✅ (11-30) |
-| 리포트 | REPORT-01~03 월간 요약·놓친 혜택·과거 비교 | `GET /api/reports/months`, `GET /api/reports?month=` (월간 요약, #419. 놓친 혜택·과거 비교는 제안) | 🟡 월간 요약만 (#424, 나머지 탭은 준비 중 안내) | - |
+| 리포트 | REPORT-01~03 월간 요약·놓친 혜택·과거 비교 | `GET /api/reports/months`, `GET /api/reports?month=` | ✅ | ✅ (12-07, 11·12월 리포트) |
 
 <details>
 <summary>실제 계정 확인 기록 (2026-11-15 ~ 16)</summary>

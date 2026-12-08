@@ -62,5 +62,5 @@ common/docs/2-branch-convention
 3. 머지 방식은 **Merge commit**(일반 Merge)을 사용한다.
 4. `develop` → `main` 반영도 PR로 하며 같은 **Merge commit**으로 머지한다.
    (Squash/Rebase로 하면 두 브랜치의 히스토리가 갈라져 다음 PR에서 충돌이 반복되므로 사용하지 않는다.)
-5. 머지된 작업 브랜치는 삭제한다. (GitHub 설정으로 자동 삭제)--> 논의 필요!
+5. 머지된 작업 브랜치는 삭제한다.
 
