@@ -21,7 +21,7 @@ import com.richreach.card.dto.OwnedCardResponse.CardKind;
 import com.richreach.card.service.AppliedRuleEvidenceService;
 import com.richreach.card.service.BenefitRuleQueryService;
 import com.richreach.card.service.OwnedCardQueryService;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.global.category.SpendingCategory;
 import com.richreach.global.exception.BusinessException;
 import com.richreach.global.exception.ErrorCode;

@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.richreach.card.entity.CardProduct;
 import com.richreach.card.repository.CardProductRepository;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;

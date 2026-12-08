@@ -4,7 +4,7 @@ import com.richreach.card.dto.CollectedCard;
 import com.richreach.card.entity.CardProduct;
 import com.richreach.card.entity.OwnedCard;
 import com.richreach.card.repository.OwnedCardRepository;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.global.util.Times;
 import java.time.Clock;
 import java.time.LocalDateTime;

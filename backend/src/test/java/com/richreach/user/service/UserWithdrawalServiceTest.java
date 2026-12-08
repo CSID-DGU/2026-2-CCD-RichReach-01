@@ -8,7 +8,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.service.ConnectionWithdrawalService;
 import com.richreach.codef.service.ConnectionWithdrawalService.RemoteAccount;
 import com.richreach.global.exception.BusinessException;

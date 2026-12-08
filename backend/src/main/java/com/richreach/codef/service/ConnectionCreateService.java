@@ -5,7 +5,7 @@ import com.richreach.codef.client.CodefAccountClient.AccountResult;
 import com.richreach.codef.config.CodefProperties;
 import com.richreach.codef.dto.ConnectionCreateRequest;
 import com.richreach.codef.dto.ConnectionResponse;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.entity.CodefConnection;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefConnectionRepository;

@@ -1,6 +1,6 @@
 package com.richreach.transaction.dto;
 
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.global.category.SpendingCategory;
 import java.time.LocalDate;
 import java.util.List;

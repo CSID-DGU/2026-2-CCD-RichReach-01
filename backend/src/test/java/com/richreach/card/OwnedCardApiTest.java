@@ -16,7 +16,7 @@ import com.richreach.card.entity.OwnedCard;
 import com.richreach.card.repository.OwnedCardRepository;
 import com.richreach.card.service.OwnedCardSelectionService;
 import com.richreach.card.service.OwnedCardService;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.entity.CodefConnection;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefConnectionRepository;

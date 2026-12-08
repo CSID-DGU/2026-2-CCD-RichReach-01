@@ -2,7 +2,7 @@ package com.richreach.card.service;
 
 import com.richreach.card.dto.MatchableCard;
 import com.richreach.card.dto.OwnedCardResponse;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.card.repository.OwnedCardRepository;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

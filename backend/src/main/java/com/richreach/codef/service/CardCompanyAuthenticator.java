@@ -2,7 +2,7 @@ package com.richreach.codef.service;
 
 import com.richreach.codef.client.CodefAccountClient;
 import com.richreach.codef.client.CodefAccountClient.AccountResult;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.global.exception.BusinessException;
 import com.richreach.global.exception.ErrorCode;
 import java.util.function.Supplier;

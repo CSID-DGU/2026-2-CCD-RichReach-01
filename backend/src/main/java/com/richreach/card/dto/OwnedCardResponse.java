@@ -2,7 +2,7 @@ package com.richreach.card.dto;
 
 import com.richreach.card.entity.CardProduct;
 import com.richreach.card.entity.OwnedCard;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import java.util.Locale;
 
 /**

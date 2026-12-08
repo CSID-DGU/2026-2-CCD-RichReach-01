@@ -6,7 +6,7 @@ import com.richreach.codef.client.CodefCardClient;
 import com.richreach.codef.client.CodefCardClient.CardListResult;
 import com.richreach.codef.config.CodefProperties;
 import com.richreach.codef.config.CodefSyncProperties;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.entity.CodefSyncJob;
 import com.richreach.codef.repository.CodefSyncJobRepository;

@@ -1,7 +1,7 @@
 package com.richreach.recommendation.dto;
 
 import com.richreach.card.dto.AppliedRuleEvidence;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.global.category.SpendingCategory;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;

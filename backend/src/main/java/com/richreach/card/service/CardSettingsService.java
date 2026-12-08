@@ -5,7 +5,7 @@ import com.richreach.card.dto.OwnedCardResponse;
 import com.richreach.card.entity.OwnedCard;
 import com.richreach.card.repository.OwnedCardRepository;
 import com.richreach.codef.dto.LinkedAccountResponse;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.service.ConnectionAccountQueryService;
 import com.richreach.global.exception.BusinessException;
 import com.richreach.global.exception.ErrorCode;

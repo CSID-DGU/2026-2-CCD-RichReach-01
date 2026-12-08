@@ -1,6 +1,6 @@
 package com.richreach.codef.dto;
 
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 
 /**
  * 카드사 목록의 한 항목.

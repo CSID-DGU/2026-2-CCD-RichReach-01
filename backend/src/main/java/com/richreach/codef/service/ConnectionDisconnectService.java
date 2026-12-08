@@ -2,7 +2,7 @@ package com.richreach.codef.service;
 
 import com.richreach.card.service.OwnedCardService;
 import com.richreach.codef.config.CodefSyncProperties;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefOrgAccountRepository;
 import com.richreach.codef.repository.CodefSyncJobRepository;
