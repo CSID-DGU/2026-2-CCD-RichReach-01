@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.richreach.codef.client.CodefAccountClient.AccountResult;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;

@@ -8,7 +8,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.global.category.SpendingCategory;
 import com.richreach.global.openai.OpenAiResponsesClient;
 import com.richreach.recommendation.dto.ManualRecommendationResponse;

@@ -1,7 +1,7 @@
 package com.richreach.codef.service;
 
 import com.richreach.codef.dto.LinkedAccountResponse;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefOrgAccountRepository;
 import java.time.Clock;

@@ -1,7 +1,7 @@
 package com.richreach.card.dto;
 
 import com.richreach.codef.dto.LinkedAccountResponse;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import java.time.LocalDate;
 
 /**

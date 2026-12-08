@@ -1,4 +1,4 @@
-package com.richreach.codef.entity;
+package com.richreach.card.entity;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

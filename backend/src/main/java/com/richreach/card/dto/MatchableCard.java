@@ -1,6 +1,6 @@
 package com.richreach.card.dto;
 
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 
 /**
  * 승인내역을 어느 보유카드의 거래로 저장할지 가릴 때 쓰는 카드 정보. 화면용 {@link OwnedCardResponse}의 카드 번호는 숫자만 남긴

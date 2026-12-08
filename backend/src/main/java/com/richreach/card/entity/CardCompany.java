@@ -1,4 +1,4 @@
-package com.richreach.codef.entity;
+package com.richreach.card.entity;
 
 /**
  * 카드 연동 화면(ONB-02A)에 보여줄 카드사. 순서는 화면 순서와 같다.

@@ -6,7 +6,7 @@ import com.richreach.codef.client.CodefApprovalClient;
 import com.richreach.codef.client.CodefApprovalClient.ApprovalListResult;
 import com.richreach.codef.client.CodefApprovalClient.CodefApproval;
 import com.richreach.codef.config.CodefCollectProperties;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.global.event.TransactionsChangedEvent;
 import com.richreach.global.exception.BusinessException;
 import com.richreach.transaction.dto.CollectedTransaction;

@@ -7,7 +7,7 @@ import com.richreach.codef.dto.ConnectionSyncStartResponse;
 import com.richreach.codef.dto.ConnectionSyncStatusResponse;
 import com.richreach.codef.dto.ConnectionSyncStatusResponse.Result;
 import com.richreach.codef.dto.ConnectionSyncStatusResponse.TransactionCollection;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.entity.CodefSyncJob;
 import com.richreach.codef.repository.CodefOrgAccountRepository;

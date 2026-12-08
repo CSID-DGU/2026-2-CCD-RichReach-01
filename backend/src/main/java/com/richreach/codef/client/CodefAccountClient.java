@@ -1,6 +1,6 @@
 package com.richreach.codef.client;
 
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;

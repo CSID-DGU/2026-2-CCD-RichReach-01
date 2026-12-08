@@ -2,7 +2,7 @@ package com.richreach.codef.service;
 
 import com.richreach.codef.client.CodefBillingClient;
 import com.richreach.codef.client.CodefBillingClient.BillingResult;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
