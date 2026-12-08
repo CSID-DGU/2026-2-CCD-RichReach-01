@@ -51,15 +51,15 @@
 
 ## 화면
 
-| 소비 분석·예산 | 홈 | 월간 플랜 | 카드별 플랜 상세 | 카드 혜택 요약 |
-|:---:|:---:|:---:|:---:|:---:|
-| <img src="docs/images/screens/onboarding-budget.png" width="160"> | <img src="docs/images/screens/home.png" width="160"> | <img src="docs/images/screens/plan.png" width="160"> | <img src="docs/images/screens/plan-card.png" width="160"> | <img src="docs/images/screens/plan-card-benefit.png" width="160"> |
-| 지난 소비로 업종별 예산 제안 | 이번 달 사용 현황과 최근 거래 | 카드별 목표와 업종별 권장 카드 | 목표 사용금액과 권장 업종 | 업종별 혜택률, 실적 기준, 한도 |
+| 소비 분석·예산 | 홈 | 월간 플랜 | 카드별 플랜 상세 |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/screens/onboarding-budget.png" width="180"> | <img src="docs/images/screens/home.png" width="180"> | <img src="docs/images/screens/plan.png" width="180"> | <img src="docs/images/screens/plan-card.png" width="180"> |
+| 지난 소비로 업종별 예산 제안 | 이번 달 사용 현황과 최근 거래 | 카드별 목표와 업종별 권장 카드 | 목표 사용금액과 권장 업종 |
 
-| 카드 추천 · 질문 | 카드 추천 · 결과 | 카드 추천 · 플랜 중심 | 리포트 · 월간 요약 | 리포트 · 놓친 혜택 |
-|:---:|:---:|:---:|:---:|:---:|
-| <img src="docs/images/screens/recommend-chat.png" width="160"> | <img src="docs/images/screens/recommend-result.png" width="160"> | <img src="docs/images/screens/recommend-plan.png" width="160"> | <img src="docs/images/screens/report-summary.png" width="160"> | <img src="docs/images/screens/report-missed.png" width="160"> |
-| 브랜드를 되묻고 금액 구간별로 추천 | 추천 카드, 예상 혜택, 추천 이유 | 플랜 목표가 남은 카드와 즉시 할인 카드 | 받은 혜택과 카드별 혜택 | 놓친 원인과 해당 거래 |
+| 카드 추천 · 질문 | 카드 추천 · 결과 | 리포트 · 월간 요약 | 리포트 · 놓친 혜택 |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/screens/recommend-chat.png" width="180"> | <img src="docs/images/screens/recommend-result.png" width="180"> | <img src="docs/images/screens/report-summary.png" width="180"> | <img src="docs/images/screens/report-missed.png" width="180"> |
+| 브랜드를 되묻고 금액 구간별로 추천 | 추천 카드, 예상 혜택, 추천 이유 | 받은 혜택과 카드별 혜택 | 놓친 원인과 해당 거래 |
 
 > 화면의 카드와 금액은 예시 데이터입니다.
 
