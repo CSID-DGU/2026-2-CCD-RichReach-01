@@ -51,15 +51,44 @@
 
 ## 화면
 
-| 소비 분석·예산 | 홈 | 월간 플랜 | 카드별 플랜 상세 |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/images/screens/onboarding-budget.png" width="180"> | <img src="docs/images/screens/home.png" width="180"> | <img src="docs/images/screens/plan.png" width="180"> | <img src="docs/images/screens/plan-card.png" width="180"> |
-| 지난 소비로 업종별 예산 제안 | 이번 달 사용 현황과 최근 거래 | 카드별 목표와 업종별 권장 카드 | 목표 사용금액과 권장 업종 |
-
-| 카드 추천 · 질문 | 카드 추천 · 결과 | 리포트 · 월간 요약 | 리포트 · 놓친 혜택 |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/images/screens/recommend-chat.png" width="180"> | <img src="docs/images/screens/recommend-result.png" width="180"> | <img src="docs/images/screens/report-summary.png" width="180"> | <img src="docs/images/screens/report-missed.png" width="180"> |
-| 브랜드를 되묻고 금액 구간별로 추천 | 추천 카드, 예상 혜택, 추천 이유 | 받은 혜택과 카드별 혜택 | 놓친 원인과 해당 거래 |
+<table>
+  <tr>
+    <th width="25%">소비 분석·예산</th>
+    <th width="25%">홈</th>
+    <th width="25%">월간 플랜</th>
+    <th width="25%">카드별 플랜 상세</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/screens/onboarding-budget.png" width="100%" alt="소비 분석·예산"></td>
+    <td align="center"><img src="docs/images/screens/home.png" width="100%" alt="홈"></td>
+    <td align="center"><img src="docs/images/screens/plan.png" width="100%" alt="월간 플랜"></td>
+    <td align="center"><img src="docs/images/screens/plan-card.png" width="100%" alt="카드별 플랜 상세"></td>
+  </tr>
+  <tr>
+    <td align="center">지난 소비로<br>업종별 예산 제안</td>
+    <td align="center">이번 달 사용 현황과<br>최근 거래</td>
+    <td align="center">카드별 목표와<br>업종별 권장 카드</td>
+    <td align="center">목표 사용금액과<br>권장 업종</td>
+  </tr>
+  <tr>
+    <th width="25%">카드 추천 · 질문</th>
+    <th width="25%">카드 추천 · 결과</th>
+    <th width="25%">리포트 · 월간 요약</th>
+    <th width="25%">리포트 · 놓친 혜택</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/screens/recommend-chat.png" width="100%" alt="카드 추천 · 질문"></td>
+    <td align="center"><img src="docs/images/screens/recommend-result.png" width="100%" alt="카드 추천 · 결과"></td>
+    <td align="center"><img src="docs/images/screens/report-summary.png" width="100%" alt="리포트 · 월간 요약"></td>
+    <td align="center"><img src="docs/images/screens/report-missed.png" width="100%" alt="리포트 · 놓친 혜택"></td>
+  </tr>
+  <tr>
+    <td align="center">브랜드를 되묻고<br>금액 구간별로 추천</td>
+    <td align="center">추천 카드, 예상 혜택,<br>추천 이유</td>
+    <td align="center">받은 혜택과<br>카드별 혜택</td>
+    <td align="center">놓친 원인과<br>해당 거래</td>
+  </tr>
+</table>
 
 > 화면의 카드와 금액은 예시 데이터입니다.
 
