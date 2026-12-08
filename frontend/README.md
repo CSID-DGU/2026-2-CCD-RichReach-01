@@ -36,7 +36,6 @@ flutter run
 | `FAKE_FAIL_COMPANIES` | 없음 | 가짜 카드 연결에서 실패시킬 카드사. [카드 연결 실패 흉내](#카드-연결-실패-흉내) |
 | `FAKE_RESTRICTED_COMPANIES` | 없음 | 가짜 카드 연결에서 계정 일시 제한으로 실패시킬 카드사 |
 | `FAKE_NO_TRANSACTIONS` | `false` | `true`면 거래내역이 없는 경우(ONB-05A)를 보여 줍니다 |
-| `DEMO_MODE` | `false` | 중간 발표용 시연 모드 (debug 빌드 전용). [시연 모드](#시연-모드) |
 
 설정 코드는 [lib/core/network/api_config.dart](lib/core/network/api_config.dart)에 있습니다.
 
@@ -96,12 +95,10 @@ frontend/
 │   │   ├── theme/           색, 글자 모양, 간격
 │   │   ├── widgets/         여러 화면에서 쓰는 위젯
 │   │   ├── formatters/      금액, 날짜, 전화번호, 조사
-│   │   ├── assets/          이미지 경로(AppAssets)
-│   │   └── demo/            시연 모드
+│   │   └── assets/          이미지 경로(AppAssets)
 │   └── features/            auth, onboarding, home, plan, recommendation, report, settings
 ├── test/                    lib과 같은 구조의 테스트
-├── assets/                  fonts, images, demo(시연 자료, git에 올리지 않음)
-├── tool/demo_fixture/       시연 자료 만드는 스크립트
+├── assets/                  fonts, images
 ├── android/, ios/           플랫폼 프로젝트
 └── pubspec.yaml
 ```
@@ -174,10 +171,6 @@ flutter run --dart-define=INITIAL_ROUTE=cardCompanySelect --dart-define=FAKE_FAI
 | `FAKE_NO_TRANSACTIONS=true` | 거래내역이 없는 경우(ONB-05A) |
 
 - 카드사 코드: `KB`, `HYUNDAI`, `NH`, `CITI`, `WOORI`, `BC`, `SHINHAN` (쉼표로 여러 개 지정)
-
-### 시연 모드
-
-중간 발표 시연 영상용으로, 카드 선택(ONB-04)부터 월간 플랜(PLAN-01)까지 시연 자료의 값을 서버 응답처럼 보여 주는 실행 방법입니다. **debug 빌드에서만** 켜집니다. 자료를 만드는 방법과 촬영할 때 주의할 점은 [tool/demo_fixture/README.md](tool/demo_fixture/README.md)를 보세요.
 
 ## 화면 목록
 
