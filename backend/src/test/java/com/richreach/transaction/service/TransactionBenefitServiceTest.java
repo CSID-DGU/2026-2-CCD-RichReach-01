@@ -5,12 +5,14 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.richreach.benefit.dto.BenefitPurchase;
 import com.richreach.benefit.dto.BenefitResult;
 import com.richreach.benefit.service.BenefitCalculator;
+import com.richreach.card.dto.CalculationRule;
 import com.richreach.card.dto.OwnedCardResponse;
 import com.richreach.card.service.OwnedCardQueryService;
 import com.richreach.global.category.SpendingCategory;
@@ -104,5 +106,52 @@ class TransactionBenefitServiceTest {
         ArgumentCaptor<List<BenefitPurchase>> purchases = ArgumentCaptor.forClass(List.class);
         verify(calculator).calculatePurchases(eq(100L), purchases.capture(), eq(300_000L));
         assertThat(purchases.getValue()).extracting(BenefitPurchase::id).containsExactly(1L, -1L);
+    }
+
+    private static final LocalDateTime AT = LocalDateTime.of(2026, 11, 5, 12, 0);
+
+    /** 미리보기가 계산기에 넘긴 구매 목록에서, 저장되지 않는 후보 결제(id -1)를 꺼낸다. */
+    private BenefitPurchase previewCandidate(java.util.function.Function<TransactionBenefitService, Object> call) {
+        when(transactions.findNets(any(), any(), any(), any())).thenReturn(List.of());
+        when(calculator.calculatePurchases(eq(100L), any(), eq(300_000L)))
+            .thenReturn(Map.of(-1L, benefit(0)));
+        call.apply(service);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<BenefitPurchase>> purchases = ArgumentCaptor.forClass(List.class);
+        verify(calculator).calculatePurchases(eq(100L), purchases.capture(), eq(300_000L));
+        return purchases.getValue().stream().filter(purchase -> purchase.id() == -1L).findFirst().orElseThrow();
+    }
+
+    @Test
+    void previewCarriesMerchantNameAndInStoreDirectToTheProspectivePurchase() {
+        BenefitPurchase candidate = previewCandidate(target -> target.preview(USER, 10L, 100L, MONTH,
+            SpendingCategory.CONVENIENCE_STORE, 100_000, AT, 300_000, null, "이마트", true));
+
+        assertThat(candidate.merchantName()).isEqualTo("이마트");
+        assertThat(candidate.inStoreDirect()).isTrue();
+        assertThat(candidate.amount()).isEqualTo(100_000);
+        assertThat(candidate.merchantIdentified()).isTrue();
+    }
+
+    @Test
+    void previewWithoutMerchantLeavesMerchantNameEmptyAndNotInStore() {
+        BenefitPurchase candidate = previewCandidate(target -> target.preview(USER, 10L, 100L, MONTH,
+            SpendingCategory.CAFE, 10_000, AT, 300_000));
+
+        assertThat(candidate.merchantName()).isNull();
+        assertThat(candidate.inStoreDirect()).isFalse();
+    }
+
+    @Test
+    void previewReusesTheRulesItWasGivenInsteadOfReadingThemAgain() {
+        when(transactions.findNets(any(), any(), any(), any())).thenReturn(List.of());
+        List<CalculationRule> rules = List.of();
+        when(calculator.calculatePurchases(eq(100L), any(), eq(300_000L), eq(rules)))
+            .thenReturn(Map.of(-1L, benefit(0)));
+
+        service.preview(USER, 10L, 100L, MONTH, SpendingCategory.CAFE, 10_000, AT, 300_000, rules);
+
+        verify(calculator).calculatePurchases(eq(100L), any(), eq(300_000L), eq(rules));
+        verify(calculator, never()).calculatePurchases(eq(100L), any(), eq(300_000L));
     }
 }
