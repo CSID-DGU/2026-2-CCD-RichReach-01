@@ -64,6 +64,35 @@ public interface CardTransactionRepository extends JpaRepository<CardTransaction
                               @Param("to") LocalDateTime to);
 
     /**
+     * 보유카드 한 장의 거래 중 승인일시가 {@code from} 이상 {@code to} 미만인 것의 업종과 취소·환불을 뺀 금액. 혜택을 거래별로
+     * 나눌 때 쓴다. 업종은 {@link #sumByCategory}와 같이 사용자가 고친 값이 먼저다.
+     */
+    @Query("""
+        select new com.richreach.transaction.repository.TransactionNet(
+            t.id, coalesce(t.categoryOverride, t.category), t.amount - t.canceledAmount,
+            t.approvedAt, t.merchantName, t.categoryOverride)
+        from CardTransaction t
+        where t.userId = :userId and t.userCardId = :cardId and t.approvedAt >= :from and t.approvedAt < :to
+        order by t.approvedAt, t.id
+        """)
+    List<TransactionNet> findNets(@Param("userId") Long userId, @Param("cardId") Long cardId,
+                                  @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    /**
+     * 사용자의 거래를 보유카드와 업종별로 모은 금액. 기간과 금액 규칙은 {@link #sumByCategory}와 같다. 월간 플랜 재계산이
+     * 이미 승인된 소비를 카드·업종별로 고정할 때 쓴다.
+     */
+    @Query("""
+        select new com.richreach.transaction.repository.CardCategoryTotal(
+            t.userCardId, coalesce(t.categoryOverride, t.category), sum(t.amount - t.canceledAmount))
+        from CardTransaction t
+        where t.userId = :userId and t.approvedAt >= :from and t.approvedAt < :to
+        group by t.userCardId, coalesce(t.categoryOverride, t.category)
+        """)
+    List<CardCategoryTotal> sumByCardAndCategory(@Param("userId") Long userId, @Param("from") LocalDateTime from,
+                                                 @Param("to") LocalDateTime to);
+
+    /**
      * 사용자의 거래 중 가장 오래된 승인일시. 거래가 없으면 null.
      * {@code allCards}가 false이면 {@code cardIds}에 든 카드의 거래만 본다. ({@code cardIds}는 비어 있으면 안 된다.)
      */
@@ -73,5 +102,15 @@ public interface CardTransactionRepository extends JpaRepository<CardTransaction
         """)
     LocalDateTime findEarliestApprovedAt(@Param("userId") Long userId, @Param("allCards") boolean allCards,
                                          @Param("cardIds") Collection<Long> cardIds);
+
+    /**
+     * 전액 취소되지 않은 거래의 승인일시. 승인월은 읽어 온 값으로 정해야 한다. DB의 월 함수는 저장 시간대 기준이라, 서버 시간대가
+     * DB 설정과 다르면 월말·월초 거래의 달이 어긋난다.
+     */
+    @Query("""
+        select t.approvedAt from CardTransaction t
+        where t.userId = :userId and t.amount > t.canceledAmount
+        """)
+    List<LocalDateTime> findValidApprovedAts(@Param("userId") Long userId);
 
 }

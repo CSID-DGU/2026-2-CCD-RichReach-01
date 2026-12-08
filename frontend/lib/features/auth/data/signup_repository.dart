@@ -78,6 +78,8 @@ class ApiSignupRepository implements SignupRepository {
       };
     }
     await _tokens.write(tokens);
+    // 설정 홈 프로필·비밀번호 변경에 쓰는 이메일 (내 정보는 `GET /api/users/me`로 불러온다).
+    await _tokens.writeEmail(form.email.trim());
   }
 }
 

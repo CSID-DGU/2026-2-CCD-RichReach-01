@@ -10,6 +10,7 @@ import '../../../core/widgets/onboarding_scaffold.dart';
 import '../../../core/widgets/step_header.dart';
 import '../application/card_connection_providers.dart';
 import '../domain/card_connection.dart';
+import '../../settings/presentation/connection_management_screen.dart';
 import 'connection_widgets.dart';
 
 /// ONB-03C 일부 연결 실패 화면.
@@ -83,12 +84,20 @@ class ConnectPartialFailureScreen extends ConsumerWidget {
             onPressed: canRetry ? () => _retry(context, ref, failed) : null,
           ),
           const SizedBox(height: 4),
-          AppButton(
-            label: '연결된 카드만 확인하기',
-            onPressed: succeeded.isEmpty
-                ? null
-                : () => context.push(AppRoute.cardSelect.path),
-          ),
+          if (ref.watch(addingCompanyProvider))
+            AppButton(
+              label: '연결된 카드만 확인하기',
+              onPressed: succeeded.isEmpty
+                  ? () => returnToConnectionManagement(context, ref)
+                  : () => openCardSelectAfterAdding(context, ref),
+            )
+          else
+            AppButton(
+              label: '연결된 카드만 확인하기',
+              onPressed: succeeded.isEmpty
+                  ? null
+                  : () => context.push(AppRoute.cardSelect.path),
+            ),
         ],
       ),
     );

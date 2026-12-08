@@ -2,7 +2,7 @@ package com.richreach.codef.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

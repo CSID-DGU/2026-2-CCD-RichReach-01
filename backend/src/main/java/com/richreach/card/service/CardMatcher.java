@@ -2,7 +2,7 @@ package com.richreach.card.service;
 
 import com.richreach.card.entity.CardProduct;
 import com.richreach.card.repository.CardProductRepository;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collection;

@@ -3,7 +3,7 @@ package com.richreach.codef.service;
 import com.richreach.codef.config.CodefSyncProperties;
 import com.richreach.codef.dto.ConnectionResponse;
 import com.richreach.codef.dto.ConnectionRetryRequest;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.entity.CodefSyncJob;
 import com.richreach.codef.repository.CodefOrgAccountRepository;
@@ -58,6 +58,7 @@ public class ConnectionRetryService {
         authenticator.update(account.getConnection().getConnectedId(), company, request.loginId(), request.password());
 
         account.markConnected();
+        account.rememberLoginId(LoginIdMasker.mask(request.loginId()));
         orgAccounts.save(account);
         return new ConnectionResponse(account.getId(), company, ConnectionResponse.CONNECTED);
     }

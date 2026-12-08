@@ -6,7 +6,6 @@ import '../../../app/app_route.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_dimens.dart';
 import '../../../core/theme/app_text_styles.dart';
-import '../../../core/widgets/more_link.dart';
 import '../../../core/widgets/tab_page_title.dart';
 import '../../onboarding/presentation/load_failure_view.dart';
 import '../application/monthly_plan_providers.dart';
@@ -23,6 +22,10 @@ class MonthlyPlanScreen extends ConsumerWidget {
     final month = ref.watch(selectedPlanMonthProvider);
     final monthNotifier = ref.read(selectedPlanMonthProvider.notifier);
     final plan = ref.watch(monthlyPlanProvider(month));
+    // 이전 달에 플랜이 있을 때만 넘어간다. (예: 12월에 가입했으면 11월 플랜이 없어 넘어가지 않는다)
+    final previousMonth = DateTime(month.year, month.month - 1);
+    final hasPreviousPlan =
+        ref.watch(monthlyPlanProvider(previousMonth)).value != null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -34,7 +37,7 @@ class MonthlyPlanScreen extends ConsumerWidget {
             const TabPageTitle('월간 플랜'),
             MonthSelector(
               month: month,
-              onPrevious: monthNotifier.previous,
+              onPrevious: hasPreviousPlan ? monthNotifier.previous : null,
               onNext: monthNotifier.canGoNext ? monthNotifier.next : null,
             ),
             Expanded(
@@ -72,13 +75,6 @@ class _PlanContent extends ConsumerWidget {
 
   final MonthlyPlan plan;
 
-  // TODO(#80): 추천 근거 화면이 생기면 그 화면으로 이동한다.
-  void _comingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('$feature 화면은 준비 중이에요.')));
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final change = plan.change;
@@ -102,16 +98,9 @@ class _PlanContent extends ConsumerWidget {
                 showPlanChange(context, ref, plan.month, change),
           ),
         ],
-        const SizedBox(height: 8),
-        SectionHeader(
-          title: '카드별 목표 사용금액',
-          trailing: MoreLink(
-            label: '추천 근거',
-            fontWeight: FontWeight.w600,
-            onTap: () => _comingSoon(context, '추천 근거'),
-          ),
-        ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 18),
+        const SectionHeader(title: '카드별 목표 사용금액'),
+        const SizedBox(height: 10),
         for (final cardPlan in plan.cardPlans) ...[
           CardPlanRow(
             plan: cardPlan,

@@ -42,7 +42,7 @@ class ApiCardRepository implements CardRepository {
         if (companies[(item as Map)['cardCompany']] case final company?)
           OwnedCard(
             id: '${item['cardId']}',
-            name: item['cardName'] as String,
+            name: cardDisplayName(item['cardName'] as String),
             company: company,
             maskedNumber: item['maskedNumber'] as String? ?? '',
             type: types[item['cardType']] ?? CardType.unknown,
@@ -50,6 +50,10 @@ class ApiCardRepository implements CardRepository {
                 statuses[item['analysisStatus']] ?? AnalysisStatus.unavailable,
             productId: item['cardProductId'] as int?,
             selected: item['selected'] as bool,
+            imageUrl: switch (item['imageUrl']) {
+              final String url when url.startsWith('https://') => url,
+              _ => null,
+            },
           ),
     ];
   }

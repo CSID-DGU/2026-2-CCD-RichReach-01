@@ -21,6 +21,7 @@ import '../data/plan_repository.dart';
 import '../domain/card_company.dart';
 import '../domain/owned_card.dart';
 import '../domain/plan.dart';
+import '../../plan/application/benefit_meta_providers.dart';
 import 'connection_widgets.dart';
 import 'onboarding_images.dart';
 
@@ -109,9 +110,15 @@ class _PlanContent extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 15),
-        const NoticeBox(
-          title: '혜택 계산 기준',
-          description: '금액 환산이 어려운 마일리지는 별도로 안내해요.',
+        Consumer(
+          builder: (context, ref, _) => NoticeBox(
+            title: '혜택 계산 기준',
+            description: switch (ref.watch(benefitBasisLabelProvider).value) {
+              final basis? =>
+                '카드사 공개 혜택 자료 $basis이에요. 금액 환산이 어려운 마일리지는 별도로 안내해요.',
+              null => '금액 환산이 어려운 마일리지는 별도로 안내해요.',
+            },
+          ),
         ),
       ],
     );
@@ -142,26 +149,34 @@ class _BenefitSummary extends StatelessWidget {
               color: AppColors.onPrimary,
             ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Text('기존 예상', style: label.copyWith(fontSize: 11)),
-              const SizedBox(width: 20),
-              Expanded(
-                child: Text(
-                  formatWon(plan.baselineBenefit),
-                  style: AppTextStyles.bodyStrong.copyWith(
-                    fontSize: 13,
-                    color: AppColors.onPrimary,
+          // 비교할 기존 예상이 없으면(서버에 기준 플랜이 없음) 기존 예상과 추가 혜택을 숨긴다.
+          if ((plan.baselineBenefit, plan.additionalBenefit) case (
+            final baseline?,
+            final additional?,
+          )) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Text('기존 예상', style: label.copyWith(fontSize: 11)),
+                const SizedBox(width: 20),
+                Expanded(
+                  child: Text(
+                    formatWon(baseline),
+                    style: AppTextStyles.bodyStrong.copyWith(
+                      fontSize: 13,
+                      color: AppColors.onPrimary,
+                    ),
                   ),
                 ),
-              ),
-              SummaryPill(
-                label: '＋${formatWon(plan.additionalBenefit)}',
-                minWidth: 108,
-              ),
-            ],
-          ),
+                SummaryPill(
+                  label: additional >= 0
+                      ? '＋${formatWon(additional)}'
+                      : '－${formatWon(-additional)}',
+                  minWidth: 108,
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

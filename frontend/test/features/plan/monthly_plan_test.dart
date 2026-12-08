@@ -1,15 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/app/app_route.dart';
+import 'package:frontend/features/home/application/planned_expense_providers.dart';
+import 'package:frontend/features/home/domain/planned_expense.dart';
 import 'package:frontend/features/home/presentation/home_screen.dart';
 import 'package:frontend/features/onboarding/domain/transaction.dart';
+import 'package:frontend/features/report/presentation/report_screen.dart';
 import 'package:frontend/features/plan/data/monthly_plan_repository.dart';
 import 'package:frontend/features/plan/domain/monthly_plan.dart';
 import 'package:frontend/features/plan/domain/plan_details.dart';
 import 'package:frontend/features/plan/presentation/monthly_plan_screen.dart';
+import 'package:frontend/features/settings/presentation/settings_screen.dart';
 
 import '../../helpers/finders.dart';
 import '../../helpers/pump_app.dart';
+
+/// 지난달(9월)에도 플랜이 있는 저장소. 그보다 이전 달에는 없다.
+class _WithLastMonthPlan extends FakeMonthlyPlanRepository {
+  _WithLastMonthPlan()
+    : super(
+        currentMonth: testCurrentMonth,
+        delay: Duration.zero,
+        recalculateDelay: Duration.zero,
+      );
+
+  @override
+  Future<MonthlyPlan?> fetchPlan(DateTime month) async {
+    final last = DateTime(testCurrentMonth.year, testCurrentMonth.month - 1);
+    if (month.year == last.year && month.month == last.month) {
+      return FakeMonthlyPlanRepository.samplePlan(last);
+    }
+    return super.fetchPlan(month);
+  }
+}
 
 /// 플랜을 불러오지 못하는 저장소.
 class _FailingMonthlyPlanRepository implements MonthlyPlanRepository {
@@ -23,6 +47,9 @@ class _FailingMonthlyPlanRepository implements MonthlyPlanRepository {
 
   @override
   Future<void> confirmChange(DateTime month) => throw UnimplementedError();
+
+  @override
+  Future<void> waitForRecalculation(String jobId) async {}
 
   @override
   Future<CardPlanDetail?> fetchCardPlan(DateTime month, String cardId) =>
@@ -98,10 +125,12 @@ void main() {
       await pumpAppAt(tester, AppRoute.monthlyPlan);
 
       expect(findText('2026년 10월'), findsOneWidget);
-      expect(findText('820,000원'), findsOneWidget);
+      // 확정 예산 820,000원 + 예산 밖 추가 지출(제주도 숙소) 300,000원
+      expect(findText('1,120,000원'), findsOneWidget);
       expect(findText('현재 사용  486,000원'), findsOneWidget);
       expect(findText('예상 혜택  32,400원'), findsOneWidget);
-      expect(find.bySemanticsLabel('예산 사용률 59%'), findsOneWidget);
+      // 486,000 ÷ 1,120,000
+      expect(find.bySemanticsLabel('예산 사용률 43%'), findsOneWidget);
       expect(findText('음식·배달, 편의·마트 플랜이 변경됐어요'), findsOneWidget);
 
       expect(findText('신한 Deep Dream'), findsWidgets);
@@ -132,30 +161,45 @@ void main() {
       );
     });
 
-    testWidgets('다음 달로는 넘어가지 않고, 지난달에는 플랜이 없다는 안내를 보여준다', (tester) async {
+    testWidgets('다음 달로는 넘어가지 않고, 플랜이 없는 이전 달로도 넘어가지 않는다', (tester) async {
       await pumpAppAt(tester, AppRoute.monthlyPlan);
 
       await tester.tap(find.byTooltip('다음 달'));
       await tester.pumpAndSettle();
       expect(findText('2026년 10월'), findsOneWidget);
 
+      // 가입한 달처럼 지난달 플랜이 없으면 이전 달 화살표도 꺼져 있다.
+      await tester.tap(find.byTooltip('이전 달'));
+      await tester.pumpAndSettle();
+      expect(findText('2026년 10월'), findsOneWidget);
+      expect(findText('1,120,000원'), findsOneWidget);
+    });
+
+    testWidgets('지난달 플랜이 있으면 넘어가고, 그보다 이전 달로는 넘어가지 않는다', (tester) async {
+      await pumpAppAt(
+        tester,
+        AppRoute.monthlyPlan,
+        monthlyPlan: _WithLastMonthPlan(),
+      );
+
       await tester.tap(find.byTooltip('이전 달'));
       await tester.pumpAndSettle();
       expect(findText('2026년 9월'), findsOneWidget);
-      expect(findText('이 달에 만든 플랜이 없어요.'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('이전 달'));
+      await tester.pumpAndSettle();
+      expect(findText('2026년 9월'), findsOneWidget);
 
       await tester.tap(find.byTooltip('다음 달'));
       await tester.pumpAndSettle();
-      expect(findText('820,000원'), findsOneWidget);
+      expect(findText('2026년 10월'), findsOneWidget);
     });
 
-    testWidgets('아직 없는 화면으로 가는 버튼은 준비 중 안내를 보여준다', (tester) async {
+    testWidgets('카드별 목표 사용금액에 추천 근거 링크가 없다', (tester) async {
       await pumpAppAt(tester, AppRoute.monthlyPlan);
 
-      await tester.tap(find.bySemanticsLabel('추천 근거'));
-      await tester.pump();
-
-      expect(findText('추천 근거 화면은 준비 중이에요.'), findsOneWidget);
+      expect(findText('카드별 목표 사용금액'), findsOneWidget);
+      expect(find.textContaining('추천 근거'), findsNothing);
     });
 
     testWidgets('플랜을 불러오지 못하면 다시 시도할 수 있다', (tester) async {
@@ -167,6 +211,32 @@ void main() {
 
       expect(findText('월간 플랜을 불러오지 못했어요.'), findsOneWidget);
     });
+  });
+
+  testWidgets('예산 밖 추가 지출을 고치거나 지우면 소비예산에 바로 반영한다', (tester) async {
+    await pumpAppAt(tester, AppRoute.monthlyPlan);
+    expect(findText('1,120,000원'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(MonthlyPlanScreen)),
+    );
+    final expenses = container.read(plannedExpensesProvider.notifier);
+
+    // 제주도 숙소 300,000원 → 6개월 할부 (이번 달 50,000원)
+    final saving = expenses.save(
+      expenses.byId('sample-2')!.copyWithInstallment(6),
+    );
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await saving;
+    await tester.pumpAndSettle();
+    expect(findText('870,000원'), findsOneWidget);
+
+    // 지우면 확정 예산만 남는다.
+    final removing = expenses.remove('sample-2');
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+    await removing;
+    await tester.pumpAndSettle();
+    expect(findText('820,000원'), findsOneWidget);
   });
 
   group('PLAN-01A·01B 플랜 변경', () {
@@ -241,7 +311,8 @@ void main() {
       await tester.tap(findText('변경된 플랜 확인'));
       await tester.pumpAndSettle();
 
-      expect(findText('1,000,000원'), findsOneWidget);
+      // 바꾼 확정 예산 1,000,000원 + 예산 밖 추가 지출 300,000원
+      expect(findText('1,300,000원'), findsOneWidget);
       expect(findText('소비예산에 맞춰 플랜이 변경됐어요'), findsNothing);
     });
 
@@ -289,9 +360,13 @@ void main() {
       await pumpAppAt(tester, AppRoute.monthlyPlan);
       expect(find.byType(MonthlyPlanScreen), findsOneWidget);
 
+      await tester.tap(find.bySemanticsLabel('설정'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+
       await tester.tap(find.bySemanticsLabel('리포트'));
       await tester.pumpAndSettle();
-      expect(findText('리포트 화면은 준비 중이에요.'), findsOneWidget);
+      expect(find.byType(ReportScreen), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('월간 플랜'));
       await tester.pumpAndSettle();
@@ -299,7 +374,11 @@ void main() {
     });
 
     testWidgets('탭을 오가도 보고 있던 달을 기억한다', (tester) async {
-      await pumpAppAt(tester, AppRoute.monthlyPlan);
+      await pumpAppAt(
+        tester,
+        AppRoute.monthlyPlan,
+        monthlyPlan: _WithLastMonthPlan(),
+      );
       await tester.tap(find.byTooltip('이전 달'));
       await tester.pumpAndSettle();
 
@@ -319,4 +398,15 @@ void main() {
       expect(find.byType(Scaffold), findsWidgets);
     });
   });
+}
+
+extension on PlannedExpense {
+  PlannedExpense copyWithInstallment(int months) => PlannedExpense(
+    id: id,
+    name: name,
+    amount: amount,
+    category: category,
+    budgetMethod: budgetMethod,
+    installmentMonths: months,
+  );
 }

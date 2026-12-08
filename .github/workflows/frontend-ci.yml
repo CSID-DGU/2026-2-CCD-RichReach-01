@@ -10,6 +10,12 @@ on:
     paths:
       - 'frontend/**'
       - '.github/workflows/frontend-ci.yml'
+  workflow_dispatch:
+    inputs:
+      force_fail:
+        description: '알림 시험용: 검사 전에 일부러 실패시킨다.'
+        type: boolean
+        default: false
 
 concurrency:
   group: frontend-ci-${{ github.ref }}
@@ -28,6 +34,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Simulate failure (notification test)
+        if: ${{ inputs.force_fail }}
+        run: |
+          echo "force_fail이 켜져 있어 일부러 실패합니다."
+          exit 1
+
       # Flutter 프로젝트가 올라오기 전에는 나머지 단계를 건너뜀
       - name: Check Flutter project exists
         id: detect
@@ -42,7 +54,8 @@ jobs:
         if: steps.detect.outputs.exists == 'true'
         with:
           channel: stable
-          # flutter-version: '3.x.x'   # 팀 버전 확정되면 고정
+          # 로컬 개발 버전과 맞춘다. 올릴 때는 로컬과 함께 올린다. (3.50부터 material.dart 사용 중단 안내로 analyze 실패)
+          flutter-version: '3.47.6'
           cache: true
 
       - name: Install dependencies
@@ -56,6 +69,44 @@ jobs:
       - name: Test
         if: steps.detect.outputs.exists == 'true'
         run: flutter test
+
+  # develop에 합쳐진 뒤의 검사 결과를 Discord로 알린다. PR에서는 보내지 않는다.
+  # 웹훅 주소(Secret DEPLOY_WEBHOOK_URL)가 없으면 알림만 건너뛴다. 서버 배포와는 무관하다.
+  notify:
+    needs: check
+    if: ${{ always() && github.event_name != 'pull_request' && needs.check.result != 'cancelled' && needs.check.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Notify
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          CHECK_RESULT: ${{ needs.check.result }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          ACTOR: ${{ github.actor }}
+          REF_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$CHECK_RESULT" = success ]; then
+            level=success
+            title="✅ 프론트 검사 통과"
+          else
+            level=failure
+            title="❌ 프론트 검사 실패"
+          fi
+          commit_title="${COMMIT_MESSAGE%%$'\n'*}"
+          [ -n "$commit_title" ] || commit_title="(수동 실행)"
+          body=$(printf '브랜치 %s · 커밋 %s\n%s\n실행한 사람: %s' \
+            "$REF_NAME" "${COMMIT_SHA:0:7}" "$commit_title" "$ACTOR")
+          if [ "$level" = failure ]; then
+            body="${body}"$'\n'"flutter analyze 또는 test가 실패했습니다. 실행 링크에서 로그를 확인하세요."
+          fi
+          bash ops/notify.sh "$level" "$title" "$body" "$RUN_URL"
 
   # 플랫폼(웹/앱) 확정 후 필요한 빌드 job을 추가
   # - 웹: flutter build web

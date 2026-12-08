@@ -24,6 +24,9 @@ class CardRecommendation extends Recommendation {
     required this.alternatives,
     this.performanceNote,
     this.planImpact,
+    this.amount,
+    this.planPick,
+    this.rewardUnit = 'KRW',
   });
 
   final SpendingCategory category;
@@ -31,6 +34,7 @@ class CardRecommendation extends Recommendation {
 
   /// 원 단위 예상 혜택
   final int expectedBenefit;
+  final String rewardUnit;
 
   /// 적용되는 혜택 (예: "외식 10% 할인")
   final String benefitLabel;
@@ -47,16 +51,68 @@ class CardRecommendation extends Recommendation {
   /// 다른 카드로 결제했을 때의 예상 혜택. 혜택이 큰 카드부터.
   final List<CardComparison> alternatives;
 
+  /// 원 단위 결제 금액. 모르면 null.
+  final int? amount;
+
+  /// 플랜 중심 추천 카드 (RECOMMEND-02). 이 추천의 [card]는 즉시 할인 중심 카드가 된다.
+  /// 플랜 중심 카드가 즉시 할인 카드와 같거나 고를 수 없으면 null (카드 한 장만 보여준다).
+  final PlanPick? planPick;
+
+  CardRecommendation withPlanPick(PlanPick pick, {required String message}) =>
+      CardRecommendation(
+        message: message,
+        category: category,
+        card: card,
+        expectedBenefit: expectedBenefit,
+        benefitLabel: benefitLabel,
+        reasons: reasons,
+        alternatives: alternatives,
+        performanceNote: performanceNote,
+        planImpact: planImpact,
+        amount: amount,
+        planPick: pick,
+        rewardUnit: rewardUnit,
+      );
+
   @override
-  String get summary => '${card.name}${objectParticle(card.name)} 추천했어요';
+  String get summary => switch (planPick) {
+    final pick? => '${pick.card.name}${objectParticle(pick.card.name)} 추천했어요',
+    null => '${card.name}${objectParticle(card.name)} 추천했어요',
+  };
+}
+
+/// 플랜 중심 추천 카드: 이번 달 월간 플랜에서 그 업종 목표가 가장 많이 남은 카드.
+class PlanPick {
+  const PlanPick({
+    required this.card,
+    required this.expectedBenefit,
+    required this.benefitLabel,
+    required this.planImpact,
+    required this.reasons,
+    this.rewardUnit = 'KRW',
+  });
+
+  final OwnedCard card;
+
+  /// 원 단위 이 카드로 결제했을 때의 예상 혜택
+  final int expectedBenefit;
+  final String rewardUnit;
+
+  /// 예: "카페 10% 혜택"
+  final String benefitLabel;
+
+  /// 예: "카페 남은 목표 100,000원 → 90,000원". 서버가 주지 않으면 null (칸을 숨긴다).
+  final String? planImpact;
+  final List<String> reasons;
 }
 
 /// 다른 카드와 비교 한 줄.
 class CardComparison {
-  const CardComparison({required this.card, required this.expectedBenefit});
+  const CardComparison({required this.card, required this.expectedBenefit, this.rewardUnit = 'KRW'});
 
   final OwnedCard card;
   final int expectedBenefit;
+  final String rewardUnit;
 }
 
 /// 금액을 모를 때: 금액 구간별로 유리한 카드 (RECOMMEND-03).

@@ -1,0 +1,90 @@
+name: Trivy
+
+# 백엔드 컨테이너 이미지에 들어 있는 OS 패키지와 라이브러리의 알려진 취약점(CVE)을 검사한다.
+# 이미지는 CI에서 backend/Dockerfile로 새로 빌드해서 검사하고, 어디에도 올리지 않는다. (서버 배포와 무관하다)
+#
+# 처음 도입하는 검사라 **발견돼도 실패시키지 않는다.** 결과는 실행 요약(Summary)에 표로 보여 준다.
+# 기본 이미지(eclipse-temurin)에 있는 취약점이 많아서, 정리하면서 실패 기준을 올릴 계획이다.
+# 심각도 HIGH, CRITICAL 중 수정 버전이 이미 나온 것만 표시한다.
+# 조직 저장소에서 문제가 없도록 공식 액션 대신, 버전을 고정한 컨테이너 이미지를 직접 실행한다. (gitleaks와 같은 방식)
+on:
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.trivyignore'
+      - '.github/workflows/trivy.yml'
+  push:
+    branches: [develop]
+    paths:
+      - 'backend/**'
+      - '.trivyignore'
+      - '.github/workflows/trivy.yml'
+  schedule:
+    # 매주 월요일 10:00(KST). 코드가 그대로여도 새 취약점이 알려지므로 주기적으로 돌린다.
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: trivy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # v0.76.2. 새 버전은 검토 후 올린다.
+      TRIVY_IMAGE: aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t richreach-backend:trivy-scan backend
+
+      # 도커 소켓을 컨테이너에 넘기지 않으려고 이미지를 파일로 저장해서 검사한다.
+      - name: Save image
+        run: docker save -o image.tar richreach-backend:trivy-scan
+
+      - name: Scan
+        run: |
+          # 데이터베이스는 두 곳 중 되는 곳에서 받는다. (한 곳이 막혀도 검사가 멈추지 않게)
+          # 발견돼도 종료 코드는 0이다. 검사 도구 자체가 실패했을 때만 실패한다.
+          docker run --rm -v "$PWD:/work" -w /work \
+            -e TRIVY_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-db:2,public.ecr.aws/aquasecurity/trivy-db:2 \
+            "$TRIVY_IMAGE" image --input image.tar \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+              --ignorefile .trivyignore \
+              --exit-code 0 --no-progress --timeout 15m --skip-version-check \
+              --format json --output trivy-report.json
+
+      - name: Summary
+        run: |
+          {
+            echo "## 컨테이너 이미지 취약점 (HIGH, CRITICAL, 수정 버전 있음)"
+            echo
+            echo "발견돼도 이 검사는 실패시키지 않습니다. 기본 이미지와 라이브러리를 업데이트하면서 줄여 나갑니다."
+            echo
+            total=$(jq '[.Results[]?.Vulnerabilities[]?] | length' trivy-report.json)
+            critical=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' trivy-report.json)
+            high=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH")] | length' trivy-report.json)
+            echo "- 합계 **${total}**건 (CRITICAL ${critical}, HIGH ${high})"
+            echo
+            if [ "$total" -gt 0 ]; then
+              echo "| 심각도 | 패키지 | 설치된 버전 | 고친 버전 | 취약점 |"
+              echo "|---|---|---|---|---|"
+              jq -r '[.Results[]?.Vulnerabilities[]?]
+                     | sort_by(.Severity != "CRITICAL")
+                     | .[:30][]
+                     | "| \(.Severity) | \(.PkgName) | \(.InstalledVersion) | \(.FixedVersion) | \(.VulnerabilityID) |"' trivy-report.json
+              if [ "$total" -gt 30 ]; then
+                echo
+                echo "위 표는 처음 30건입니다. 전체는 실행 로그나 아래 방법으로 확인하세요."
+              fi
+            fi
+            echo
+            echo "**줄이는 방법:** 패키지는 \`FixedVersion\` 이상으로 올리고, 기본 이미지의 취약점은 이미지 태그를 올려 해결합니다."
+            echo "**수용하기로 한 항목**은 사유와 함께 \`.trivyignore\`에 취약점 ID를 추가하세요."
+          } >> "$GITHUB_STEP_SUMMARY"

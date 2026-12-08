@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/assets/app_assets.dart';
@@ -9,6 +10,8 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/more_link.dart';
 import '../../../core/widgets/progress_track.dart';
+import '../../home/application/planned_expense_providers.dart';
+import '../../../core/widgets/word_wrap_text.dart';
 import '../../onboarding/domain/transaction.dart';
 import '../../onboarding/presentation/category_tabs.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
@@ -24,7 +27,9 @@ class MonthSelector extends StatelessWidget {
   });
 
   final DateTime month;
-  final VoidCallback onPrevious;
+
+  /// 이전 달로 갈 수 없으면 null (화살표가 흐려진다)
+  final VoidCallback? onPrevious;
 
   /// 다음 달로 갈 수 없으면 null (화살표가 흐려진다)
   final VoidCallback? onNext;
@@ -90,7 +95,10 @@ class _ArrowButton extends StatelessWidget {
 }
 
 /// 보라 요약 카드: 소비예산, 현재 사용, 예상 혜택, 사용률 도넛.
-class PlanSummaryCard extends StatelessWidget {
+///
+/// 소비예산은 확정 예산에 이번 달 "예산 밖 추가 지출"을 더해 보여 주고, 사용률도 그 금액으로 계산한다.
+/// 소비예산 수정에는 확정 예산을 그대로 쓴다 (예정지출을 얹어 보내면 서버가 한 번 더 더한다).
+class PlanSummaryCard extends ConsumerWidget {
   const PlanSummaryCard({
     super.key,
     required this.plan,
@@ -104,11 +112,13 @@ class PlanSummaryCard extends StatelessWidget {
   static const _mutedColor = Color(0xFFDBD4F2);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final white = AppTextStyles.caption.copyWith(
       color: AppColors.onPrimary,
       height: 1.35,
     );
+    final int extra = ref.watch(plannedExtraProvider(plan.month));
+    final budget = plan.budget + extra;
     return Container(
       constraints: const BoxConstraints(minHeight: 154),
       padding: const EdgeInsets.fromLTRB(18, 17, 16, 14),
@@ -149,7 +159,7 @@ class PlanSummaryCard extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  formatWon(plan.budget),
+                  formatWon(budget),
                   style: white.copyWith(
                     fontSize: 22,
                     fontWeight: FontWeight.w600,
@@ -181,7 +191,7 @@ class PlanSummaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          UsageDonut(ratio: plan.usageRatio),
+          UsageDonut(ratio: budget == 0 ? 0 : plan.spentAmount / budget),
           const SizedBox(width: 24),
         ],
       ),
@@ -224,12 +234,28 @@ class _EditBudgetButton extends StatelessWidget {
   }
 }
 
-/// 예산 사용률 도넛 (지름 112, 두께 15). 가운데에 "59% / 사용".
+/// 비율 도넛 (지름 112, 두께 15). 가운데에 "59% / 사용".
+/// 리포트처럼 위에 설명을 붙일 때는 [topLabel] (예: "예상 혜택 / 92% / 달성").
 class UsageDonut extends StatelessWidget {
-  const UsageDonut({super.key, required this.ratio});
+  const UsageDonut({
+    super.key,
+    required this.ratio,
+    this.label = '사용',
+    this.topLabel,
+    this.semanticsLabel = '예산 사용률',
+  });
 
   /// 0 이상 (1을 넘으면 도넛은 가득 차고 글자는 실제 비율을 보여준다)
   final double ratio;
+
+  /// 비율 아래 글자. 없으면 null.
+  final String? label;
+
+  /// 비율 위 글자. 없으면 null.
+  final String? topLabel;
+
+  /// 읽어 줄 이름 (예: "예산 사용률 59%")
+  final String semanticsLabel;
 
   static const _size = 112.0;
 
@@ -238,7 +264,7 @@ class UsageDonut extends StatelessWidget {
     final percent = (ratio * 100).round();
     return Semantics(
       container: true,
-      label: '예산 사용률 $percent%',
+      label: '$semanticsLabel $percent%',
       excludeSemantics: true,
       child: CustomPaint(
         size: const Size.square(_size),
@@ -248,6 +274,7 @@ class UsageDonut extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              if (topLabel case final top?) Text(top, style: _smallLabel),
               Text(
                 '$percent%',
                 style: AppTextStyles.title.copyWith(
@@ -257,14 +284,7 @@ class UsageDonut extends StatelessWidget {
                   color: AppColors.onPrimary,
                 ),
               ),
-              Text(
-                '사용',
-                style: AppTextStyles.caption.copyWith(
-                  fontSize: 10,
-                  height: 1.35,
-                  color: const Color(0xFFEDE8FA),
-                ),
-              ),
+              if (label case final bottom?) Text(bottom, style: _smallLabel),
             ],
           ),
         ),
@@ -272,6 +292,12 @@ class UsageDonut extends StatelessWidget {
     );
   }
 }
+
+TextStyle get _smallLabel => AppTextStyles.caption.copyWith(
+  fontSize: 10,
+  height: 1.35,
+  color: const Color(0xFFEDE8FA),
+);
 
 class _DonutPainter extends CustomPainter {
   const _DonutPainter(this.fraction);
@@ -367,7 +393,7 @@ class PlanChangeBanner extends StatelessWidget {
   }
 }
 
-/// 섹션 제목과 오른쪽 링크 (예: "카드별 목표 사용금액 · 추천 근거 ›").
+/// 섹션 제목과 오른쪽 링크 (예: "최근 사용 내역 · 전체보기 ›").
 class SectionHeader extends StatelessWidget {
   const SectionHeader({super.key, required this.title, this.trailing});
 
@@ -391,6 +417,7 @@ class SectionHeader extends StatelessWidget {
 }
 
 /// 카드별 목표 사용금액 한 줄: 카드 이미지, 이름, 남은 금액, "사용 / 목표" 막대.
+/// 분석에서 뺀 카드는 "분석 제외" 태그와 이번 달 사용 금액만 보여준다.
 class CardPlanRow extends StatelessWidget {
   const CardPlanRow({super.key, required this.plan, required this.onTap});
 
@@ -398,6 +425,14 @@ class CardPlanRow extends StatelessWidget {
   final VoidCallback onTap;
 
   static const _barWidth = 118.0;
+
+  /// 카드 이름 아래 한 줄 ("~원 남음", "이번 달 권장 사용 없음"). 폭 360dp 폰에서
+  /// 백만 원대 남은 금액이 줄지 않고 들어가는 크기라, 모든 행이 같은 크기로 보인다.
+  static final _subtitleStyle = AppTextStyles.caption.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -442,44 +477,108 @@ class CardPlanRow extends StatelessWidget {
                       style: AppTextStyles.bodyStrong.copyWith(fontSize: 13),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '${formatWon(plan.remainingAmount)} 남음',
-                      style: AppTextStyles.caption.copyWith(
-                        fontWeight: FontWeight.w500,
-                        height: 1.35,
+                    if (plan.excluded)
+                      const _ExcludedTag()
+                    else if (plan.idle)
+                      // "~원 남음"과 같은 크기. 칸이 좁으면 글자를 줄이지 않고 단어 단위로 줄을 바꾼다.
+                      WordWrapText('이번 달 권장 사용 없음', style: _subtitleStyle)
+                    else
+                      // 칸이 좁으면 줄을 바꾸지 않고 글자를 줄여 한 줄에 맞춘다.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          plan.overAmount > 0
+                              ? '${formatWon(plan.overAmount)} 초과'
+                              : '${formatWon(plan.remainingAmount)} 남음',
+                          maxLines: 1,
+                          style: _subtitleStyle.copyWith(
+                            color: plan.overAmount > 0 ? AppColors.error : null,
+                          ),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: _barWidth,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '${formatNumber(plan.usedAmount)} / ${formatWon(plan.targetAmount)}',
-                      style: AppTextStyles.caption.copyWith(
-                        fontSize: 9,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    ProgressTrack(
-                      fraction: plan.usageRatio,
-                      height: 11,
-                      backgroundColor: AppColors.primarySubtle,
-                    ),
-                  ],
+              // 배분이 없고 이번 달에 쓰지도 않은 카드는 오른쪽 칸을 비워 안내 문구를 넓게 둔다.
+              if (!(plan.idle && plan.usedAmount == 0)) ...[
+                const SizedBox(width: 8),
+                SizedBox(
+                  // 배분 없는 카드는 사용 금액만 있어 필요한 만큼만 차지한다.
+                  width: plan.idle ? null : _barWidth,
+                  child: plan.excluded || plan.idle
+                      ? _ExcludedUsage(usedAmount: plan.usedAmount)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${formatNumber(plan.usedAmount)} / ${formatWon(plan.targetAmount)}',
+                              style: AppTextStyles.caption.copyWith(
+                                fontSize: 9,
+                                height: 1.35,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            ProgressTrack(
+                              fraction: plan.usageRatio,
+                              height: 11,
+                              backgroundColor: AppColors.primarySubtle,
+                            ),
+                          ],
+                        ),
                 ),
-              ),
+              ],
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// 분석에서 뺀 카드 표시 (회색 태그).
+class _ExcludedTag extends StatelessWidget {
+  const _ExcludedTag();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceStrong,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text(
+      '분석 제외',
+      style: AppTextStyles.caption.copyWith(
+        fontSize: 10,
+        height: 1.35,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
+}
+
+/// 분석에서 뺀 카드의 오른쪽: 목표·막대 대신 이번 달에 쓴 금액만.
+class _ExcludedUsage extends StatelessWidget {
+  const _ExcludedUsage({required this.usedAmount});
+
+  final int usedAmount;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Text(
+        '이번 달 사용',
+        style: AppTextStyles.caption.copyWith(fontSize: 9, height: 1.35),
+      ),
+      const SizedBox(height: 1),
+      Text(
+        formatWon(usedAmount),
+        style: AppTextStyles.bodyStrong.copyWith(fontSize: 13, height: 1.35),
+      ),
+    ],
+  );
 }
 
 /// 업종 탭과 고른 업종의 권장 카드 순위.

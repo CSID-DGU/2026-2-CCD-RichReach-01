@@ -1,0 +1,7 @@
+# gitleaks가 이미 확인한 오탐이다. 형식: 커밋:파일:규칙:줄. 새 항목은 실제 비밀이 아님을 확인한 뒤에만 추가한다.
+
+# JWT 파서 테스트용 가짜 토큰({"alg":"none"}, 서명 없음). 서버 비밀과 무관하다.
+fb1f750318dfb49b0c97e79b58a30d68a98e6851:backend/src/test/java/com/richreach/global/security/JwtTokenProviderTest.java:jwt:142
+
+# 크롤링 검증 스크립트의 변수명 key(중복 식별자 검사)가 generic-api-key 규칙에 걸린 것이다.
+24145da68be2b94f8cb2cc5cf0cc726ede8e9a06:backend/src/main/resources/crawling/_shared/team_core.py:generic-api-key:166

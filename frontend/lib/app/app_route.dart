@@ -64,14 +64,25 @@ enum AppRoute {
     '카드 추천',
     showBack: false,
   ),
-  report('/report', 'REPORT', '리포트', showBack: false),
 
   // 월간 플랜 탭 안의 상세 화면 (하단 네비게이션이 그대로 보인다)
   cardPlanDetail('/plan/cards/:cardId', 'PLAN-02', '카드별 플랜 상세'),
   categoryPlanDetail('/plan/categories/:category', 'PLAN-03', '업종별 플랜 상세'),
+  cardSettings('/plan/cards/:cardId/settings', 'SETTINGS-03', '카드 정보'),
 
   // 홈 탭 안의 화면
   transactionHistory('/home/transactions', 'HOME-03', '거래내역'),
+  homeCardDetail('/home/cards/:cardId', 'PLAN-02', '카드별 플랜 상세 (홈에서)'),
+  homeCardSettings(
+    '/home/cards/:cardId/settings',
+    'SETTINGS-03',
+    '카드 정보 (홈에서)',
+  ),
+
+  // 예정지출 (하단 네비게이션 없이 화면 전체를 쓴다)
+  plannedExpenses('/planned-expenses', 'HOME-07', '예정지출 관리'),
+  plannedExpenseNew('/planned-expenses/new', 'HOME-06', '예정지출 추가'),
+  plannedExpenseEdit('/planned-expenses/:expenseId/edit', 'HOME-09', '예정지출 수정'),
 
   // 카드 추천 탭 안의 화면
   recommendationHistory('/recommendation/history', 'RECOMMEND-00', '대화 기록'),
@@ -80,16 +91,44 @@ enum AppRoute {
     'PLAN-02',
     '카드별 플랜 상세 (카드 추천에서)',
   ),
-  settings('/settings', 'SETTINGS', '설정', showBack: false);
+  recommendationCardSettings(
+    '/recommendation/cards/:cardId/settings',
+    'SETTINGS-03',
+    '카드 정보 (카드 추천에서)',
+  ),
+  report('/report', 'REPORT', '리포트', showBack: false),
+  settings('/settings', 'SETTINGS-01', '설정', showBack: false),
+
+  // 설정 탭 안의 화면
+  withdraw('/settings/withdraw', 'SETTINGS-08', '회원 탈퇴'),
+  connectionManagement('/settings/connections', 'SETTINGS-02', '카드 연결 관리'),
+  settingsCardSettings(
+    '/settings/cards/:cardId',
+    'SETTINGS-03',
+    '카드 정보 (카드 연결 관리에서)',
+  ),
+  profile('/settings/profile', 'SETTINGS-04', '내 정보'),
+  notificationSettings('/settings/notifications', 'SETTINGS-06', '알림 설정');
 
   /// 하단 네비게이션 탭 순서.
   static const tabs = [home, monthlyPlan, cardRecommendation, report, settings];
 
   /// 탭 안에서 여는 하위 화면. 하단 네비게이션이 그대로 보인다.
   static const tabChildren = {
-    home: [transactionHistory],
-    monthlyPlan: [cardPlanDetail, categoryPlanDetail],
-    cardRecommendation: [recommendationHistory, recommendationCardDetail],
+    home: [transactionHistory, homeCardDetail, homeCardSettings],
+    monthlyPlan: [cardPlanDetail, categoryPlanDetail, cardSettings],
+    cardRecommendation: [
+      recommendationHistory,
+      recommendationCardDetail,
+      recommendationCardSettings,
+    ],
+    settings: [
+      withdraw,
+      connectionManagement,
+      settingsCardSettings,
+      profile,
+      notificationSettings,
+    ],
   };
 
   const AppRoute(

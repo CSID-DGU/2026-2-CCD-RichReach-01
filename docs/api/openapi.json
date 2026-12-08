@@ -1,0 +1,5241 @@
+{
+  "components" : {
+    "schemas" : {
+      "ApiResponseAutoSyncResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/AutoSyncResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseBenefitMetaResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/BenefitMetaResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseCardBenefitsResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/CardBenefitsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseCardEvidenceResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/CardEvidenceResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseCardSettingsResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/CardSettingsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseCategoryPlan" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/CategoryPlan"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseChange" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/Change"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseCheckIdResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/CheckIdResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseConnectionAgreementResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/ConnectionAgreementResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseConnectionResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/ConnectionResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseConnectionSyncStartResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/ConnectionSyncStartResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseConnectionSyncStatusResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/ConnectionSyncStatusResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseFindEmailResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/FindEmailResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListCardCompanyResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CardCompanyResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListConnectionSummaryResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ConnectionSummaryResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListOwnedCardResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/OwnedCardResponse"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseManualRecommendationResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/ManualRecommendationResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseMonthlyReportResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/MonthlyReportResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseNotificationSettingsResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/NotificationSettingsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePageResponseTransactionResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PageResponseTransactionResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePasswordCodeResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PasswordCodeResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePasswordVerifyResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PasswordVerifyResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanAnalysisResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanAnalysisResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanCardTargetsResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanCardTargetsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanCategoriesResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanCategoriesResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanChangesResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanChangesResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanChatConfirmResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanChatConfirmResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanChatResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanChatResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanJobStartResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanJobStartResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanJobStatusResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanJobStatusResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanMonthDraftResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanMonthDraftResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlanResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlanResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlannedExpenseResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlannedExpenseResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponsePlannedExpensesResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/PlannedExpensesResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseProfileResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/ProfileResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseRecommendationChatResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/RecommendationChatResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseReportMonthsResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/ReportMonthsResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseTokenPair" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TokenPair"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseTransactionResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TransactionResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseTransactionSummaryResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/TransactionSummaryResponse"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseVoid" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "data" : { },
+          "message" : {
+            "type" : "string"
+          },
+          "success" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "AppliedRuleEvidence" : {
+        "properties" : {
+          "documentVersion" : {
+            "type" : "string"
+          },
+          "excerpt" : {
+            "type" : "string"
+          },
+          "impact" : {
+            "enum" : [ "INCREASED", "DECREASED" ],
+            "type" : "string"
+          },
+          "ruleId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "sourceScopeId" : {
+            "type" : "string"
+          },
+          "sourceSnapshotDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "SOURCE_FOUND", "SOURCE_NOT_FOUND" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AutoSyncRequest" : {
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "enabled" ],
+        "type" : "object"
+      },
+      "AutoSyncResponse" : {
+        "properties" : {
+          "autoSyncEnabled" : {
+            "type" : "boolean"
+          },
+          "connectionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Benefit" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "amountBasis" : {
+            "type" : "string"
+          },
+          "annualCountLimit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "benefitType" : {
+            "type" : "string"
+          },
+          "capGroupId" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "categoryName" : {
+            "type" : "string"
+          },
+          "dailyCountLimit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "dailyLimit" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "eligibleSpendMonthlyLimitKrw" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "includedInCalculation" : {
+            "type" : "boolean"
+          },
+          "merchants" : {
+            "type" : "string"
+          },
+          "monthlyCountLimit" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "monthlyLimit" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "monthlyLimitStatus" : {
+            "type" : "string"
+          },
+          "monthlyLimitUnit" : {
+            "type" : "string"
+          },
+          "paymentMethods" : {
+            "type" : "string"
+          },
+          "performance" : {
+            "$ref" : "#/components/schemas/PerformanceCondition"
+          },
+          "rateMaxPercent" : {
+            "type" : "number"
+          },
+          "rateMinPercent" : {
+            "type" : "number"
+          },
+          "ratePercent" : {
+            "type" : "number"
+          },
+          "reviewStatus" : {
+            "type" : "string"
+          },
+          "rewardUnit" : {
+            "type" : "string"
+          },
+          "ruleMode" : {
+            "type" : "string"
+          },
+          "sharedMonthlyLimit" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetsNormalized" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BenefitLimit" : {
+        "description" : "월 혜택 한도. 전월실적 조건을 채운 혜택들의 월 한도를 합친 추정값",
+        "properties" : {
+          "monthlyLimit" : {
+            "description" : "월 혜택 한도 합(원). 한도가 없거나 미확인인 혜택이 있거나 규칙이 없으면 null('한도 없음'으로 보여 주면 안 됨)",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "remainingAmount" : {
+            "description" : "남은 한도(원). max(0, monthlyLimit - usedAmount). 둘 중 하나라도 null이면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "usedAmount" : {
+            "description" : "지금까지 쓴 금액으로 받는 예상 혜택(currentBenefit, 원). 알 수 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "BenefitMetaResponse" : {
+        "properties" : {
+          "sourceSnapshotDate" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Budget" : {
+        "properties" : {
+          "byCategory" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryBudget"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "BudgetAdjustment" : {
+        "description" : "다음 달 예산 조정 한 가지",
+        "properties" : {
+          "amount" : {
+            "description" : "조정 금액(원). 늘리면 양수, 줄이면 음수",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "description" : "화면용 업종",
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Card" : {
+        "description" : "가장 유리한 카드와 그 이유",
+        "properties" : {
+          "benefitRatePercent" : {
+            "description" : "이번 결제 금액 대비 예상 혜택의 비율(%, 소수 둘째 자리까지). 한도 때문에 줄어든 만큼 반영된 실제 비율",
+            "format" : "double",
+            "type" : "number"
+          },
+          "cardCompany" : {
+            "description" : "카드사",
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "cardId" : {
+            "description" : "보유카드 ID(GET /api/cards의 cardId)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "description" : "카드 이름",
+            "type" : "string"
+          },
+          "cardProductId" : {
+            "description" : "카드 상품 ID. 혜택 상세 조회에 쓴다.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "confirmedOnly" : {
+            "description" : "사람이 원문과 대조해 확인한 규칙만 썼는지. false이면 확인 전 규칙이 섞여 있어 참고용이다.",
+            "type" : "boolean"
+          },
+          "expectedBenefit" : {
+            "description" : "이번 결제 1건으로 늘어나는 예상 혜택. 월 한도와 전월 실적 조건을 반영한 값(단위는 rewardUnit)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "imageUrl" : {
+            "description" : "카드 이미지 주소. 모르면 null",
+            "type" : [ "string", "null" ]
+          },
+          "notes" : {
+            "description" : "계산에서 빼거나 단순화한 내용",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "performance" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/RecommendationPerformance"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "이번 결제를 반영한 이번 달 실적과 다음 실적 구간. 카드의 실적 구간을 알 수 없으면 null"
+          },
+          "planImpact" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PlanImpact"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "이 카드로 이번 결제를 한 뒤 이번 달 월간 플랜이 어떻게 바뀌는지. 이번 달 플랜이 없으면 null"
+          },
+          "reasons" : {
+            "description" : "추천 이유. 서버가 정한 고정 문구이고 숫자는 서버가 계산한 값",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "rewardUnit" : {
+            "description" : "혜택 단위. KRW(원) 또는 POINT(포인트)",
+            "enum" : [ "KRW", "POINT" ],
+            "type" : "string"
+          },
+          "ruleEvidence" : {
+            "description" : "이번 결제 전후 계산값이 달라진 규칙과 수집 원문. 빈 목록은 추적 가능한 규칙이 없다는 뜻",
+            "items" : {
+              "$ref" : "#/components/schemas/AppliedRuleEvidence"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CardAmount" : {
+        "description" : "업종 안에서 카드 한 장의 배분",
+        "properties" : {
+          "cardId" : {
+            "description" : "보유카드 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "description" : "카드 이름. 카드가 삭제되어 찾을 수 없으면 null",
+            "type" : [ "string", "null" ]
+          },
+          "expectedBenefit" : {
+            "description" : "그때 기대하는 혜택(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spentAmount" : {
+            "description" : "이번 달 이 카드로 이 업종에서 쓴 금액(원). 취소·환불 제외",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetAmount" : {
+            "description" : "이 카드로 이 업종에서 쓸 금액(원)",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CardBenefit" : {
+        "description" : "카드 한 장의 사용액과 혜택",
+        "properties" : {
+          "benefit" : {
+            "description" : "확인된 거래로 계산한 혜택(원). 계산한 거래가 하나도 없으면 null('계산 불가'), 규칙은 있는데 받지 못한 건 0. estimatedBenefit은 포함하지 않는다.",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "cardId" : {
+            "description" : "보유카드 ID(GET /api/cards)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "estimatedBenefit" : {
+            "description" : "가맹점을 확인하지 못한 거래의 '전 가맹점 기본 적립' 추정(원). benefit에 포함되지 않는다. 미확인 거래가 없거나 추정에 쓸 수 있는 규칙이 없으면 null. benefit이 null이고 이 값이 있으면 '계산 불가' 대신 '약 N원(추정)'으로 보여 줄 수 있다. 적립 제외 거래가 섞여 있을 수 있어 실제보다 클 수 있다.",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "spendAmount" : {
+            "description" : "그 카드의 그 달 순사용액(원). 가맹점을 확인하지 못한 거래도 포함한다.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "transactionCount" : {
+            "description" : "그 카드의 그 달 유효 거래 수",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CardBenefitsResponse" : {
+        "properties" : {
+          "benefits" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Benefit"
+            },
+            "type" : "array"
+          },
+          "cardId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "type" : "string"
+          },
+          "cardStatus" : {
+            "type" : "string"
+          },
+          "cardType" : {
+            "type" : "string"
+          },
+          "exclusions" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Exclusion"
+            },
+            "type" : "array"
+          },
+          "issuer" : {
+            "type" : "string"
+          },
+          "issuerCode" : {
+            "type" : "string"
+          },
+          "recommendable" : {
+            "type" : "boolean"
+          },
+          "sourceSnapshotDate" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CardCategoryAmount" : {
+        "description" : "카드 안에서 업종 하나의 목표와 사용 금액",
+        "properties" : {
+          "category" : {
+            "description" : "화면용 업종",
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "expectedBenefit" : {
+            "description" : "목표대로 쓸 때 기대하는 혜택(원). 목표가 없는 업종이면 0",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spentAmount" : {
+            "description" : "이번 달 이 카드로 이 업종에서 쓴 금액(원). 취소·환불 제외",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetAmount" : {
+            "description" : "이 카드로 이 업종에서 쓸 목표 금액(원). 목표가 없는 업종이면 0",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CardCompanyResponse" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "connected" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "supported" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "CardDetail" : {
+        "description" : "카드 한 장의 상세",
+        "properties" : {
+          "benefitLimit" : {
+            "$ref" : "#/components/schemas/BenefitLimit",
+            "description" : "월 혜택 한도"
+          },
+          "cardId" : {
+            "description" : "보유카드 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "description" : "카드 이름. 카드가 삭제되어 찾을 수 없으면 null",
+            "type" : [ "string", "null" ]
+          },
+          "categories" : {
+            "description" : "업종별 목표와 사용 금액. 목표가 있거나 이번 달에 쓴 업종이고 업종 고정 순서",
+            "items" : {
+              "$ref" : "#/components/schemas/CardCategoryAmount"
+            },
+            "type" : "array"
+          },
+          "currentBenefit" : {
+            "description" : "지금까지 쓴 금액만으로 계산한 예상 혜택(원). 카드 상품과 매칭되지 않았거나 혜택 규칙이 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "expectedBenefit" : {
+            "description" : "플랜대로 쓸 때 기대하는 예상 혜택(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "performance" : {
+            "$ref" : "#/components/schemas/PlanCardPerformance",
+            "description" : "전월실적 구간과 이번 달 실적"
+          },
+          "remainingTarget" : {
+            "description" : "남은 목표 금액(원). max(0, targetAmount - spentAmount)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spentAmount" : {
+            "description" : "이번 달 사용 금액(원). 취소·환불을 뺀 값",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetAmount" : {
+            "description" : "이번 달 목표 사용 금액(원). 업종별 배분의 합",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CardEvidenceRequest" : {
+        "properties" : {
+          "issuerCode" : {
+            "type" : "string"
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "sourceCardId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CardEvidenceResponse" : {
+        "properties" : {
+          "answer" : {
+            "type" : "string"
+          },
+          "citations" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Citation"
+            },
+            "type" : "array"
+          },
+          "documentVersion" : {
+            "type" : "string"
+          },
+          "sourceSnapshotDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ANSWERED", "SOURCE_FOUND", "INSUFFICIENT_EVIDENCE" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CardSettingsResponse" : {
+        "properties" : {
+          "account" : {
+            "$ref" : "#/components/schemas/LinkedAccountResponse"
+          },
+          "cardCompany" : {
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "cardId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "type" : "string"
+          },
+          "maskedNumber" : {
+            "type" : "string"
+          },
+          "paymentDay" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "performancePeriod" : {
+            "$ref" : "#/components/schemas/Period"
+          },
+          "selected" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "CardSummary" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardCompany" : {
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "cardId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "type" : "string"
+          },
+          "maskedNumber" : {
+            "type" : "string"
+          },
+          "selected" : {
+            "type" : "boolean"
+          },
+          "transactionCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CardTarget" : {
+        "description" : "카드 한 장의 목표 사용금액",
+        "properties" : {
+          "cardId" : {
+            "description" : "보유카드 ID(GET /api/cards의 cardId)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "description" : "카드 이름. 카드가 삭제되어 찾을 수 없으면 null",
+            "type" : [ "string", "null" ]
+          },
+          "targetAmount" : {
+            "description" : "이 카드로 쓸 목표 금액(원). 업종별 배분의 합",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CardTransition" : {
+        "description" : "카드 간 이동 요약",
+        "properties" : {
+          "benefitDifference" : {
+            "description" : "혜택 변화 합계(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fromCardId" : {
+            "description" : "원래 카드 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spendAmount" : {
+            "description" : "옮겨지는 거래의 사용액 합계(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "toCardId" : {
+            "description" : "옮겨 가는 카드 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "transactionCount" : {
+            "description" : "옮겨지는 거래 수",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoryAmount" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoryBenefit" : {
+        "description" : "업종 하나의 사용액과 혜택",
+        "properties" : {
+          "benefit" : {
+            "description" : "그 업종에서 계산한 혜택(원). 계산한 거래가 하나도 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "category" : {
+            "description" : "화면용 업종",
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "spendAmount" : {
+            "description" : "그 업종의 그 달 순사용액(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "transactionCount" : {
+            "description" : "그 업종의 유효 거래 수",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoryBudget" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoryComparison" : {
+        "description" : "업종별 비교",
+        "properties" : {
+          "basisBenefit" : {
+            "description" : "기준 방식의 혜택(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "description" : "화면용 업종",
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "difference" : {
+            "description" : "재배분 혜택 - 기준 혜택(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "fromCardId" : {
+            "description" : "가장 많이 옮겨진 거래의 원래 카드 ID. 옮겨진 거래가 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "otherTransitionCount" : {
+            "description" : "가장 많이 옮겨진 경로 외에 다른 이동 경로의 수",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reallocatedBenefit" : {
+            "description" : "재배분했을 때의 혜택(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "toCardId" : {
+            "description" : "가장 많이 옮겨진 거래의 새 카드 ID. 옮겨진 거래가 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "CategoryPlan" : {
+        "description" : "업종 하나의 배분",
+        "properties" : {
+          "cards" : {
+            "description" : "이 업종을 쓸 카드와 금액. 금액이 큰 카드부터",
+            "items" : {
+              "$ref" : "#/components/schemas/CardAmount"
+            },
+            "type" : "array"
+          },
+          "category" : {
+            "description" : "화면용 업종",
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "expectedBenefit" : {
+            "description" : "이 업종에서 기대하는 혜택(원). 카드별 혜택의 합",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spentAmount" : {
+            "description" : "이번 달 이 업종에서 이 카드들로 실제로 쓴 금액(원). 카드별 사용 금액의 합, 취소·환불 제외",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetAmount" : {
+            "description" : "이 업종의 목표 소비 금액(원). 카드별 금액의 합",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CategoryRatio" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "rank" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "ratio" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "transactionCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "CategorySummary" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "ratio" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "transactionCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Change" : {
+        "properties" : {
+          "benefitDelta" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "changeId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "changedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "currentBenefit" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Item"
+            },
+            "type" : "array"
+          },
+          "planId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "previousBenefit" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "previousPlanId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reasonCode" : {
+            "type" : "string"
+          },
+          "reasonText" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ChangeCategoryRequest" : {
+        "properties" : {
+          "category" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "category" ],
+        "type" : "object"
+      },
+      "CheckIdRequest" : {
+        "properties" : {
+          "loginId" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "pattern" : "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "loginId" ],
+        "type" : "object"
+      },
+      "CheckIdResponse" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "Citation" : {
+        "properties" : {
+          "citationId" : {
+            "type" : "string"
+          },
+          "excerpt" : {
+            "type" : "string"
+          },
+          "sourceType" : {
+            "type" : "string"
+          },
+          "sourceUrl" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ConnectionAgreementRequest" : {
+        "properties" : {
+          "types" : {
+            "items" : {
+              "enum" : [ "SERVICE_AND_PRIVACY", "CARD_INFO", "TRANSACTION", "PRIVACY" ],
+              "type" : "string"
+            },
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "types" ],
+        "type" : "object"
+      },
+      "ConnectionAgreementResponse" : {
+        "properties" : {
+          "agreedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "termsVersion" : {
+            "type" : "string"
+          },
+          "types" : {
+            "items" : {
+              "enum" : [ "SERVICE_AND_PRIVACY", "CARD_INFO", "TRANSACTION", "PRIVACY" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ConnectionCreateRequest" : {
+        "properties" : {
+          "cardCompany" : {
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "loginId" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "cardCompany", "loginId", "password" ],
+        "type" : "object"
+      },
+      "ConnectionResponse" : {
+        "properties" : {
+          "cardCompany" : {
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "connectionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ConnectionRetryRequest" : {
+        "properties" : {
+          "loginId" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "loginId", "password" ],
+        "type" : "object"
+      },
+      "ConnectionSummaryResponse" : {
+        "properties" : {
+          "autoSyncEnabled" : {
+            "type" : "boolean"
+          },
+          "cardCompany" : {
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "cardCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "connectionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "failureCode" : {
+            "type" : "string"
+          },
+          "failureReason" : {
+            "type" : "string"
+          },
+          "lastSyncedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "maskedLoginId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ConnectionSyncRequest" : {
+        "properties" : {
+          "connectionIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ConnectionSyncStartResponse" : {
+        "properties" : {
+          "jobId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ConnectionSyncStatusResponse" : {
+        "properties" : {
+          "completedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "jobId" : {
+            "type" : "string"
+          },
+          "results" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Result"
+            },
+            "type" : "array"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "totalCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "DataStatus" : {
+        "description" : "계산에 쓴 데이터의 범위. '42건 중 39건을 계산했어요' 같은 안내는 totalCount와 calculatedCount로 만든다.",
+        "properties" : {
+          "calculatedCount" : {
+            "description" : "혜택을 계산한 거래 수",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "collectedFrom" : {
+            "description" : "거래를 수집한 기간의 시작일. 알 수 없으면 null",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "collectedThrough" : {
+            "description" : "모든 활성 카드사에서 수집을 마친 공통 종료일. 알 수 없으면 null",
+            "format" : "date",
+            "type" : [ "string", "null" ]
+          },
+          "collectionIncomplete" : {
+            "description" : "카드사에서 수집한 기간이 그 달 전체를 채우지 못했는지",
+            "type" : "boolean"
+          },
+          "collectionState" : {
+            "description" : "그 달의 거래 수집 상태",
+            "enum" : [ "COMPLETE", "PARTIAL", "FAILED", "UNKNOWN" ],
+            "type" : "string"
+          },
+          "noRuleCount" : {
+            "description" : "업종은 확인했지만 카드에 계산할 수 있는 혜택 규칙이 없는 거래 수",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "partial" : {
+            "description" : "일부 내역만 계산했는지(진행 중인 달, 수집 기간 부족, 계산하지 못한 거래, 전월 실적을 알 수 없는 카드)",
+            "type" : "boolean"
+          },
+          "totalCount" : {
+            "description" : "그 달의 유효 거래 수(전액 취소 제외). 계산에서 뺀 거래도 포함한다.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unidentifiedAmount" : {
+            "description" : "가맹점을 확인하지 못한 거래들의 순사용액 합계(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "unidentifiedCount" : {
+            "description" : "가맹점을 확인하지 못해(업종을 알 수 없어) 혜택을 계산하지 않은 거래 수. 비교(재배분·놓친 혜택·업종별 비교)에서도 빠진다.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "unidentifiedEstimatedBenefit" : {
+            "description" : "가맹점을 확인하지 못한 거래들이 받았을 '전 가맹점 기본 적립'의 추정 합계(원). 받은 혜택(receivedBenefit)에는 더하지 않는다. 적립 제외 거래(세금, 공과금, 상품권 등)가 섞여 있을 수 있어 실제보다 클 수 있다. 추정할 수 있는 카드가 없으면 null. 추정에 쓸 수 있는 규칙이 있는 카드만 합한 값이라 unidentifiedAmount와 직접 비교할 수 없다. 수집이 덜 된 달(collectionIncomplete)은 수집된 거래 기준이라 방향을 알 수 없는 값이다.",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "unsupportedCardCount" : {
+            "description" : "카드 상품을 알 수 없어(매칭 실패) 계산에서 뺀 거래 수",
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "DemoPaymentRequest" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "maximum" : 100000000,
+            "type" : "integer"
+          },
+          "approvedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cardId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "merchantName" : {
+            "maxLength" : 200,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "amount", "cardId", "merchantName" ],
+        "type" : "object"
+      },
+      "Exclusion" : {
+        "properties" : {
+          "appliesTo" : {
+            "type" : "string"
+          },
+          "conditionText" : {
+            "type" : "string"
+          },
+          "conditionType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "FindEmailRequest" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "minLength" : 1,
+            "pattern" : "^01[016789][- ]?\\d{3,4}[- ]?\\d{4}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "phoneNumber" ],
+        "type" : "object"
+      },
+      "FindEmailResponse" : {
+        "properties" : {
+          "maskedEmail" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Item" : {
+        "properties" : {
+          "cardId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "type" : "string"
+          },
+          "category" : {
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "currentAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "previousAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "previousCardId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "previousCardName" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LinkedAccountResponse" : {
+        "properties" : {
+          "autoSyncEnabled" : {
+            "type" : "boolean"
+          },
+          "cardCompany" : {
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "connectionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "lastSyncedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "maskedLoginId" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LoginRequest" : {
+        "properties" : {
+          "loginId" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "loginId", "password" ],
+        "type" : "object"
+      },
+      "ManualRecommendationRequest" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "inStoreDirect" : {
+            "type" : "boolean"
+          },
+          "merchantName" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ManualRecommendationResponse" : {
+        "description" : "결제 전 수동 입력 추천 결과. 카드, 금액, 순위는 서버가 계산한 값이고 문구도 서버가 정한 고정 문구다. 금액은 원 단위 정수이고, 읽기 전용이라 거래나 월간 플랜을 바꾸지 않는다.",
+        "properties" : {
+          "alternatives" : {
+            "description" : "CARD일 때 나머지 후보 중 늘어나는 혜택이 양수인 카드(최대 10장). 혜택이 큰 순서이고 없으면 빈 목록",
+            "items" : {
+              "$ref" : "#/components/schemas/RecommendationComparison"
+            },
+            "type" : "array"
+          },
+          "calculationScope" : {
+            "description" : "계산에 포함한 혜택의 범위 안내. 화면의 안내 문구로 쓴다.",
+            "type" : "string"
+          },
+          "card" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Card"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "가장 유리한 카드. type이 CARD일 때만 있다."
+          },
+          "followUp" : {
+            "description" : "RANGE일 때 구간 아래에 이어서 보여줄 안내",
+            "type" : [ "string", "null" ]
+          },
+          "message" : {
+            "description" : "사용자에게 보여줄 문구",
+            "type" : "string"
+          },
+          "parsed" : {
+            "$ref" : "#/components/schemas/Parsed",
+            "description" : "서버가 받아들인 입력. RANGE이면 amount가 null"
+          },
+          "planRecommendation" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/PlanRecommendation"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "이번 달 플랜을 따를 때 쓸 카드. CARD이고 가장 유리한 카드와 다를 때만 있고, 그 밖에는 null"
+          },
+          "ranges" : {
+            "description" : "RANGE일 때 금액 구간별로 가장 유리한 카드. 유리한 카드가 없는 구간은 빠진다.",
+            "items" : {
+              "$ref" : "#/components/schemas/RangeOption"
+            },
+            "type" : [ "array", "null" ]
+          },
+          "type" : {
+            "description" : "CARD: 이번 결제에 추가 혜택이 있는 카드가 있다. RANGE: 금액을 보내지 않아 금액 구간별로 유리한 카드를 준다. TEXT: 현재 확인된 혜택 규칙으로는 추가 혜택을 확인하지 못했다(카드에 혜택이 전혀 없다는 뜻이 아니다).",
+            "enum" : [ "CARD", "RANGE", "TEXT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "MissedBenefit" : {
+        "description" : "놓친 혜택(REPORT-02). REPORT-03의 실제 카드 기준 비교(O-A)와 같은 결과를 쓴다.",
+        "properties" : {
+          "amount" : {
+            "description" : "놓친 혜택 합계(O-A, 원). 비교할 수 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "betterTransactionCount" : {
+            "description" : "재배분하면 혜택이 더 커지는 거래 수. 비교할 수 없으면 null",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "comparedTransactionCount" : {
+            "description" : "비교한 거래 수. 비교할 수 없으면 null",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "offsettingLoss" : {
+            "description" : "재배분하면 오히려 혜택이 줄어드는 거래들의 감소분 합계(원). 놓친 혜택에서 이미 상쇄된 몫",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reasons" : {
+            "description" : "놓친 원인별 금액",
+            "items" : {
+              "$ref" : "#/components/schemas/ReasonAmount"
+            },
+            "type" : "array"
+          },
+          "transactions" : {
+            "description" : "비교한 거래 목록. 가맹점을 확인하지 못한 거래는 빠진다.",
+            "items" : {
+              "$ref" : "#/components/schemas/TransactionComparison"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "MonthlyReportResponse" : {
+        "description" : "월간 리포트. 금액은 원 단위 정수이고, 혜택은 카드 혜택 규칙으로 계산한 추정값이다(카드사가 지급한 금액이 아님). 혜택이 null이면 '계산할 수 없음'이고 0원과 다르다.",
+        "properties" : {
+          "aggregatedAt" : {
+            "description" : "집계한 시각",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "comparison" : {
+            "$ref" : "#/components/schemas/ReportComparison",
+            "description" : "재배분·과거 비교(REPORT-03). 비교 조건을 채우지 못하면 금액 필드가 null이다. 가맹점을 확인하지 못한 거래는 비교에서 빠진다."
+          },
+          "confirmedOnly" : {
+            "description" : "사람이 원문과 대조해 확인한 규칙만 썼는지",
+            "type" : "boolean"
+          },
+          "dataStatus" : {
+            "$ref" : "#/components/schemas/DataStatus",
+            "description" : "계산에 쓴 데이터의 범위와 계산하지 못한 거래 정보"
+          },
+          "inProgress" : {
+            "description" : "아직 끝나지 않은 달인지",
+            "type" : "boolean"
+          },
+          "missedBenefit" : {
+            "$ref" : "#/components/schemas/MissedBenefit",
+            "description" : "놓친 혜택(REPORT-02). 비교 조건을 채우지 못하면 amount가 null이다."
+          },
+          "month" : {
+            "description" : "리포트 달(yyyy-MM)",
+            "example" : "2026-11",
+            "type" : "string"
+          },
+          "sourceSnapshotDate" : {
+            "description" : "카드 상품 원문 수집일 중 가장 오래된 날짜. 현재 약관 버전이나 지급 확정일이 아니다.",
+            "format" : "date",
+            "type" : "string"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/ReportSummary",
+            "description" : "월간 요약(REPORT-01)"
+          }
+        },
+        "type" : "object"
+      },
+      "NotificationSettingsRequest" : {
+        "properties" : {
+          "benefitAchieved" : {
+            "type" : "boolean"
+          },
+          "limitNearing" : {
+            "type" : "boolean"
+          },
+          "planChange" : {
+            "type" : "boolean"
+          },
+          "syncFailed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "benefitAchieved", "limitNearing", "planChange", "syncFailed" ],
+        "type" : "object"
+      },
+      "NotificationSettingsResponse" : {
+        "properties" : {
+          "benefitAchieved" : {
+            "type" : "boolean"
+          },
+          "limitNearing" : {
+            "type" : "boolean"
+          },
+          "planChange" : {
+            "type" : "boolean"
+          },
+          "syncFailed" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "OwnedCardResponse" : {
+        "properties" : {
+          "analysisStatus" : {
+            "enum" : [ "AVAILABLE", "UNAVAILABLE" ],
+            "type" : "string"
+          },
+          "cardCompany" : {
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "cardId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "type" : "string"
+          },
+          "cardProductId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardType" : {
+            "enum" : [ "CREDIT", "CHECK", "UNKNOWN" ],
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "maskedNumber" : {
+            "type" : "string"
+          },
+          "selected" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseTransactionResponse" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TransactionResponse"
+            },
+            "type" : "array"
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Parsed" : {
+        "description" : "서버가 받아들인 입력",
+        "properties" : {
+          "amount" : {
+            "description" : "결제 금액(원). 금액을 보내지 않아 RANGE 추천이면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "category" : {
+            "description" : "결제 업종",
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PasswordCodeRequest" : {
+        "properties" : {
+          "loginId" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "pattern" : "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "loginId" ],
+        "type" : "object"
+      },
+      "PasswordCodeResponse" : {
+        "properties" : {
+          "devCode" : {
+            "type" : "string"
+          },
+          "expiresIn" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "resendIn" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PasswordResetRequest" : {
+        "properties" : {
+          "newPassword" : {
+            "minLength" : 1,
+            "pattern" : "^(?=.*[A-Za-z])(?=.*\\d)[\\x21-\\x7E]{8,64}$",
+            "type" : "string"
+          },
+          "resetToken" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "newPassword", "resetToken" ],
+        "type" : "object"
+      },
+      "PasswordVerifyRequest" : {
+        "properties" : {
+          "code" : {
+            "minLength" : 1,
+            "pattern" : "^\\d{6}$",
+            "type" : "string"
+          },
+          "loginId" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "pattern" : "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "loginId" ],
+        "type" : "object"
+      },
+      "PasswordVerifyResponse" : {
+        "properties" : {
+          "resetToken" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PerformanceCondition" : {
+        "properties" : {
+          "annualSpendMinKrw" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "previousMonthMaxExclusiveKrw" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "previousMonthMinKrw" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "previousMonthRequirementStatus" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Period" : {
+        "properties" : {
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanAnalysisResponse" : {
+        "properties" : {
+          "analyzedMonths" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "categoryRatios" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryRatio"
+            },
+            "type" : "array"
+          },
+          "hasData" : {
+            "type" : "boolean"
+          },
+          "monthlyAverage" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "partial" : {
+            "type" : "boolean"
+          },
+          "suggestedBudget" : {
+            "$ref" : "#/components/schemas/SuggestedBudget"
+          },
+          "topCategory" : {
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanCardPerformance" : {
+        "description" : "전월실적 구간과 이번 달 실적. 구간은 혜택 규칙의 전월실적 조건에서 모은 값이라 혜택마다 다른 구간이 섞여 있을 수 있다.",
+        "properties" : {
+          "achievedTier" : {
+            "description" : "이번 달 사용 금액이 채운 가장 높은 구간 하한(원). 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "appliedTier" : {
+            "description" : "전월 사용 금액이 채운 가장 높은 구간 하한(원). 하나도 못 채웠거나 구간이 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "currentMonthAmount" : {
+            "description" : "이번 달 사용 금액(원). 다음 달 혜택의 구간을 정하는 값",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "currentMonthAmountExact" : {
+            "description" : "currentMonthAmount가 카드사의 실적 인정 금액과 같다고 볼 수 있는지. 실적 제외 조건(상품권, 세금, 공과금 등)을 금액에서 빼지 못하므로 항상 false",
+            "type" : "boolean"
+          },
+          "exclusionNotes" : {
+            "description" : "전월실적 산정에서 제외되는 조건(원문 문장). 실제 제외 금액은 반영되어 있지 않다.",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "nextTier" : {
+            "description" : "이번 달 사용 금액으로 아직 채우지 못한 가장 낮은 구간 하한(원). 모두 채웠거나 구간이 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "previousMonthSpend" : {
+            "description" : "전월 사용 금액(원). 이번 달 혜택의 구간을 정하는 값. 달력 월(직전 달 1일~말일) 기준 추정값이다.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "shortfallToNextTier" : {
+            "description" : "nextTier까지 남은 금액(원). nextTier가 null이면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "tiers" : {
+            "description" : "전월실적 구간 하한(원) 목록, 작은 것부터. 구간이 없으면 빈 목록",
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanCardTargetsResponse" : {
+        "description" : "월간 플랜의 카드별 상세(PLAN-02). 금액은 모두 원 단위 정수다. null은 '알 수 없음'이라 0원이나 '한도 없음'으로 보여 주면 안 된다. 실적·한도·혜택은 카드의 혜택 규칙으로 계산한 추정값이고 카드사가 알려 주는 값이 아니다.",
+        "properties" : {
+          "cards" : {
+            "description" : "플랜에 배분이 있는 카드만 담는다. 연결된 카드라도 이번 달 배분이 0원이면 목록에 없다. 연결된 모든 카드를 보여 주려면 GET /api/cards와 합쳐야 한다. 목표 금액이 큰 카드부터",
+            "items" : {
+              "$ref" : "#/components/schemas/CardDetail"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "description" : "플랜 대상 월(yyyy-MM)",
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "planId" : {
+            "description" : "플랜 ID",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanCategoriesResponse" : {
+        "description" : "업종별 사용계획(PLAN-03). 배분이 있는 업종만 업종 고정 순서로 담는다. 금액은 모두 원 단위 정수다.",
+        "properties" : {
+          "categories" : {
+            "description" : "업종별 배분. 배분이 없는 업종은 없다.",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryPlan"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "description" : "플랜 대상 월(yyyy-MM)",
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "planId" : {
+            "description" : "플랜 ID",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanChangesResponse" : {
+        "properties" : {
+          "changes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Change"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "planId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanChatConfirmRequest" : {
+        "properties" : {
+          "basePlanId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "proposedPlan" : {
+            "$ref" : "#/components/schemas/PlanCreateRequest"
+          },
+          "proposedPreference" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanChatConfirmResponse" : {
+        "properties" : {
+          "jobId" : {
+            "type" : "string"
+          },
+          "needsClarification" : {
+            "type" : "boolean"
+          },
+          "reply" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanChatRequest" : {
+        "properties" : {
+          "currentPlan" : {
+            "$ref" : "#/components/schemas/PlanCreateRequest"
+          },
+          "currentPreference" : {
+            "type" : "string"
+          },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlanChatTurn"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanChatResponse" : {
+        "properties" : {
+          "needsClarification" : {
+            "type" : "boolean"
+          },
+          "proposedPlan" : {
+            "$ref" : "#/components/schemas/PlanCreateRequest"
+          },
+          "proposedPreference" : {
+            "type" : "string"
+          },
+          "reply" : {
+            "type" : "string"
+          },
+          "requiresConfirmation" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanChatTurn" : {
+        "description" : "대화 한 번. role은 user 또는 assistant",
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanCreateRequest" : {
+        "properties" : {
+          "budget" : {
+            "$ref" : "#/components/schemas/Budget"
+          },
+          "month" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanImpact" : {
+        "description" : "이번 결제가 이번 달 월간 플랜의 그 카드·업종 목표에 미치는 영향. 읽기 전용이라 플랜은 바뀌지 않는다.",
+        "properties" : {
+          "category" : {
+            "description" : "결제 업종",
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "overTargetKrw" : {
+            "description" : "이번 결제로 목표를 넘기게 되는 금액(원). 넘기지 않으면 0",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "remainingAfterKrw" : {
+            "description" : "이번 결제 후 남은 목표(원). max(0, 목표 - 이미 쓴 금액 - 이번 결제)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "remainingBeforeKrw" : {
+            "description" : "이번 결제 전 남은 목표(원). max(0, 목표 - 이번 달 이미 쓴 금액)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "targetKrw" : {
+            "description" : "플랜이 이 카드로 이 업종에 쓰기로 한 이번 달 목표(원). 플랜에 이 카드·업종 배분이 없으면 0",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanJobStartResponse" : {
+        "properties" : {
+          "jobId" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanJobStatusResponse" : {
+        "properties" : {
+          "failureCode" : {
+            "type" : "string"
+          },
+          "failureReason" : {
+            "type" : "string"
+          },
+          "planId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "progress" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanMonthDraftResponse" : {
+        "properties" : {
+          "budget" : {
+            "$ref" : "#/components/schemas/Budget"
+          },
+          "planExists" : {
+            "type" : "boolean"
+          },
+          "previousMonth" : {
+            "type" : "string"
+          },
+          "previousMonthSpent" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "source" : {
+            "type" : "string"
+          },
+          "targetMonth" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanRecommendation" : {
+        "description" : "플랜 중심 카드. 추천 후보 중 이번 달 플랜에서 이 업종의 남은 목표가 가장 큰 카드. 남은 목표가 같으면 목표가 큰 카드, 그다음은 보유카드 ID가 작은 카드",
+        "properties" : {
+          "benefitRatePercent" : {
+            "description" : "이번 결제 금액 대비 예상 혜택의 비율(%, 소수 둘째 자리까지)",
+            "format" : "double",
+            "type" : "number"
+          },
+          "cardCompany" : {
+            "description" : "카드사",
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "cardId" : {
+            "description" : "보유카드 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "description" : "카드 이름",
+            "type" : "string"
+          },
+          "cardProductId" : {
+            "description" : "카드 상품 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "confirmedOnly" : {
+            "description" : "사람이 원문과 대조해 확인한 규칙만 썼는지",
+            "type" : "boolean"
+          },
+          "expectedBenefit" : {
+            "description" : "이번 결제 1건으로 늘어나는 예상 혜택. 계산되는 혜택이 없으면 0",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "imageUrl" : {
+            "description" : "카드 이미지 주소. 모르면 null",
+            "type" : [ "string", "null" ]
+          },
+          "message" : {
+            "description" : "화면에 보여줄 안내 문구",
+            "type" : "string"
+          },
+          "planImpact" : {
+            "$ref" : "#/components/schemas/PlanImpact",
+            "description" : "이 카드로 결제했을 때 남은 목표의 변화"
+          },
+          "reasons" : {
+            "description" : "추천 이유. 서버가 정한 고정 문구이고 숫자는 서버가 계산한 값",
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "rewardUnit" : {
+            "description" : "혜택 단위. KRW(원) 또는 POINT(포인트)",
+            "enum" : [ "KRW", "POINT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlanResponse" : {
+        "description" : "사용자에게 보여줄 월간 플랜. 금액은 모두 원 단위 정수다.",
+        "properties" : {
+          "additionalBenefit" : {
+            "description" : "expectedBenefit - baselineBenefit(원). 비교할 기준이 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "baselineBenefit" : {
+            "description" : "지금처럼 쓸 때의 예상 혜택(HABIT 플랜의 예상 혜택, 원). HABIT 플랜이 없으면 null. 0으로 내리면 '추가 혜택 전부'로 잘못 보이기 때문이다.",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "cardTargets" : {
+            "description" : "카드별 목표 사용금액. 금액이 큰 카드부터이고 카드 번호는 담지 않는다.",
+            "items" : {
+              "$ref" : "#/components/schemas/CardTarget"
+            },
+            "type" : "array"
+          },
+          "confirmedBudget" : {
+            "$ref" : "#/components/schemas/Budget",
+            "description" : "예정지출을 얹기 전 사용자가 확정한 업종별 예산. 챗봇 수정안의 출발점이다."
+          },
+          "expectedBenefit" : {
+            "description" : "이 플랜의 예상 혜택(원). 리포트 summary.expectedBenefit과 같은 값",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "month" : {
+            "description" : "플랜 대상 월(yyyy-MM)",
+            "example" : "2026-12",
+            "type" : "string"
+          },
+          "planId" : {
+            "description" : "플랜 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "recalculationJobId" : {
+            "description" : "승인 거래를 반영해 남은 기간의 플랜을 다시 계산하는 중이면 그 작업 ID, 아니면 null. 화면은 GET /api/plans/jobs/{jobId}로 진행 상태를 보고 끝나면 플랜을 다시 조회한다.",
+            "type" : [ "string", "null" ]
+          },
+          "recommendationPreference" : {
+            "description" : "확정된 추천 방향",
+            "enum" : [ "MONTHLY_PLAN", "IMMEDIATE_DISCOUNT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlannedExpenseRequest" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "budgetMethod" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "installmentMonths" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlannedExpenseResponse" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "budgetMethod" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : "string"
+          },
+          "expenseId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "installmentMonths" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "monthlyAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlannedExpensesResponse" : {
+        "properties" : {
+          "expenses" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlannedExpenseResponse"
+            },
+            "type" : "array"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/PlannedExpensesSummary"
+          }
+        },
+        "type" : "object"
+      },
+      "PlannedExpensesSummary" : {
+        "description" : "이번 달에 반영되는 예정지출 금액의 반영 방식별 합계(원)",
+        "properties" : {
+          "extra" : {
+            "description" : "EXTRA(예산 밖 추가 지출) 합계(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "total" : {
+            "description" : "두 합계의 합(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "withinBudget" : {
+            "description" : "WITHIN_BUDGET(기존 예산 안에서 조정) 합계(원)",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "ProfileResponse" : {
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RangeOption" : {
+        "description" : "금액 구간 하나와 그 구간에서 가장 유리한 카드",
+        "properties" : {
+          "amount" : {
+            "description" : "구간을 대표하는 금액(원). 이 금액으로 계산했다.",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "best" : {
+            "description" : "평소 결제 금액이 든 구간인지. 최근 3개월 그 업종의 결제 한 건 평균으로 정하고, 거래가 없으면 모두 false",
+            "type" : "boolean"
+          },
+          "card" : {
+            "$ref" : "#/components/schemas/RecommendationComparison",
+            "description" : "그 구간에서 가장 유리한 카드"
+          },
+          "label" : {
+            "description" : "구간 이름(예: '10,000원 이하')",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ReasonAmount" : {
+        "description" : "놓친 원인과 그 금액",
+        "properties" : {
+          "amount" : {
+            "description" : "그 원인으로 놓친 금액(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reason" : {
+            "description" : "원인 코드",
+            "enum" : [ "PERFORMANCE_SHORT", "LIMIT_REACHED", "OTHER_CARD", "UNKNOWN" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RecommendationChatRequest" : {
+        "properties" : {
+          "confirmedCategory" : {
+            "type" : "string"
+          },
+          "history" : {
+            "items" : {
+              "$ref" : "#/components/schemas/RecommendationChatTurn"
+            },
+            "type" : "array"
+          },
+          "inStoreDirect" : {
+            "type" : "boolean"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RecommendationChatResponse" : {
+        "properties" : {
+          "answerMode" : {
+            "type" : "string"
+          },
+          "merchantName" : {
+            "type" : "string"
+          },
+          "needsClarification" : {
+            "type" : "boolean"
+          },
+          "recommendation" : {
+            "$ref" : "#/components/schemas/ManualRecommendationResponse"
+          },
+          "reply" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RecommendationChatTurn" : {
+        "description" : "대화 한 번. role은 user 또는 assistant",
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RecommendationComparison" : {
+        "description" : "카드 한 장과 이번 결제의 예상 혜택. 대안 카드와 금액 구간별 추천에 쓴다.",
+        "properties" : {
+          "cardCompany" : {
+            "description" : "카드사",
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "cardId" : {
+            "description" : "보유카드 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardName" : {
+            "description" : "카드 이름",
+            "type" : "string"
+          },
+          "cardProductId" : {
+            "description" : "카드 상품 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "expectedBenefit" : {
+            "description" : "이번 결제로 늘어나는 예상 혜택(단위는 rewardUnit)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "imageUrl" : {
+            "description" : "카드 이미지 주소. 모르면 null",
+            "type" : [ "string", "null" ]
+          },
+          "rewardUnit" : {
+            "description" : "혜택 단위. KRW(원) 또는 POINT(포인트)",
+            "enum" : [ "KRW", "POINT" ],
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RecommendationPerformance" : {
+        "description" : "이번 달 실적. 카드의 전월실적 구간(다음 달 혜택의 구간이 된다)을 기준으로 하고, 실적 제외 조건은 금액에서 빼지 못해 사용 금액 그대로다.",
+        "properties" : {
+          "monthSpendKrw" : {
+            "description" : "이번 결제를 반영한 이번 달 사용 금액(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "nextTierKrw" : {
+            "description" : "아직 채우지 못한 가장 낮은 실적 구간(원). 모두 채웠으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "remainingKrw" : {
+            "description" : "다음 구간까지 남은 금액(원). 모두 채웠으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "RefreshTokenRequest" : {
+        "properties" : {
+          "refreshToken" : {
+            "minLength" : 1,
+            "type" : "string"
+          }
+        },
+        "required" : [ "refreshToken" ],
+        "type" : "object"
+      },
+      "ReportComparison" : {
+        "description" : "재배분·과거 비교(REPORT-03). PRE_JOIN은 O-A, POST_JOIN은 B가 있으면 O-B를 비교한다.",
+        "properties" : {
+          "actualBenefit" : {
+            "description" : "실제 사용 카드 기준 혜택(A). 비교할 수 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "additionalBenefit" : {
+            "description" : "기준 대비 추가로 받을 수 있었던 혜택. 비교할 수 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "basis" : {
+            "description" : "비교의 기준. 실제 사용(ACTUAL) 또는 가입 전 습관(HABIT)",
+            "enum" : [ "ACTUAL", "HABIT" ],
+            "type" : "string"
+          },
+          "cardBasis" : {
+            "description" : "비교에 쓴 카드의 기준. 현재 연결된 카드 기준(CURRENT_CONNECTED_CARDS)",
+            "type" : "string"
+          },
+          "cardTransitions" : {
+            "description" : "카드 간 이동 요약",
+            "items" : {
+              "$ref" : "#/components/schemas/CardTransition"
+            },
+            "type" : "array"
+          },
+          "categories" : {
+            "description" : "업종별 비교. 가맹점을 확인하지 못한 거래(기타)는 빠진다.",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryComparison"
+            },
+            "type" : "array"
+          },
+          "habitBenefit" : {
+            "description" : "가입 전 사용 습관 기준 혜택(B). 계산할 수 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "improvementRate" : {
+            "description" : "개선율(%). 가입 후(POST_JOIN)이고 가입 전 습관(B)이 있을 때만 서버가 계산하고, 그 밖에는 null이다. 가입 전(PRE_JOIN)은 앱이 (O - A) / A로 계산한다.",
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "maximumProven" : {
+            "description" : "최대 혜택이 증명됐는지. optimizationStatus가 OPTIMAL일 때만 true",
+            "type" : "boolean"
+          },
+          "mode" : {
+            "description" : "가입 전 달이면 PRE_JOIN, 가입 후 달이면 POST_JOIN",
+            "enum" : [ "PRE_JOIN", "POST_JOIN" ],
+            "type" : "string"
+          },
+          "note" : {
+            "description" : "비교에 대한 안내 문구. 앱은 비교 금액을 숨길 때만 보여 준다.",
+            "type" : [ "string", "null" ]
+          },
+          "optimizationStatus" : {
+            "description" : "재배분 계산 상태. OPTIMAL이면 최대 혜택이 증명된 것이고 FEASIBLE은 실행 가능한 해이다.",
+            "type" : "string"
+          },
+          "reallocatedBenefit" : {
+            "description" : "같은 소비를 다시 배분했을 때의 혜택(O). 비교할 수 없으면 null",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "ReportMonthsResponse" : {
+        "description" : "리포트를 볼 수 있는 달",
+        "properties" : {
+          "defaultMonth" : {
+            "description" : "처음 보여줄 달. 위 범위에서 가장 최근의 지난달이고 지난달이 없으면 이번 달. 거래가 없으면 null",
+            "example" : "2026-11",
+            "type" : [ "string", "null" ]
+          },
+          "months" : {
+            "description" : "유효한 거래가 있는 달(yyyy-MM). 최근 달부터이고 이번 달도 포함하며, 아직 오지 않은 달은 없다. 가입 월(KST) 직전 달부터만 담는다(12월 가입이면 11월, 12월).",
+            "example" : [ "2026-12", "2026-11" ],
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ReportSummary" : {
+        "description" : "월간 요약(REPORT-01)",
+        "properties" : {
+          "bestCard" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CardBenefit"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "혜택이 가장 큰 카드. 혜택이 없으면 null"
+          },
+          "bestCategory" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/CategoryBenefit"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "혜택이 가장 큰 업종. 혜택이 없으면 null"
+          },
+          "cards" : {
+            "description" : "거래가 있는 카드별 혜택. 혜택이 큰 순서이고 같으면 사용액이 큰 카드, 그다음 카드 ID 순",
+            "items" : {
+              "$ref" : "#/components/schemas/CardBenefit"
+            },
+            "type" : "array"
+          },
+          "categories" : {
+            "description" : "거래가 있는 업종별 혜택. 순서 규칙은 카드와 같다",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryBenefit"
+            },
+            "type" : "array"
+          },
+          "expectedBenefit" : {
+            "description" : "그 달 월간 플랜의 예상 혜택(GET /api/plans의 expectedBenefit, 마지막 버전). 그 달에 플랜이 없으면 null이고 이때 달성률 도넛과 보조 금액을 숨긴다. 같은 소비를 다시 배분한 혜택은 comparison.reallocatedBenefit이다.",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          },
+          "nextMonthAdjustments" : {
+            "description" : "다음 달 예산 조정 제안(1천 원 단위, 업종 전체). 조건이 맞지 않으면 빈 목록",
+            "items" : {
+              "$ref" : "#/components/schemas/BudgetAdjustment"
+            },
+            "type" : "array"
+          },
+          "nextMonthProposedBudget" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Budget"
+            }, {
+              "type" : "null"
+            } ],
+            "description" : "새 달 플랜 화면에 선택적으로 적용할 전체 업종 제안 예산. 없으면 null"
+          },
+          "receivedBenefit" : {
+            "description" : "실제 사용한 카드 기준의 예상 혜택(A). 계산한 거래가 하나도 없으면 null('계산할 수 없어요'), 0은 확인된 0원. 가맹점을 확인하지 못한 거래의 추정은 더하지 않는다.",
+            "format" : "int64",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "Result" : {
+        "properties" : {
+          "cardCompany" : {
+            "enum" : [ "KB", "HYUNDAI", "NH", "CITI", "WOORI", "BC", "SHINHAN" ],
+            "type" : "string"
+          },
+          "cardCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "connectionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "failureCode" : {
+            "type" : "string"
+          },
+          "failureReason" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "transactions" : {
+            "$ref" : "#/components/schemas/TransactionCollection"
+          }
+        },
+        "type" : "object"
+      },
+      "SelectCardsRequest" : {
+        "properties" : {
+          "cardIds" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "minItems" : 1,
+            "type" : "array"
+          }
+        },
+        "required" : [ "cardIds" ],
+        "type" : "object"
+      },
+      "SignupRequest" : {
+        "properties" : {
+          "loginId" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "pattern" : "^[^@\\s]+@[^@\\s.]+(\\.[^@\\s.]+)+$",
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "minLength" : 1,
+            "pattern" : "^(?=.*[A-Za-z])(?=.*\\d)[\\x21-\\x7E]{8,64}$",
+            "type" : "string"
+          },
+          "phoneNumber" : {
+            "minLength" : 1,
+            "pattern" : "^01[016789][- ]?\\d{3,4}[- ]?\\d{4}$",
+            "type" : "string"
+          },
+          "termsAgreed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "loginId", "name", "password", "phoneNumber" ],
+        "type" : "object"
+      },
+      "SuggestedBudget" : {
+        "properties" : {
+          "byCategory" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryAmount"
+            },
+            "type" : "array"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "TokenPair" : {
+        "properties" : {
+          "accessToken" : {
+            "type" : "string"
+          },
+          "accessTokenExpiresIn" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "refreshToken" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TransactionCollection" : {
+        "properties" : {
+          "collectedFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "collectedTo" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "savedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "unmatchedCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "TransactionComparison" : {
+        "description" : "거래 한 건의 실제 카드와 재배분 카드 비교",
+        "properties" : {
+          "actualBenefit" : {
+            "description" : "실제 카드로 받는 혜택(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "actualBenefitByRule" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "description" : "실제 카드에서 적용한 혜택 규칙 ID별 금액",
+            "type" : "object"
+          },
+          "actualCardId" : {
+            "description" : "실제로 결제한 보유카드 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "approvedAt" : {
+            "description" : "승인일시(KST)",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "category" : {
+            "description" : "화면용 업종",
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "difference" : {
+            "description" : "재배분 혜택 - 실제 혜택(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "merchantName" : {
+            "description" : "가맹점명",
+            "type" : [ "string", "null" ]
+          },
+          "reallocatedBenefit" : {
+            "description" : "재배분 카드로 받는 혜택(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "reallocatedBenefitByRule" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "description" : "재배분 카드에서 적용한 혜택 규칙 ID별 금액",
+            "type" : "object"
+          },
+          "reallocatedCardId" : {
+            "description" : "재배분했을 때의 보유카드 ID",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "spendAmount" : {
+            "description" : "순사용액(원)",
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "transactionId" : {
+            "description" : "거래 ID",
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "TransactionResponse" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "approvedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "autoCategory" : {
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "benefitAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "canceledAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cardId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "category" : {
+            "enum" : [ "DINING", "CAFE", "CONVENIENCE_STORE", "SHOPPING", "TRANSPORT", "FUEL_VEHICLE", "LIFE_HEALTH", "TELECOM_SUBSCRIPTION", "CULTURE_TRAVEL", "EDUCATION", "ETC" ],
+            "type" : "string"
+          },
+          "categoryEdited" : {
+            "type" : "boolean"
+          },
+          "installmentMonths" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "merchantName" : {
+            "type" : "string"
+          },
+          "netAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "overseas" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "enum" : [ "APPROVED", "PARTIALLY_CANCELED", "CANCELED" ],
+            "type" : "string"
+          },
+          "transactionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "TransactionSummaryResponse" : {
+        "properties" : {
+          "benefitAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "canceledAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "cards" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CardSummary"
+            },
+            "type" : "array"
+          },
+          "categories" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CategorySummary"
+            },
+            "type" : "array"
+          },
+          "collectedFrom" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "from" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "partial" : {
+            "type" : "boolean"
+          },
+          "period" : {
+            "type" : "string"
+          },
+          "to" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "totalAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "transactionCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateNameRequest" : {
+        "properties" : {
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
+        "type" : "object"
+      },
+      "WithdrawalRequest" : {
+        "properties" : {
+          "agreed" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "agreed" ],
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "description" : "로그인(POST /api/auth/login)으로 받은 accessToken을 입력한다. 'Bearer '는 붙이지 않는다. 만료되면(AUTH-004) 재발급(POST /api/auth/reissue)으로 새 토큰을 받는다.",
+        "scheme" : "bearer",
+        "type" : "http"
+      }
+    }
+  },
+  "info" : {
+    "description" : "RichReach 백엔드 API 명세",
+    "title" : "RichReach API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/auth/check-id" : {
+      "post" : {
+        "operationId" : "checkId",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CheckIdRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCheckIdResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/find-email" : {
+      "post" : {
+        "operationId" : "findEmail",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FindEmailRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseFindEmailResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "account-recovery-controller" ]
+      }
+    },
+    "/api/auth/login" : {
+      "post" : {
+        "operationId" : "login",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTokenPair"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/password" : {
+      "patch" : {
+        "operationId" : "resetPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "account-recovery-controller" ]
+      }
+    },
+    "/api/auth/password/code" : {
+      "post" : {
+        "operationId" : "sendCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordCodeRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePasswordCodeResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "account-recovery-controller" ]
+      }
+    },
+    "/api/auth/password/verify" : {
+      "post" : {
+        "operationId" : "verifyCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordVerifyRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePasswordVerifyResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "account-recovery-controller" ]
+      }
+    },
+    "/api/auth/reissue" : {
+      "post" : {
+        "operationId" : "reissue",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RefreshTokenRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTokenPair"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/auth/signup" : {
+      "post" : {
+        "operationId" : "signup",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SignupRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTokenPair"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "security" : [ ],
+        "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/benefits/meta" : {
+      "get" : {
+        "operationId" : "meta",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseBenefitMetaResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "benefit-meta-controller" ]
+      }
+    },
+    "/api/card-companies" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCardCompanyResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "card-company-controller" ]
+      }
+    },
+    "/api/cards" : {
+      "get" : {
+        "operationId" : "list_2",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListOwnedCardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owned-card-controller" ]
+      }
+    },
+    "/api/cards/catalog/evidence" : {
+      "post" : {
+        "operationId" : "catalogEvidence",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CardEvidenceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCardEvidenceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "card-benefit-controller" ]
+      }
+    },
+    "/api/cards/selection" : {
+      "put" : {
+        "operationId" : "select",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SelectCardsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListOwnedCardResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owned-card-controller" ]
+      }
+    },
+    "/api/cards/{cardId}/benefits" : {
+      "get" : {
+        "operationId" : "benefits",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cardId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCardBenefitsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "card-benefit-controller" ]
+      }
+    },
+    "/api/cards/{cardId}/evidence" : {
+      "post" : {
+        "operationId" : "evidence",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cardId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CardEvidenceRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCardEvidenceResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "card-benefit-controller" ]
+      }
+    },
+    "/api/cards/{cardId}/settings" : {
+      "get" : {
+        "operationId" : "settings",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "cardId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCardSettingsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "owned-card-controller" ]
+      }
+    },
+    "/api/connections" : {
+      "get" : {
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListConnectionSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "connection-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectionCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "connection-controller" ]
+      }
+    },
+    "/api/connections/agreements" : {
+      "post" : {
+        "operationId" : "agree",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectionAgreementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseConnectionAgreementResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "connection-controller" ]
+      }
+    },
+    "/api/connections/sync" : {
+      "post" : {
+        "operationId" : "startSync",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectionSyncRequest"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseConnectionSyncStartResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "connection-controller" ]
+      }
+    },
+    "/api/connections/sync/{jobId}" : {
+      "get" : {
+        "operationId" : "syncStatus",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "jobId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseConnectionSyncStatusResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "connection-controller" ]
+      }
+    },
+    "/api/connections/{accountId}" : {
+      "delete" : {
+        "operationId" : "disconnect",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "connection-controller" ]
+      }
+    },
+    "/api/connections/{accountId}/auto-sync" : {
+      "put" : {
+        "operationId" : "changeAutoSync",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AutoSyncRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseAutoSyncResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "connection-controller" ]
+      }
+    },
+    "/api/connections/{accountId}/retry" : {
+      "post" : {
+        "operationId" : "retry",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConnectionRetryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseConnectionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "connection-controller" ]
+      }
+    },
+    "/api/planned-expenses" : {
+      "get" : {
+        "operationId" : "listPlannedExpenses",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlannedExpensesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planned-expense-controller" ]
+      },
+      "post" : {
+        "operationId" : "createPlannedExpense",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlannedExpenseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlannedExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planned-expense-controller" ]
+      }
+    },
+    "/api/planned-expenses/{expenseId}" : {
+      "delete" : {
+        "operationId" : "deletePlannedExpense",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planned-expense-controller" ]
+      },
+      "put" : {
+        "operationId" : "updatePlannedExpense",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "expenseId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlannedExpenseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlannedExpenseResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "planned-expense-controller" ]
+      }
+    },
+    "/api/plans" : {
+      "get" : {
+        "description" : "그 달의 가장 최신 버전 플랜을 돌려준다. 읽기 전용이다. 오류: 400 COMMON-400(월 없음 또는 형식 오류), 404 PLAN-001(그 달의 플랜 없음).",
+        "operationId" : "monthly",
+        "parameters" : [ {
+          "description" : "플랜 달(yyyy-MM)",
+          "example" : "2026-12",
+          "in" : "query",
+          "name" : "month",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "그 달에 보여줄 월간 플랜",
+        "tags" : [ "월간 플랜" ]
+      },
+      "post" : {
+        "description" : "작업을 시작하고 바로 jobId를 돌려준다. 진행 상태는 GET /api/plans/jobs/{jobId}로 조회한다. 이미 그 달의 플랜이 있으면 409(PLAN-004)이므로, 다시 계산하려면 PUT /api/plans/budget을 쓴다. 오류: 400 COMMON-400(월 형식), 400 PLAN-003(예산이 올바르지 않음), 400 PLAN-006(분석 대상 카드 없음), 409 PLAN-004(플랜이 이미 있음), 409 PLAN-005(다른 요청의 생성이 진행 중).",
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanJobStartResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "월간 플랜 생성 시작(비동기)",
+        "tags" : [ "월간 플랜" ]
+      }
+    },
+    "/api/plans/analysis" : {
+      "get" : {
+        "operationId" : "analysis",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "period",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanAnalysisResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-analysis-controller" ]
+      }
+    },
+    "/api/plans/budget" : {
+      "put" : {
+        "description" : "이번 달 소비예산을 고치고 새 예산으로 남은 기간의 플랜을 다시 계산한다. 같은 예산으로 보내도 새 플랜 버전으로 다시 계산된다. 이미 쓴 금액은 그 카드에 고정되고 변경 기록에 남는다. jobId를 바로 돌려주며 진행 상태는 GET /api/plans/jobs/{jobId}로 조회한다. 오류: 400 COMMON-400(월 형식이거나 이번 달이 아님), 400 PLAN-003, 400 PLAN-006, 404 PLAN-001(그 달의 플랜 없음, 처음 만들 때는 POST /api/plans), 409 PLAN-005(다른 재계산 진행 중).",
+        "operationId" : "updateBudget",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanJobStartResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "이번 달 예산 수정과 플랜 재계산 시작(비동기)",
+        "tags" : [ "월간 플랜" ]
+      }
+    },
+    "/api/plans/changes/{changeId}/confirm" : {
+      "patch" : {
+        "operationId" : "confirmChange",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "changeId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseChange"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "월간 플랜" ]
+      }
+    },
+    "/api/plans/chat/confirm" : {
+      "post" : {
+        "operationId" : "confirm",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanChatConfirmRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanChatConfirmResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-chat-controller" ]
+      }
+    },
+    "/api/plans/chat/preview" : {
+      "post" : {
+        "operationId" : "preview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanChatRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanChatResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "plan-chat-controller" ]
+      }
+    },
+    "/api/plans/jobs/{jobId}" : {
+      "get" : {
+        "operationId" : "status",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "jobId",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanJobStatusResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "월간 플랜" ]
+      }
+    },
+    "/api/plans/month-draft" : {
+      "get" : {
+        "operationId" : "monthDraft",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanMonthDraftResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "월간 플랜" ]
+      }
+    },
+    "/api/plans/{planId}/card-targets" : {
+      "get" : {
+        "description" : "카드마다 목표와 이번 달 사용 금액, 전월실적 구간, 월 혜택 한도, 업종별 사용 금액을 준다. 플랜에 배분이 있는 카드만 담기 때문에 이번 달 배분이 0원인 연결 카드는 목록에 없다. 실적·한도·혜택은 카드의 혜택 규칙으로 계산한 추정값이고 알 수 없는 값은 null이다. 오류: 404 PLAN-001(없거나 다른 사용자의 플랜).",
+        "operationId" : "cardTargets",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanCardTargetsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "플랜의 카드별 상세(PLAN-02)",
+        "tags" : [ "월간 플랜" ]
+      }
+    },
+    "/api/plans/{planId}/categories" : {
+      "get" : {
+        "description" : "배분이 있는 업종만 업종 고정 순서로 돌려준다. 오류: 404 PLAN-001(없거나 다른 사용자의 플랜).",
+        "operationId" : "categories",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanCategoriesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "플랜의 업종별 사용계획",
+        "tags" : [ "월간 플랜" ]
+      }
+    },
+    "/api/plans/{planId}/categories/{category}" : {
+      "get" : {
+        "operationId" : "category",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "category",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseCategoryPlan"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "월간 플랜" ]
+      }
+    },
+    "/api/plans/{planId}/changes" : {
+      "get" : {
+        "operationId" : "changes",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "planId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePlanChangesResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "월간 플랜" ]
+      }
+    },
+    "/api/recommendations/chat" : {
+      "post" : {
+        "description" : "자연어 질문을 해석한 뒤 검증된 금액·업종으로 수동 추천을 실행한다. 저장은 하지 않는다. history는 최근 10개만 보내며 서버에 저장하지 않는다.",
+        "operationId" : "chat",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RecommendationChatRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseRecommendationChatResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "자연어 질문으로 카드 추천",
+        "tags" : [ "카드 추천" ]
+      }
+    },
+    "/api/recommendations/manual" : {
+      "post" : {
+        "description" : "분석 대상으로 고른 보유카드끼리 이번 결제 1건으로 늘어나는 혜택을 비교한다. 카드, 금액, 순위는 서버가 계산하고 아무것도 저장하지 않는다. 가맹점이 지정된 혜택(대형마트 등)은 가맹점명(merchantName)이 규칙의 이름과 정확히 같을 때 계산하고, 오프라인 직접결제 조건이 있는 혜택은 inStoreDirect가 true일 때만 계산한다. type=CARD: 늘어나는 혜택이 양수인 카드가 있음(card가 가장 유리한 카드, alternatives가 다음 카드). type=RANGE: 금액을 보내지 않아 금액 구간별 추천. type=TEXT: 확인된 규칙으로는 추가 혜택을 확인하지 못함(혜택이 없다는 뜻이 아님). 오류: 400 RECOMMEND-001(업종이 없거나 지원하지 않는 값, 금액이 1~100,000,000원이 아님, 분석 대상 카드 없음).",
+        "operationId" : "manual",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ManualRecommendationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseManualRecommendationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "금액과 업종을 직접 골라 카드 추천(수동 입력)",
+        "tags" : [ "카드 추천" ]
+      }
+    },
+    "/api/reports" : {
+      "get" : {
+        "description" : "요약(REPORT-01), 재배분·과거 비교(REPORT-03), 놓친 혜택(REPORT-02)을 한 번에 돌려준다. month가 없거나 형식이 틀리거나 아직 오지 않은 달이면 400(COMMON-400)이다. 유효한 거래가 없거나 달 목록에 없는 달(가입 월 직전 달보다 이전)이면 data가 null이다. 혜택이 null이면 '계산할 수 없음'이고 0원과 다르다.",
+        "operationId" : "report",
+        "parameters" : [ {
+          "description" : "리포트 달(yyyy-MM)",
+          "example" : "2026-11",
+          "in" : "query",
+          "name" : "month",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseMonthlyReportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "그 달의 월간 리포트",
+        "tags" : [ "리포트" ]
+      }
+    },
+    "/api/reports/months" : {
+      "get" : {
+        "description" : "유효한 거래가 있는 달(yyyy-MM)을 최근 달부터 돌려준다. 이번 달도 포함하고 가입 월(KST) 직전 달부터만 담는다. defaultMonth는 처음 보여줄 달로, 가장 최근의 지난달이고 지난달이 없으면 이번 달이다. 거래가 없으면 null이다.",
+        "operationId" : "months",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseReportMonthsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "리포트를 볼 수 있는 달 목록",
+        "tags" : [ "리포트" ]
+      }
+    },
+    "/api/transactions" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "period",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cardId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cardScope",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "includeCanceled",
+          "required" : false,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponsePageResponseTransactionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transaction-controller" ]
+      }
+    },
+    "/api/transactions/demo" : {
+      "post" : {
+        "description" : "richreach.demo-payment.enabled(DEMO_PAYMENT_ENABLED)가 켜진 서버에만 있는 시연용 API다. 운영 서버에는 없다. 거래로 저장하고 이번 달 플랜을 다시 계산한다.",
+        "operationId" : "pay",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemoPaymentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTransactionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "시연용 결제 한 건 저장",
+        "tags" : [ "demo-payment-controller" ]
+      }
+    },
+    "/api/transactions/summary" : {
+      "get" : {
+        "operationId" : "summary",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "period",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "month",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cardScope",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTransactionSummaryResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transaction-controller" ]
+      }
+    },
+    "/api/transactions/{transactionId}" : {
+      "get" : {
+        "operationId" : "detail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "transactionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTransactionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transaction-controller" ]
+      }
+    },
+    "/api/transactions/{transactionId}/category" : {
+      "delete" : {
+        "operationId" : "resetCategory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "transactionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTransactionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transaction-controller" ]
+      },
+      "patch" : {
+        "operationId" : "changeCategory",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "transactionId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChangeCategoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseTransactionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transaction-controller" ]
+      }
+    },
+    "/api/users/me" : {
+      "delete" : {
+        "operationId" : "withdraw",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WithdrawalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      },
+      "get" : {
+        "operationId" : "me",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseProfileResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      },
+      "patch" : {
+        "operationId" : "rename",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateNameRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseProfileResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      }
+    },
+    "/api/users/me/notification-settings" : {
+      "get" : {
+        "operationId" : "get",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseNotificationSettingsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notification-settings-controller" ]
+      },
+      "put" : {
+        "operationId" : "save",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NotificationSettingsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseNotificationSettingsResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "notification-settings-controller" ]
+      }
+    }
+  },
+  "security" : [ {
+    "bearerAuth" : [ ]
+  } ],
+  "servers" : [ {
+    "description" : "Generated server url",
+    "url" : "http://localhost:8080"
+  } ],
+  "tags" : [ {
+    "description" : "월간 플랜 생성·재계산·조회(PLAN-01~03). 로그인이 필요하다.",
+    "name" : "월간 플랜"
+  }, {
+    "description" : "결제 전 카드 추천. 읽기 전용이라 거래나 월간 플랜을 바꾸지 않는다. 로그인이 필요하다.",
+    "name" : "카드 추천"
+  }, {
+    "description" : "월간 리포트(REPORT-01~03). 로그인이 필요하다.",
+    "name" : "리포트"
+  } ]
+}

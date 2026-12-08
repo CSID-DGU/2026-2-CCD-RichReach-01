@@ -22,9 +22,15 @@ abstract final class ApiConfig {
     defaultValue: true,
   );
 
+  /// 카드 추천 결과에 시연용 "이 카드로 결제하기" 버튼을 보여줄지. 끄려면 `DEMO_PAYMENT=false`.
+  static const demoPaymentEnabled = bool.fromEnvironment(
+    'DEMO_PAYMENT',
+    defaultValue: true,
+  );
+
   static const connectTimeout = Duration(seconds: 10);
 
-  /// 응답을 기다리는 시간. 카드 연결·플랜 생성처럼 오래 걸리는 일은 상태 조회로 나눈다 (온보딩 문서 Q2).
+  /// 응답을 기다리는 시간. 카드 연결·플랜 생성처럼 오래 걸리는 일은 상태 조회로 나눈다 (API 질문 Q2).
   static const receiveTimeout = Duration(seconds: 20);
 }
 
@@ -36,6 +42,10 @@ abstract final class ApiPaths {
   static const login = '/api/auth/login';
   static const reissue = '/api/auth/reissue';
   static const logout = '/api/auth/logout';
+  // 회원 탈퇴 (#304)
+  static const userMe = '/api/users/me';
+  // 알림 설정 (#390)
+  static const notificationSettings = '/api/users/me/notification-settings';
 
   // 계정 찾기 (#122)
   static const findEmail = '/api/auth/find-email';
@@ -54,9 +64,40 @@ abstract final class ApiPaths {
   // 거래 (#167, #168)
   static const transactions = '/api/transactions';
   static const transactionSummary = '/api/transactions/summary';
+  static const reports = '/api/reports';
+  static const reportMonths = '/api/reports/months';
+  // 혜택 자료 기준일 (#388)
+  static const benefitMeta = '/api/benefits/meta';
+  // 시연용 결제 (백엔드 요청 중)
+  static const demoPayment = '/api/transactions/demo';
   // 소비 분석·예산 추천 (#192)
   static const planAnalysis = '/api/plans/analysis';
+  // 플랜 생성 (#204)
+  static const plans = '/api/plans';
+  // 새 달 예산 초안 (#312)
+  static const planMonthDraft = '/api/plans/month-draft';
+  // 결제 전 카드 추천 (#278)
+  static const recommendationManual = '/api/recommendations/manual';
+  static const recommendationChat = '/api/recommendations/chat';
+  static const plannedExpenses = '/api/planned-expenses';
+  static String plannedExpense(String id) => '/api/planned-expenses/$id';
+  static String planJob(String jobId) => '/api/plans/jobs/$jobId';
+  static String planCategories(int planId) => '/api/plans/$planId/categories';
+  static String planCategory(int planId, String category) =>
+      '/api/plans/$planId/categories/$category';
+  static const planBudget = '/api/plans/budget';
+  static String planChanges(int planId) => '/api/plans/$planId/changes';
+  static String planChangeConfirm(int changeId) =>
+      '/api/plans/changes/$changeId/confirm';
+  static String planCardTargets(int planId) =>
+      '/api/plans/$planId/card-targets';
+  static String cardBenefits(int productId) => '/api/cards/$productId/benefits';
 
+  static String connection(String connectionId) =>
+      '/api/connections/$connectionId';
+  static String connectionAutoSync(String connectionId) =>
+      '/api/connections/$connectionId/auto-sync';
+  static String cardSettings(String cardId) => '/api/cards/$cardId/settings';
   static String connectionSyncJob(String jobId) =>
       '/api/connections/sync/${Uri.encodeComponent(jobId)}';
 }

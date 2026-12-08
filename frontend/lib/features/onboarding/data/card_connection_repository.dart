@@ -39,7 +39,7 @@ const additionalAuthRequiredCode = 'CONN-009';
 /// 백엔드 카드 연결 API.
 /// - 인증: `POST /api/connections` (카드사마다)
 /// - 동기화: `POST /api/connections/sync`로 시작하고 `GET /api/connections/sync/{jobId}`를
-///   [pollInterval]마다 조회한다 (온보딩 문서 Q2). 서버가 5분 뒤 시간 초과로 끝내므로 [maxWait]까지만 기다린다.
+///   [pollInterval]마다 조회한다 (API 질문 Q2). 서버가 5분 뒤 시간 초과로 끝내므로 [maxWait]까지만 기다린다.
 class ApiCardConnectionRepository implements CardConnectionRepository {
   const ApiCardConnectionRepository(
     this._api, {

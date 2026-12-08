@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 602.0 212" width="602.0" height="212" role="img" aria-label="데이터 흐름">
+<title>데이터 흐름</title>
+<rect width="602.0" height="212" fill="#ffffff"/>
+<g stroke="#57606a" stroke-width="1.2" fill="none" stroke-linecap="square">
+<path d="M34.75 36V46.0"/>
+<path d="M34.75 46.0V56"/>
+<path d="M34.75 56V66.0"/>
+<path d="M128.5 86.0H132.25"/>
+<path d="M132.25 86.0H136.0"/>
+<path d="M136.0 86.0H139.75"/>
+<path d="M139.75 86.0H143.5"/>
+<path d="M143.5 86.0H147.25"/>
+<path d="M428.5 86.0H432.25"/>
+<path d="M432.25 86.0H436.0"/>
+<path d="M436.0 86.0H439.75"/>
+<path d="M439.75 86.0H443.5"/>
+<path d="M443.5 86.0H447.25"/>
+<path d="M499.75 96V106.0"/>
+<path d="M499.75 106.0V116"/>
+<path d="M499.75 116V126.0"/>
+<path d="M499.75 126.0V136"/>
+<path d="M334.75 146.0H338.5"/>
+<path d="M334.75 146.0V156"/>
+<path d="M338.5 146.0H342.25"/>
+<path d="M342.25 146.0H346.0"/>
+<path d="M346.0 146.0H349.75"/>
+<path d="M349.75 146.0H353.5"/>
+<path d="M353.5 146.0H357.25"/>
+<path d="M357.25 146.0H361.0"/>
+<path d="M361.0 146.0H364.75"/>
+<path d="M364.75 146.0H368.5"/>
+<path d="M368.5 146.0H372.25"/>
+<path d="M372.25 146.0H376.0"/>
+<path d="M376.0 146.0H379.75"/>
+<path d="M379.75 146.0H383.5"/>
+<path d="M383.5 146.0H387.25"/>
+<path d="M387.25 146.0H391.0"/>
+<path d="M391.0 146.0H394.75"/>
+<path d="M394.75 146.0H398.5"/>
+<path d="M398.5 146.0H402.25"/>
+<path d="M402.25 146.0H406.0"/>
+<path d="M406.0 146.0H409.75"/>
+<path d="M409.75 146.0H413.5"/>
+<path d="M413.5 146.0H417.25"/>
+<path d="M417.25 146.0H421.0"/>
+<path d="M421.0 146.0H424.75"/>
+<path d="M424.75 146.0H428.5"/>
+<path d="M428.5 146.0H432.25"/>
+<path d="M432.25 146.0H436.0"/>
+<path d="M436.0 146.0H439.75"/>
+<path d="M439.75 146.0H443.5"/>
+<path d="M443.5 146.0H447.25"/>
+<path d="M447.25 146.0H451.0"/>
+<path d="M451.0 146.0H454.75"/>
+<path d="M454.75 146.0H458.5"/>
+<path d="M458.5 146.0H462.25"/>
+<path d="M462.25 146.0H466.0"/>
+<path d="M466.0 146.0H469.75"/>
+<path d="M469.75 146.0H473.5"/>
+<path d="M473.5 146.0H477.25"/>
+<path d="M477.25 146.0H481.0"/>
+<path d="M481.0 146.0H484.75"/>
+<path d="M484.75 146.0H488.5"/>
+<path d="M488.5 146.0H492.25"/>
+<path d="M492.25 146.0H496.0"/>
+<path d="M496.0 146.0H499.75"/>
+<path d="M499.75 136V146.0"/>
+<path d="M334.75 156V166.0"/>
+</g>
+<g fill="#57606a"><path d="M34.75 73L30.25 64.0H39.25Z"/><path d="M151.0 86.0L144.5 81.5V90.5Z"/><path d="M451.0 86.0L444.5 81.5V90.5Z"/><path d="M334.75 173L330.25 164.0H339.25Z"/></g>
+<g fill="#1f2328" font-size="14" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',monospace"><text x="19.75" y="30.5">C</text><text x="27.25" y="30.5">O</text><text x="34.75" y="30.5">D</text><text x="42.25" y="30.5">E</text><text x="49.75" y="30.5">F</text><text x="57.25" y="50.5">①</text><text x="76.0" y="50.5">연</text><text x="91.0" y="50.5">결</text><text x="109.75" y="50.5">·</text><text x="128.5" y="50.5">동</text><text x="143.5" y="50.5">기</text><text x="158.5" y="50.5">화</text><text x="177.25" y="50.5">(</text><text x="184.75" y="50.5">c</text><text x="192.25" y="50.5">o</text><text x="199.75" y="50.5">d</text><text x="207.25" y="50.5">e</text><text x="214.75" y="50.5">f</text><text x="222.25" y="50.5">)</text><text x="23.5" y="90.5">승</text><text x="38.5" y="90.5">인</text><text x="61.0" y="90.5">거</text><text x="76.0" y="90.5">래</text><text x="98.5" y="90.5">수</text><text x="113.5" y="90.5">집</text><text x="166.0" y="90.5">거</text><text x="181.0" y="90.5">래</text><text x="203.5" y="90.5">저</text><text x="218.5" y="90.5">장</text><text x="237.25" y="90.5">·</text><text x="256.0" y="90.5">업</text><text x="271.0" y="90.5">종</text><text x="293.5" y="90.5">분</text><text x="308.5" y="90.5">류</text><text x="327.25" y="90.5">(</text><text x="334.75" y="90.5">t</text><text x="342.25" y="90.5">r</text><text x="349.75" y="90.5">a</text><text x="357.25" y="90.5">n</text><text x="364.75" y="90.5">s</text><text x="372.25" y="90.5">a</text><text x="379.75" y="90.5">c</text><text x="387.25" y="90.5">t</text><text x="394.75" y="90.5">i</text><text x="402.25" y="90.5">o</text><text x="409.75" y="90.5">n</text><text x="417.25" y="90.5">)</text><text x="462.25" y="90.5">c</text><text x="469.75" y="90.5">a</text><text x="477.25" y="90.5">r</text><text x="484.75" y="90.5">d</text><text x="492.25" y="90.5">_</text><text x="499.75" y="90.5">t</text><text x="507.25" y="90.5">r</text><text x="514.75" y="90.5">a</text><text x="522.25" y="90.5">n</text><text x="529.75" y="90.5">s</text><text x="537.25" y="90.5">a</text><text x="544.75" y="90.5">c</text><text x="552.25" y="90.5">t</text><text x="559.75" y="90.5">i</text><text x="567.25" y="90.5">o</text><text x="574.75" y="90.5">n</text><text x="582.25" y="90.5">s</text><text x="248.5" y="130.5">거</text><text x="263.5" y="130.5">래</text><text x="286.0" y="130.5">변</text><text x="301.0" y="130.5">경</text><text x="323.5" y="130.5">이</text><text x="338.5" y="130.5">벤</text><text x="353.5" y="130.5">트</text><text x="372.25" y="130.5">(</text><text x="379.75" y="130.5">g</text><text x="387.25" y="130.5">l</text><text x="394.75" y="130.5">o</text><text x="402.25" y="130.5">b</text><text x="409.75" y="130.5">a</text><text x="417.25" y="130.5">l</text><text x="424.75" y="130.5">/</text><text x="432.25" y="130.5">e</text><text x="439.75" y="130.5">v</text><text x="447.25" y="130.5">e</text><text x="454.75" y="130.5">n</text><text x="462.25" y="130.5">t</text><text x="469.75" y="130.5">)</text><text x="278.5" y="190.5">월</text><text x="293.5" y="190.5">간</text><text x="316.0" y="190.5">플</text><text x="331.0" y="190.5">랜</text><text x="353.5" y="190.5">재</text><text x="368.5" y="190.5">계</text><text x="383.5" y="190.5">산</text><text x="402.25" y="190.5">(</text><text x="409.75" y="190.5">p</text><text x="417.25" y="190.5">l</text><text x="424.75" y="190.5">a</text><text x="432.25" y="190.5">n</text><text x="439.75" y="190.5">)</text></g></svg>

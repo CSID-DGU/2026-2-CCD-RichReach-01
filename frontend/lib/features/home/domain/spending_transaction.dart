@@ -20,7 +20,7 @@ class SpendingTransaction {
   /// 원 단위 결제 금액
   final int amount;
 
-  /// 원 단위로 받은(받을) 혜택. 없으면 0.
+  /// 원 단위 예상 혜택(카드 혜택 규칙으로 계산한 추정값). 없거나 계산할 수 없으면 0.
   final int benefit;
   final DateTime approvedAt;
 }
@@ -34,6 +34,7 @@ class SpendingHistory {
     required this.totalBenefit,
     required this.synced,
     required this.transactions,
+    this.cards = const [],
   });
 
   final DateTime month;
@@ -42,12 +43,16 @@ class SpendingHistory {
   final int totalAmount;
   final int count;
 
-  /// 원 단위로 받은 혜택 합계
-  final int totalBenefit;
+  /// 원 단위 이번 달 예상 혜택 합계. 계산할 수 있는 카드가 없으면 null이고 화면에서 뺀다.
+  final int? totalBenefit;
 
   /// 카드사 데이터 동기화를 마쳤는지 ("동기화 완료")
   final bool synced;
 
   /// 사용 내역. 최근 결제가 앞에 온다.
   final List<SpendingTransaction> transactions;
+
+  /// 거래 목록 범위에 드는 보유카드(분석 대상 카드). 그달 거래가 없는 카드도 들어 있어
+  /// HOME-04 카드별에서 고를 수 있다. 모르면 빈 목록이고, 화면은 거래의 카드로 채운다.
+  final List<OwnedCard> cards;
 }

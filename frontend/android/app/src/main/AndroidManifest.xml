@@ -1,5 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 알림 설정(SETTINGS-06): Android 13 이상에서 기기 설정의 앱 알림을 켤 수 있게 한다 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <application
         android:label="카드루트"

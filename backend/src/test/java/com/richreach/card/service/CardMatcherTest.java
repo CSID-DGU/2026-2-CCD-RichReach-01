@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.richreach.card.entity.CardProduct;
 import com.richreach.card.repository.CardProductRepository;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -224,6 +224,33 @@ class CardMatcherTest {
 
         assertThat(matched).hasSize(2).containsEntry("KB국민카드 카드 에이", a).containsEntry("카드 비이", b);
         verify(products).findByIssuerCode("kb");
+    }
+
+    // ---- 시연 카드 (#352) ----
+
+    @Test
+    @DisplayName("NH 올바른NEW HAVE체크는 이름이 비슷한 원이 체크, 신용, + 카드가 아니라 체크카드에 매칭한다")
+    void matchesTheNhNewHaveCheckCardAmongSimilarNames() {
+        CardProduct check = product("올바른NEW HAVE체크카드");
+        productsOf("nh", check, product("올바른NEW HAVE(원이)체크카드"), product("올바른NEW HAVE카드"),
+            product("올바른NEW HAVE+카드"));
+
+        Map<String, CardProduct> matched = matcher.match(CardCompany.NH, List.of("올바른NEW HAVE체크"));
+
+        assertThat(matched).containsEntry("올바른NEW HAVE체크", check);
+    }
+
+    @Test
+    @DisplayName("BC로 연동되는 IBK포인트(3.8)과 바로 모두의카드를 각각의 상품에 매칭한다")
+    void matchesTheTwoAddedBcCards() {
+        CardProduct ibk = product("IBK포인트3.8");
+        CardProduct everyone = product("BC 바로 모두의카드");
+        productsOf("bc", ibk, everyone);
+
+        Map<String, CardProduct> matched = matcher.match(CardCompany.BC,
+            List.of("IBK포인트(3.8)", "바로 모두의카드"));
+
+        assertThat(matched).containsEntry("IBK포인트(3.8)", ibk).containsEntry("바로 모두의카드", everyone);
     }
 
 }

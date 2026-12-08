@@ -32,7 +32,7 @@ class PhoneNumberFormatter extends TextInputFormatter {
         '${digits.substring(7)}';
   }
 
-  /// 서버로 보낼 때 쓰는 숫자만 남긴 번호. (예: 010-1234-5678 → 01012345678, 온보딩 문서 Q10)
+  /// 서버로 보낼 때 쓰는 숫자만 남긴 번호. (예: 010-1234-5678 → 01012345678, API 질문 Q10)
   static String digitsOnly(String phoneNumber) =>
       phoneNumber.replaceAll(RegExp(r'\D'), '');
 }

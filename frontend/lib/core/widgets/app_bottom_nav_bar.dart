@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -28,6 +30,7 @@ class AppBottomNavBar extends StatelessWidget {
   final ValueChanged<int> onTap;
 
   static const _itemHeight = 60.0;
+  static const _itemWidth = 76.0;
   static const _iconSize = 21.0;
 
   /// 위쪽 경계선 색
@@ -52,17 +55,28 @@ class AppBottomNavBar extends StatelessWidget {
         minimum: const EdgeInsets.only(bottom: 8),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-          child: Row(
-            children: [
-              for (final (index, item) in items.indexed)
-                Expanded(
-                  child: _NavItem(
-                    item: item,
-                    selected: index == currentIndex,
-                    onTap: () => onTap(index),
-                  ),
-                ),
-            ],
+          // 항목 너비는 76으로 두고 양 끝에 붙여 사이를 고르게 벌린다 (Figma Navigation/Bottom Bar).
+          // 화면이 좁아 다 들어가지 않으면 항목 너비를 나눠 줄인다.
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = items.isEmpty
+                  ? _itemWidth
+                  : min(_itemWidth, constraints.maxWidth / items.length);
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (final (index, item) in items.indexed)
+                    SizedBox(
+                      width: width,
+                      child: _NavItem(
+                        item: item,
+                        selected: index == currentIndex,
+                        onTap: () => onTap(index),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ),
       ),

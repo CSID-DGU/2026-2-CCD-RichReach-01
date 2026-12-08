@@ -5,7 +5,7 @@ import com.richreach.codef.client.CodefAccountClient.AccountResult;
 import com.richreach.codef.config.CodefProperties;
 import com.richreach.codef.dto.ConnectionCreateRequest;
 import com.richreach.codef.dto.ConnectionResponse;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.entity.CodefConnection;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefConnectionRepository;
@@ -77,6 +77,7 @@ public class ConnectionCreateService {
         CodefOrgAccount orgAccount = account.orElseGet(
             () -> CodefOrgAccount.connected(saved, company.organizationCode(), now));
         orgAccount.markConnected();
+        orgAccount.rememberLoginId(LoginIdMasker.mask(request.loginId()));
         orgAccounts.save(orgAccount);
 
         return new ConnectionResponse(orgAccount.getId(), company, ConnectionResponse.CONNECTED);

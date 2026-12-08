@@ -37,20 +37,27 @@ public class BenefitRuleQueryService {
         }
         Map<Long, PerformanceTier> tierByRule = new HashMap<>();
         for (PerformanceTier tier : tiers.findByCardProductId(cardProductId)) {
-            tierByRule.put(tier.getBenefitRule().getId(), tier);
+            PerformanceTier duplicate = tierByRule.putIfAbsent(tier.getBenefitRule().getId(), tier);
+            if (duplicate != null) {
+                throw new IllegalStateException("하나의 혜택 규칙에 실적 구간이 중복 연결됐습니다.");
+            }
         }
         return found.stream().map(rule -> toCalculationRule(rule, tierByRule.get(rule.getId()))).toList();
     }
 
     private CalculationRule toCalculationRule(BenefitRule rule, PerformanceTier tier) {
         MappedCategories mapped = categoryMapper.map(rule.getCategory());
+        // 가맹점명 확인과 결제 경로 확인은 별개로 판정한다.
         boolean merchantSpecific = notBlank(rule.getMerchants()) || notBlank(rule.getTargetsNormalized());
         return new CalculationRule(rule.getId(), mapped.categories(), mapped.allMerchants(), merchantSpecific,
             rule.getRatePercent(), rule.getRewardUnit(), rule.getMonthlyLimit(), rule.getCapGroupId(),
             rule.getSharedMonthlyLimit(), rule.getDailyLimit(), rule.getDailyCountLimit(),
             rule.getMonthlyCountLimit(), rule.getAnnualCountLimit(), rule.getEligibleSpendMonthlyLimitKrw(),
             rule.getRuleMode(), tier == null ? null : tier.getPreviousMonthMinKrw(),
-            tier == null ? null : tier.getPreviousMonthMaxExclusiveKrw(), rule.isRuleEngineReady());
+            tier == null ? null : tier.getPreviousMonthMaxExclusiveKrw(), rule.isRuleEngineReady(),
+            rule.getPerTransactionMinKrw(), rule.getPerTransactionMaxKrw(), rule.getAmount(),
+            rule.getAmountBasis(), rule.getMerchants(), rule.getTargetsNormalized(),
+            rule.getPaymentMethods(), rule.getTargetRaw());
     }
 
     private static boolean notBlank(String value) {

@@ -1,6 +1,6 @@
 import 'card_company.dart';
 
-/// 거래 업종. 디자인에 보이는 6개이며, 세분화 여부는 데이터 규약 문서 Q5 답변 후 확정한다.
+/// 거래 업종. 디자인에 보이는 6개이며, 세분화 여부는 API 문서(docs/api) Q5 답변 후 확정한다.
 enum SpendingCategory {
   /// 음식점, 배달앱
   dining('DINING', '음식·배달'),
@@ -85,7 +85,7 @@ class CompanyTransactionCount {
   final int count;
 }
 
-/// 조회 기간의 거래내역 요약 (데이터 규약 문서의 ONB-05 응답 형식).
+/// 조회 기간의 거래내역 요약 (API 문서(docs/api)의 ONB-05 응답 형식).
 class TransactionSummary {
   const TransactionSummary({
     required this.startDate,

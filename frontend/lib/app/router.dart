@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
-import '../core/widgets/coming_soon_screen.dart';
 import '../features/auth/presentation/find_email_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/new_password_screen.dart';
@@ -11,6 +10,8 @@ import '../features/auth/presentation/session_expired_screen.dart';
 import '../features/auth/presentation/signup_screen.dart';
 import '../features/auth/presentation/splash_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/home/presentation/planned_expense_form_screen.dart';
+import '../features/home/presentation/planned_expense_screen.dart';
 import '../features/home/presentation/transaction_history_screen.dart';
 import '../features/onboarding/presentation/budget_screen.dart';
 import '../features/onboarding/presentation/card_company_select_screen.dart';
@@ -26,10 +27,17 @@ import '../features/onboarding/presentation/service_intro_screen.dart';
 import '../features/onboarding/presentation/transactions_screen.dart';
 import '../features/onboarding/domain/transaction.dart';
 import '../features/plan/presentation/card_plan_detail_screen.dart';
+import '../features/plan/presentation/card_settings_screen.dart';
+import '../features/settings/presentation/connection_management_screen.dart';
+import '../features/settings/presentation/notification_settings_screen.dart';
+import '../features/settings/presentation/profile_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
+import '../features/settings/presentation/withdraw_screen.dart';
 import '../features/plan/presentation/category_plan_detail_screen.dart';
 import '../features/plan/presentation/monthly_plan_screen.dart';
 import '../features/recommendation/presentation/card_recommendation_screen.dart';
 import '../features/recommendation/presentation/chat_history_screen.dart';
+import '../features/report/presentation/report_screen.dart';
 import 'app_route.dart';
 import 'main_shell.dart';
 
@@ -111,8 +119,11 @@ Widget _screenFor(AppRoute route, GoRouterState state) {
     AppRoute.planGenerating => const PlanGeneratingScreen(),
     AppRoute.planReady => const PlanReadyScreen(),
     AppRoute.monthlyPlan => const MonthlyPlanScreen(),
-    AppRoute.cardPlanDetail || AppRoute.recommendationCardDetail =>
-      CardPlanDetailScreen(cardId: state.pathParameters['cardId'] ?? ''),
+    AppRoute.cardPlanDetail ||
+    AppRoute.homeCardDetail ||
+    AppRoute.recommendationCardDetail => CardPlanDetailScreen(
+      cardId: state.pathParameters['cardId'] ?? '',
+    ),
     AppRoute.categoryPlanDetail => CategoryPlanDetailScreen(
       category: _categoryOf(state.pathParameters['category']),
     ),
@@ -120,7 +131,22 @@ Widget _screenFor(AppRoute route, GoRouterState state) {
     AppRoute.recommendationHistory => const ChatHistoryScreen(),
     AppRoute.home => const HomeScreen(),
     AppRoute.transactionHistory => const TransactionHistoryScreen(),
-    AppRoute.report ||
-    AppRoute.settings => ComingSoonScreen(title: route.title),
+    AppRoute.plannedExpenses => const PlannedExpenseScreen(),
+    AppRoute.plannedExpenseNew => const PlannedExpenseFormScreen(),
+    AppRoute.plannedExpenseEdit => PlannedExpenseFormScreen(
+      expenseId: state.pathParameters['expenseId'],
+    ),
+    AppRoute.cardSettings ||
+    AppRoute.homeCardSettings ||
+    AppRoute.recommendationCardSettings ||
+    AppRoute.settingsCardSettings => CardSettingsScreen(
+      cardId: state.pathParameters['cardId'] ?? '',
+    ),
+    AppRoute.report => const ReportScreen(),
+    AppRoute.settings => const SettingsScreen(),
+    AppRoute.withdraw => const WithdrawScreen(),
+    AppRoute.connectionManagement => const ConnectionManagementScreen(),
+    AppRoute.profile => const ProfileScreen(),
+    AppRoute.notificationSettings => const NotificationSettingsScreen(),
   };
 }

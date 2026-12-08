@@ -21,6 +21,16 @@ class AuthTokens {
 abstract interface class TokenStorage {
   Future<AuthTokens?> read();
   Future<void> write(AuthTokens tokens);
+
+  /// 로그인할 때 입력한 이메일 (설정 홈 프로필). 서버에 회원 정보 조회 API가 없어 기기에 둔다.
+  Future<String?> readEmail();
+  Future<void> writeEmail(String email);
+
+  /// 이 계정에 대해 기기에만 두는 값 (예: 이름·휴대폰 번호, 알림 설정). 서버 API가 생기기 전까지 쓴다.
+  Future<String?> readValue(String key);
+  Future<void> writeValue(String key, String value);
+
+  /// 토큰·이메일과 계정 값을 모두 지운다 (로그아웃·탈퇴).
   Future<void> clear();
 }
 
@@ -33,6 +43,10 @@ class SecureTokenStorage implements TokenStorage {
 
   static const _accessKey = 'auth.accessToken';
   static const _refreshKey = 'auth.refreshToken';
+  static const _emailKey = 'auth.email';
+
+  /// 계정 값 키 앞에 붙여, 로그아웃할 때 함께 지운다.
+  static const _valuePrefix = 'account.';
 
   @override
   Future<AuthTokens?> read() async {
@@ -49,17 +63,39 @@ class SecureTokenStorage implements TokenStorage {
   }
 
   @override
+  Future<String?> readEmail() => _storage.read(key: _emailKey);
+
+  @override
+  Future<void> writeEmail(String email) =>
+      _storage.write(key: _emailKey, value: email);
+
+  @override
+  Future<String?> readValue(String key) =>
+      _storage.read(key: '$_valuePrefix$key');
+
+  @override
+  Future<void> writeValue(String key, String value) =>
+      _storage.write(key: '$_valuePrefix$key', value: value);
+
+  @override
   Future<void> clear() async {
     await _storage.delete(key: _accessKey);
     await _storage.delete(key: _refreshKey);
+    await _storage.delete(key: _emailKey);
+    final all = await _storage.readAll();
+    for (final key in all.keys) {
+      if (key.startsWith(_valuePrefix)) await _storage.delete(key: key);
+    }
   }
 }
 
 /// 메모리에만 두는 저장소 (테스트용).
 class MemoryTokenStorage implements TokenStorage {
-  MemoryTokenStorage([this._tokens]);
+  MemoryTokenStorage([this._tokens, this._email]);
 
   AuthTokens? _tokens;
+  String? _email;
+  final _values = <String, String>{};
 
   @override
   Future<AuthTokens?> read() async => _tokens;
@@ -68,5 +104,22 @@ class MemoryTokenStorage implements TokenStorage {
   Future<void> write(AuthTokens tokens) async => _tokens = tokens;
 
   @override
-  Future<void> clear() async => _tokens = null;
+  Future<String?> readEmail() async => _email;
+
+  @override
+  Future<void> writeEmail(String email) async => _email = email;
+
+  @override
+  Future<String?> readValue(String key) async => _values[key];
+
+  @override
+  Future<void> writeValue(String key, String value) async =>
+      _values[key] = value;
+
+  @override
+  Future<void> clear() async {
+    _tokens = null;
+    _email = null;
+    _values.clear();
+  }
 }

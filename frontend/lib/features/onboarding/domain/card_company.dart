@@ -1,4 +1,4 @@
-/// 연결을 지원하는 카드사. [code]는 데이터 규약 문서(docs/api/onboarding-data-requirements.md)의
+/// 연결을 지원하는 카드사. [code]는 공통 약속 문서(docs/api/common.md)의
 /// `CardCompany` 제안 값이고, [shortName]은 거래 목록처럼 좁은 곳에 쓰는 짧은 이름이다.
 enum CardCompany {
   kb('KB', 'KB국민카드', 'KB'),

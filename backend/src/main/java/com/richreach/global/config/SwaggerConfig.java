@@ -5,7 +5,10 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.oas.models.media.Schema;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -52,6 +55,48 @@ public class SwaggerConfig {
                 }
             });
         };
+    }
+
+    /** 응답에 data가 null로 올 수 있는 래퍼. 거래가 없는 달의 리포트는 data가 null이다. */
+    private static final Set<String> NULLABLE_DATA_WRAPPERS = Set.of("ApiResponseMonthlyReportResponse");
+
+    /**
+     * OpenAPI 3.1에서 객체 참조($ref)와 type "null"을 한 스키마에 같이 두면 두 조건이 모두 적용되어 어떤 값도 통과하지 못한다.
+     * "객체 또는 null"은 anyOf로 나눠서 표현한다.
+     */
+    @Bean
+    @SuppressWarnings("rawtypes")
+    public OpenApiCustomizer nullableReferenceCustomizer() {
+        return openApi -> {
+            if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
+                return;
+            }
+            Map<String, Schema> schemas = openApi.getComponents().getSchemas();
+            schemas.forEach((name, schema) -> {
+                Map<String, Schema> properties = schema.getProperties();
+                if (properties == null) {
+                    return;
+                }
+                properties.forEach((property, value) -> {
+                    boolean nullableData = NULLABLE_DATA_WRAPPERS.contains(name) && "data".equals(property);
+                    boolean nullableRef = value.getTypes() != null && value.getTypes().contains("null");
+                    if (value.get$ref() != null && (nullableData || nullableRef)) {
+                        referenceOrNull(value);
+                    }
+                });
+            });
+        };
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void referenceOrNull(Schema value) {
+        Schema reference = new Schema();
+        reference.set$ref(value.get$ref());
+        Schema nullType = new Schema();
+        nullType.setTypes(Set.of("null"));
+        value.set$ref(null);
+        value.setTypes(null);
+        value.setAnyOf(List.of(reference, nullType));
     }
 
 }

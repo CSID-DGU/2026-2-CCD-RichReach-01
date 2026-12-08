@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/formatters/money_formatter.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/progress_track.dart';
+import '../../../core/widgets/word_wrap_text.dart';
 import '../../onboarding/presentation/load_failure_view.dart';
 import '../../onboarding/presentation/onboarding_images.dart';
 import '../application/monthly_plan_providers.dart';
@@ -61,17 +63,27 @@ class _CardPlanContent extends StatelessWidget {
     return ListView(
       padding: detailPadding,
       children: [
-        _CardHero(detail: detail),
+        CardPlanHero(
+          detail: detail,
+          // SETTINGS-03은 지금 경로 아래(…/cards/:cardId/settings)에 있다.
+          onOpenSettings: () =>
+              context.push('${GoRouterState.of(context).uri.path}/settings'),
+        ),
         const SizedBox(height: 14),
         const DetailSectionTitle('목표 사용금액'),
         const SizedBox(height: 12),
-        _GoalCard(detail: detail),
-        const SizedBox(height: 11),
-        const DetailSectionTitle('권장 사용 업종'),
-        const SizedBox(height: 12),
-        for (final usage in detail.categoryUsages) ...[
-          _CategoryUsageCard(usage: usage),
+        // 이번 달 배분이 없는 카드는 목표·권장 업종 대신 안내만 둔다.
+        if (detail.targetAmount == 0 && detail.categoryUsages.isEmpty)
+          _IdleNotice(usedAmount: detail.usedAmount)
+        else ...[
+          _GoalCard(detail: detail),
+          const SizedBox(height: 11),
+          const DetailSectionTitle('권장 사용 업종'),
           const SizedBox(height: 12),
+          for (final usage in detail.categoryUsages) ...[
+            _CategoryUsageCard(usage: usage),
+            const SizedBox(height: 12),
+          ],
         ],
         const SizedBox(height: 12),
         Text(
@@ -87,17 +99,19 @@ class _CardPlanContent extends StatelessWidget {
   }
 }
 
-/// 카드 앞면(카드 이미지) ↔ 뒷면(혜택 요약). 가로로 뒤집히며 바뀐다.
-class _CardHero extends StatefulWidget {
-  const _CardHero({required this.detail});
+/// 카드 앞면(카드 이미지) ↔ 뒷면(혜택 요약). 가로로 뒤집히며 바뀐다. (PLAN-02, SETTINGS-03)
+/// [onOpenSettings]가 있으면 앞면에 카드 설정 버튼을 보여준다.
+class CardPlanHero extends StatefulWidget {
+  const CardPlanHero({super.key, required this.detail, this.onOpenSettings});
 
   final CardPlanDetail detail;
+  final VoidCallback? onOpenSettings;
 
   @override
-  State<_CardHero> createState() => _CardHeroState();
+  State<CardPlanHero> createState() => _CardPlanHeroState();
 }
 
-class _CardHeroState extends State<_CardHero> {
+class _CardPlanHeroState extends State<CardPlanHero> {
   bool _showBack = false;
 
   void _flip() => setState(() => _showBack = !_showBack);
@@ -121,6 +135,7 @@ class _CardHeroState extends State<_CardHero> {
                 key: const ValueKey('front'),
                 detail: widget.detail,
                 onFlip: _flip,
+                onOpenSettings: widget.onOpenSettings,
               ),
       ),
     );
@@ -148,33 +163,32 @@ class _CardHeroState extends State<_CardHero> {
 }
 
 class _CardFront extends StatelessWidget {
-  const _CardFront({super.key, required this.detail, required this.onFlip});
+  const _CardFront({
+    super.key,
+    required this.detail,
+    required this.onFlip,
+    this.onOpenSettings,
+  });
 
   final CardPlanDetail detail;
   final VoidCallback onFlip;
 
-  void _openSettings(BuildContext context) {
-    // TODO(#80): 카드 정보·연결 관리 화면이 생기면 그 화면으로 이동한다.
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('카드 정보 및 연결 관리 화면은 준비 중이에요.')),
-      );
-  }
+  /// 카드 정보·연결 관리(SETTINGS-03)로 가기. 없으면 설정 버튼을 숨긴다.
+  final VoidCallback? onOpenSettings;
 
   @override
   Widget build(BuildContext context) {
     final card = detail.card;
-    final asset = largeCardImageAsset(card);
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (asset != null)
-            Image.asset(asset, fit: BoxFit.cover, semanticLabel: card.name)
-          else
-            const ColoredBox(color: AppColors.textSecondary),
+          CardFaceImage(
+            card: card,
+            large: true,
+            fallback: const ColoredBox(color: AppColors.textSecondary),
+          ),
           // 아래쪽 글자가 잘 보이도록 위에서 아래로 어두워지는 막
           const DecoratedBox(
             decoration: BoxDecoration(
@@ -206,15 +220,19 @@ class _CardFront extends StatelessWidget {
                     ),
                   ),
                 ),
-                IconButton(
-                  onPressed: () => _openSettings(context),
-                  tooltip: '카드 정보 및 연결 관리',
-                  icon: const Icon(
-                    Icons.settings_outlined,
-                    color: AppColors.onPrimary,
-                    size: 22,
-                  ),
-                ),
+                if (onOpenSettings case final open?)
+                  IconButton(
+                    onPressed: open,
+                    tooltip: '카드 정보 및 연결 관리',
+                    icon: const Icon(
+                      Icons.settings_outlined,
+                      color: AppColors.onPrimary,
+                      size: 22,
+                    ),
+                  )
+                else
+                  // 설정 버튼이 없어도 글자 높이를 맞춘다.
+                  const SizedBox(height: 48),
               ],
             ),
           ),
@@ -314,6 +332,10 @@ class _CardBack extends StatelessWidget {
               padding: const EdgeInsets.only(right: 8),
               child: Column(
                 children: [
+                  if (detail.benefits.isEmpty)
+                    Expanded(
+                      child: Center(child: Text('혜택 정보가 없어요', style: muted)),
+                    ),
                   for (final (i, benefit)
                       in detail.benefits.take(3).indexed) ...[
                     if (i > 0) divider,
@@ -322,7 +344,7 @@ class _CardBack extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              benefit.category.label,
+                              benefit.label,
                               style: white.copyWith(
                                 fontWeight: FontWeight.w500,
                               ),
@@ -339,13 +361,13 @@ class _CardBack extends StatelessWidget {
                   const SizedBox(height: 10),
                   _BackRow(
                     label: '전월 실적 기준',
-                    value: formatWon(detail.performanceRequirement),
+                    value: _wonOrDash(detail.performanceRequirement),
                     style: muted,
                   ),
                   const SizedBox(height: 11),
                   _BackRow(
                     label: '월 혜택 한도',
-                    value: formatWon(detail.benefitLimit),
+                    value: _wonOrDash(detail.benefitLimit),
                     style: muted,
                   ),
                 ],
@@ -441,8 +463,8 @@ class _GoalCard extends StatelessWidget {
                 flex: 136,
                 child: stat(
                   '전월 실적 인정액',
-                  '${formatNumber(detail.usedAmount)} / '
-                      '${formatWon(detail.performanceRequirement)}',
+                  '${_numberOrDash(detail.previousPerformanceAmount)} / '
+                      '${_wonOrDash(detail.performanceRequirement)}',
                   size: 10,
                 ),
               ),
@@ -450,21 +472,19 @@ class _GoalCard extends StatelessWidget {
                 flex: 98,
                 child: stat(
                   '남은 혜택 한도',
-                  formatWon(detail.remainingBenefitLimit),
+                  _wonOrDash(detail.remainingBenefitLimit),
                 ),
               ),
               Expanded(
                 flex: 94,
-                child: stat('현재 예상 혜택', formatWon(detail.expectedBenefit)),
+                child: stat('현재 예상 혜택', _wonOrDash(detail.expectedBenefit)),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Text(
-            '* 총 사용 ${formatWon(detail.totalSpent)} 중 '
-            '실적 제외 ${formatWon(detail.excludedFromPerformance)}',
-            style: label,
-          ),
+          if (_performanceNote(detail) case final note?) ...[
+            const SizedBox(height: 12),
+            Text(note, style: label),
+          ],
         ],
       ),
     );
@@ -535,6 +555,65 @@ class _CategoryUsageCard extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 금액. 서버가 알 수 없다고 한 값(null)은 0이나 "한도 없음"이 아니라 "-"로 보여준다.
+String _wonOrDash(int? amount) => amount == null ? '-' : formatWon(amount);
+
+/// 숫자만 (원 없이). 알 수 없으면 "-".
+String _numberOrDash(int? amount) =>
+    amount == null ? '-' : formatNumber(amount);
+
+/// 목표 사용금액 카드 아래 안내: 실적 인정 금액이 정확할 때만 총 사용 중 실적에서 빠진 금액.
+/// 정확하지 않으면(서버가 제외 결제를 빼지 못함) 카드마다 화면이 달라지지 않게 안내를 두지 않는다.
+String? _performanceNote(CardPlanDetail detail) => detail.performanceExact
+    ? '* 총 사용 ${formatWon(detail.totalSpent)} 중 '
+          '실적 제외 ${formatWon(detail.excludedFromPerformance)}'
+    : null;
+
+/// 이번 달 배분이 없는 카드의 목표 사용금액 자리 안내.
+class _IdleNotice extends StatelessWidget {
+  const _IdleNotice({required this.usedAmount});
+
+  final int usedAmount;
+
+  @override
+  Widget build(BuildContext context) {
+    return DetailCard(
+      radius: 18,
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '이번 달 권장 사용 없음',
+            style: AppTextStyles.bodyStrong.copyWith(fontSize: 14, height: 1.4),
+          ),
+          const SizedBox(height: 6),
+          WordWrapText(
+            '이번 달 소비는 다른 카드로 결제하는 게 혜택이 더 커서 이 카드에는 목표 사용금액을 두지 않았어요.',
+            style: AppTextStyles.caption.copyWith(
+              fontSize: 11,
+              height: 1.45,
+              color: detailMutedColor,
+            ),
+          ),
+          if (usedAmount > 0) ...[
+            const SizedBox(height: 10),
+            Text(
+              '이번 달 사용 ${formatWon(usedAmount)}',
+              style: AppTextStyles.caption.copyWith(
+                fontSize: 11,
+                height: 1.45,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ],
         ],
       ),
     );

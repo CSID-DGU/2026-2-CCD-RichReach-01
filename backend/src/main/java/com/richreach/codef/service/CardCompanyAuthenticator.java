@@ -2,7 +2,7 @@ package com.richreach.codef.service;
 
 import com.richreach.codef.client.CodefAccountClient;
 import com.richreach.codef.client.CodefAccountClient.AccountResult;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.global.exception.BusinessException;
 import com.richreach.global.exception.ErrorCode;
 import java.util.function.Supplier;
@@ -41,6 +41,23 @@ class CardCompanyAuthenticator {
     /** 이미 등록한 카드사의 로그인 정보를 다시 보낸다. (재연결, 재시도) */
     AccountResult update(String connectedId, CardCompany company, String loginId, String password) {
         return authenticate(company, () -> codef.update(connectedId, company, loginId, password));
+    }
+
+    /**
+     * 카드사 계정을 CODEF에서 지운다. 지우지 못하면 예외를 던진다. (연결을 해제한다고 하고 CODEF에는 로그인 정보가 남는 일이
+     * 없도록, 호출하는 쪽은 성공했을 때만 이쪽 데이터를 지운다.)
+     */
+    void disconnect(String connectedId, CardCompany company) {
+        AccountResult result;
+        try {
+            result = codef.delete(connectedId, company);
+        } catch (BusinessException e) {
+            throw CodefFailures.translate(e);
+        }
+        if (!result.success()) {
+            log.warn("카드사 연결 해제 실패: company={}, codefCode={}", company, result.errorCode());
+            throw new BusinessException(ErrorCode.CODEF_UNAVAILABLE);
+        }
     }
 
     private AccountResult authenticate(CardCompany company, Supplier<AccountResult> request) {

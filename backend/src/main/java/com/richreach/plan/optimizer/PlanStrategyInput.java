@@ -1,5 +1,6 @@
 package com.richreach.plan.optimizer;
 
+import com.richreach.benefit.dto.BenefitPurchase;
 import com.richreach.global.category.SpendingCategory;
 import java.time.Duration;
 import java.time.YearMonth;
@@ -19,17 +20,38 @@ import java.util.Map;
  * @param cards            이번 플랜에서 쓸 수 있는 카드. 사용자가 분석 대상으로 고른 카드뿐이고, 신규 카드는 없다.
  * @param timeLimit        이 전략에 허용된 계산 시간. 풀이 시간 제한(예: CP-SAT의 max_time_in_seconds)에 그대로 쓴다.
  *                         시간 안에 끝나지 않으면 그때까지 찾은 해를 {@code FEASIBLE}로 돌려주거나 실패로 알린다.
+ * @param preferredCardByForecast 예상 거래 ID → 원래 쓰던 보유카드 ID. 혜택이 같은 배분 중에서 이 카드를 고르는 데만 쓰고,
+ *                         혜택이 더 큰 배분이 있으면 그쪽이 먼저다. 비어 있으면 혜택만 최대화한다.
  */
 public record PlanStrategyInput(
     long userId,
     YearMonth month,
     Map<SpendingCategory, Long> budgetByCategory,
     List<CardInput> cards,
-    Duration timeLimit) {
+    Duration timeLimit,
+    List<BenefitPurchase> forecastPurchases,
+    Map<Long, List<BenefitPurchase>> approvedPurchasesByCard,
+    Map<Long, Long> preferredCardByForecast) {
+
+    public PlanStrategyInput(long userId, YearMonth month, Map<SpendingCategory, Long> budgetByCategory,
+                             List<CardInput> cards, Duration timeLimit) {
+        this(userId, month, budgetByCategory, cards, timeLimit, List.of(), Map.of(), Map.of());
+    }
+
+    public PlanStrategyInput(long userId, YearMonth month, Map<SpendingCategory, Long> budgetByCategory,
+                             List<CardInput> cards, Duration timeLimit, List<BenefitPurchase> forecastPurchases,
+                             Map<Long, List<BenefitPurchase>> approvedPurchasesByCard) {
+        this(userId, month, budgetByCategory, cards, timeLimit, forecastPurchases, approvedPurchasesByCard, Map.of());
+    }
 
     public PlanStrategyInput {
+        preferredCardByForecast = preferredCardByForecast == null ? Map.of() : Map.copyOf(preferredCardByForecast);
         budgetByCategory = budgetByCategory == null ? Map.of() : Map.copyOf(budgetByCategory);
         cards = cards == null ? List.of() : List.copyOf(cards);
+        forecastPurchases = forecastPurchases == null ? List.of() : List.copyOf(forecastPurchases);
+        approvedPurchasesByCard = approvedPurchasesByCard == null ? Map.of() : approvedPurchasesByCard.entrySet()
+            .stream().collect(java.util.stream.Collectors.toUnmodifiableMap(Map.Entry::getKey,
+                entry -> List.copyOf(entry.getValue())));
         budgetByCategory.forEach((category, amount) -> {
             if (amount == null || amount < 0) {
                 throw new IllegalArgumentException("예산은 0 이상이어야 합니다.");

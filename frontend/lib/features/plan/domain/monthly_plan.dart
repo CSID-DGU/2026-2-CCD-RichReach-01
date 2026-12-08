@@ -21,8 +21,20 @@ class CardPlan {
   int get remainingAmount =>
       usedAmount >= targetAmount ? 0 : targetAmount - usedAmount;
 
+  /// 목표보다 넘게 쓴 금액 (넘지 않았으면 0)
+  int get overAmount =>
+      usedAmount > targetAmount ? usedAmount - targetAmount : 0;
+
   /// 목표 금액 대비 사용률 (0 이상, 넘게 썼으면 1보다 크다)
   double get usageRatio => targetAmount == 0 ? 0 : usedAmount / targetAmount;
+
+  /// 분석에서 뺀 카드인지. 서버는 분석에서 뺀 카드도 이번 달에 쓴 금액이 있으면
+  /// 쓴 금액만큼만 목표로 남긴다 (앞으로 쓸 목표는 주지 않는다).
+  bool get excluded => !card.selected;
+
+  /// 분석 대상이지만 이번 달 플랜에서 배분을 받지 못한 카드 ("이번 달 권장 사용 없음").
+  /// 서버 플랜에는 배분이 있는 카드만 있어서, 앱이 보유카드 목록과 합쳐 목표 0원으로 넣는다.
+  bool get idle => !excluded && targetAmount == 0;
 }
 
 /// 업종 하나에서 카드 한 장에 권장하는 사용금액.
@@ -104,6 +116,7 @@ class MonthlyPlan {
     required this.cardPlans,
     required this.categoryPlans,
     this.change,
+    this.recalculationJobId,
   });
 
   /// 계획 월 (일은 1일로 둔다)
@@ -127,6 +140,9 @@ class MonthlyPlan {
   /// 사용자가 아직 확인하지 않은 최근 플랜 변경. 없으면 null.
   final PlanChange? change;
 
+  /// 서버가 이 달 플랜을 다시 계산하는 중이면 그 작업 ID. 아니면 null.
+  final String? recalculationJobId;
+
   /// 예산 대비 사용률 (0 이상, 예산을 넘으면 1보다 크다)
   double get usageRatio => budget == 0 ? 0 : spentAmount / budget;
 
@@ -138,5 +154,6 @@ class MonthlyPlan {
     expectedBenefit: expectedBenefit,
     cardPlans: cardPlans,
     categoryPlans: categoryPlans,
+    recalculationJobId: recalculationJobId,
   );
 }

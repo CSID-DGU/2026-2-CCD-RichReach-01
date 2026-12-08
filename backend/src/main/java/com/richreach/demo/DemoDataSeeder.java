@@ -7,7 +7,7 @@ import com.richreach.card.repository.BenefitRuleRepository;
 import com.richreach.card.repository.CardProductRepository;
 import com.richreach.card.repository.OwnedCardRepository;
 import com.richreach.card.service.OwnedCardService;
-import com.richreach.codef.entity.CardCompany;
+import com.richreach.card.entity.CardCompany;
 import com.richreach.codef.entity.CodefConnection;
 import com.richreach.codef.entity.CodefOrgAccount;
 import com.richreach.codef.repository.CodefConnectionRepository;
